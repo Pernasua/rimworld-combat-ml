@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small room written for the blueprint converter's tests in the Blueprints mod format
+     (Blueprints.Blueprint saved with Scribe). Positions are offsets from the blueprint's
+     centre cell, bottomLeft + ((5 - 1) / 2, (4 - 1) / 2) = bottomLeft + (2, 1); Scribe leaves
+     out a (0, 0, 0) position, a North rotation and a null stuff. -->
+<Blueprint>
+  <meta>
+    <gameVersion>1.6.4871 rev590</gameVersion>
+    <modIds>
+      <li>ludeon.rimworld</li>
+      <li>fluffy.blueprints</li>
+    </modIds>
+  </meta>
+  <Blueprint>
+    <BuildableThings>
+      <li><ThingDef>Wall</ThingDef><Stuff>Steel</Stuff><Position>(-2, 0, -1)</Position></li>
+      <li><ThingDef>Wall</ThingDef><Stuff>Steel</Stuff><Position>(-1, 0, -1)</Position></li>
+      <li><ThingDef>Door</ThingDef><Position>(0, 0, -1)</Position></li>
+      <li><ThingDef>Wall</ThingDef><Stuff>Steel</Stuff><Position>(1, 0, -1)</Position></li>
+      <li><ThingDef>Wall</ThingDef><Stuff>Steel</Stuff><Position>(2, 0, -1)</Position></li>
+      <li><ThingDef>Wall</ThingDef><Stuff>Steel</Stuff><Position>(-2, 0, 2)</Position></li>
+      <li><ThingDef>Wall</ThingDef><Stuff>Steel</Stuff><Position>(2, 0, 2)</Position></li>
+      <li><ThingDef>Battery</ThingDef><Position>(-1, 0, 1)</Position><Rotation>1</Rotation></li>
+      <li><ThingDef>Turret_MiniTurret</ThingDef><Stuff>Steel</Stuff></li>
+      <li><ThingDef>Bed</ThingDef><Stuff>WoodLog</Stuff><Position>(1, 0, 1)</Position><Rotation>South</Rotation></li>
+      <li><TerrainDef>MetalTile</TerrainDef><Position>(0, 0, 0)</Position><Rotation>200</Rotation></li>
+      <li><TerrainDef>MetalTile</TerrainDef><Position>(-1, 0, 0)</Position><Rotation>200</Rotation></li>
+    </BuildableThings>
+    <Name>RwsimTestRoom</Name>
+    <Size>(5, 4)</Size>
+  </Blueprint>
+</Blueprint>

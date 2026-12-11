@@ -1,0 +1,73 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "bench_5v5_open",
+  "map": {
+    "generator": "open",
+    "size": 60
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle"
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Pirate",
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ]
+}

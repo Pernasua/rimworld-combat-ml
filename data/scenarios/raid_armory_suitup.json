@@ -1,0 +1,174 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "raid_armory_suitup",
+  "map": {
+    "map_file": "maps/large/eval/armory_keep_250.json"
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_Revolver",
+              "apparel": [
+                {
+                  "def": "Apparel_BasicShirt",
+                  "stuff": "Cloth"
+                },
+                {
+                  "def": "Apparel_Pants",
+                  "stuff": "Cloth"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_Revolver",
+              "apparel": [
+                {
+                  "def": "Apparel_BasicShirt",
+                  "stuff": "Cloth"
+                },
+                {
+                  "def": "Apparel_Pants",
+                  "stuff": "Cloth"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "apparel": [
+                {
+                  "def": "Apparel_BasicShirt",
+                  "stuff": "Cloth"
+                },
+                {
+                  "def": "Apparel_Pants",
+                  "stuff": "Cloth"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "apparel": [
+                {
+                  "def": "Apparel_BasicShirt",
+                  "stuff": "Cloth"
+                },
+                {
+                  "def": "Apparel_Pants",
+                  "stuff": "Cloth"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "MeleeWeapon_Knife",
+              "weapon_stuff": "Steel",
+              "apparel": [
+                {
+                  "def": "Apparel_BasicShirt",
+                  "stuff": "Cloth"
+                },
+                {
+                  "def": "Apparel_Pants",
+                  "stuff": "Cloth"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        },
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_Revolver",
+              "apparel": [
+                "Apparel_FlakVest"
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "lord": "man_turrets"
+        }
+      ]
+    },
+    {
+      "faction": "Pirate",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_BoltActionRifle"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_HeavySMG"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_PumpShotgun"
+            },
+            {
+              "kind": "Mercenary_Slasher",
+              "weapon": "MeleeWeapon_LongSword",
+              "weapon_stuff": "Steel"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {},
+  "options": {
+    "timeout_ticks": 24000
+  }
+}

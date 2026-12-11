@@ -1,0 +1,74 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "raid_bunker_6v4",
+  "map": {
+    "generator": "bunker_breach",
+    "size": 60
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "vip_value": 0.5
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_PumpShotgun"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_BoltActionRifle"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_Autopistol"
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Pirate",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Pirate"
+            },
+            {
+              "kind": "Scavenger"
+            },
+            {
+              "kind": "Scavenger"
+            },
+            {
+              "kind": "Drifter"
+            },
+            {
+              "kind": "Thrasher"
+            },
+            {
+              "kind": "Grenadier_Destructive"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {
+    "groups": "one"
+  },
+  "options": {
+    "timeout_ticks": 40000
+  }
+}

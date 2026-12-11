@@ -1,0 +1,95 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "mixed_mechanitor_skirmish",
+  "map": {
+    "generator": "scattered_cover",
+    "size": 44
+  },
+  "teams": [
+    {
+      "faction": "Pirate",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mechanitor_Basic",
+              "weapon": "Gun_AssaultRifle",
+              "vip_value": 1.0,
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Weapon_GrenadeEMP"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_SmokeLauncher",
+              "apparel": [
+                "Apparel_SmokepopBelt"
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Weapon_GrenadeMolotov"
+            },
+            {
+              "kind": "Mech_Scyther"
+            },
+            {
+              "kind": "Mech_Militor"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    },
+    {
+      "faction": "CannibalPirate",
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mechanitor_Basic",
+              "weapon": "Gun_AssaultRifle",
+              "vip_value": 1.0,
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Weapon_GrenadeEMP"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_SmokeLauncher",
+              "apparel": [
+                "Apparel_SmokepopBelt"
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Weapon_GrenadeMolotov"
+            },
+            {
+              "kind": "Mech_Scyther"
+            },
+            {
+              "kind": "Mech_Militor"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "options": {
+    "timeout_ticks": 16000
+  }
+}

@@ -1,0 +1,295 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_raid_full_suite",
+  "ruleset": "combat_extended",
+  "mod_packs": [
+    "mods/combat_extended.json"
+  ],
+  "map": {
+    "generator": "killbox",
+    "size": 70,
+    "embrasure": "CE_Embrasure",
+    "turrets": 1
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "psycasts": {
+                "psylink_level": 5,
+                "abilities": [
+                  "Stun",
+                  "Skip",
+                  "Wallraise",
+                  "Invisibility",
+                  "Berserk"
+                ]
+              },
+              "drugs": [
+                {
+                  "def": "GoJuice",
+                  "count": 1
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 120
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "psycasts": {
+                "psylink_level": 4,
+                "abilities": [
+                  "Stun",
+                  "BlindingPulse",
+                  "Smokepop",
+                  "Focus"
+                ]
+              },
+              "drugs": [
+                {
+                  "def": "Yayo",
+                  "count": 1
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 120
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_BoltActionRifle",
+              "genes": [
+                "FoamSpray"
+              ],
+              "apparel": [
+                "Apparel_FirefoampopPack"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_303British_FMJ",
+                  "count": 40
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_LMG",
+              "drugs": [
+                {
+                  "def": "GoJuice",
+                  "count": 1
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_303British_FMJ",
+                  "count": 150
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        },
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "MeleeWeapon_LongSword",
+              "weapon_stuff": "Steel",
+              "genes": [
+                "Hemogenic",
+                "LongjumpLegs"
+              ],
+              "apparel": [
+                "Apparel_ShieldBelt"
+              ],
+              "drugs": [
+                {
+                  "def": "Yayo",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Pirate",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "genes": [
+                "AcidSpray"
+              ],
+              "apparel": [
+                "Apparel_PackJump"
+              ],
+              "drugs": [
+                {
+                  "def": "GoJuice",
+                  "count": 1
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 120
+                },
+                {
+                  "def": "Weapon_GrenadeFrag",
+                  "count": 2
+                }
+              ],
+              "loaded_ammo": "Ammo_556x45mmNATO_AP"
+            },
+            {
+              "kind": "Pirate",
+              "weapon": "Gun_LMG",
+              "apparel": [
+                "Apparel_SmokepopBelt"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_303British_AP",
+                  "count": 150
+                }
+              ],
+              "loaded_ammo": "Ammo_303British_AP"
+            },
+            {
+              "kind": "Scavenger",
+              "weapon": "Gun_PumpShotgun",
+              "genes": [
+                "FireSpew"
+              ],
+              "apparel": [
+                "Apparel_PackBroadshield"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_12Gauge_Slug",
+                  "count": 20
+                },
+                {
+                  "def": "Ammo_12Gauge_Buck",
+                  "count": 10
+                }
+              ],
+              "loaded_ammo": "Ammo_12Gauge_Slug"
+            },
+            {
+              "kind": "Pirate",
+              "weapon": "Gun_AssaultRifle",
+              "genes": [
+                "Hemogenic",
+                "PiercingSpine"
+              ],
+              "psycasts": {
+                "psylink_level": 5,
+                "abilities": [
+                  "Skip",
+                  "Invisibility",
+                  "Berserk"
+                ]
+              },
+              "apparel": [
+                "Apparel_PackTurret"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 120
+                },
+                {
+                  "def": "CE_Weapon_GrenadeSmoke",
+                  "count": 2
+                }
+              ],
+              "loaded_ammo": "Ammo_556x45mmNATO_AP"
+            }
+          ],
+          "lord": "assault_colony"
+        },
+        {
+          "pawns": [
+            {
+              "kind": "Pirate",
+              "weapon": "Gun_AssaultRifle",
+              "psycasts": {
+                "psylink_level": 4,
+                "abilities": [
+                  "Stun",
+                  "Wallraise",
+                  "Smokepop"
+                ]
+              },
+              "apparel": [
+                "Apparel_SmokepopBelt"
+              ],
+              "drugs": [
+                {
+                  "def": "GoJuice",
+                  "count": 1
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 120
+                },
+                {
+                  "def": "Weapon_GrenadeFrag",
+                  "count": 2
+                }
+              ],
+              "loaded_ammo": "Ammo_556x45mmNATO_AP"
+            },
+            {
+              "kind": "Drifter",
+              "genes": [
+                "Hemogenic",
+                "LongjumpLegs"
+              ],
+              "apparel": [
+                "Apparel_PackJump"
+              ]
+            },
+            {
+              "kind": "Grenadier_Destructive",
+              "apparel": [
+                "Apparel_PackBroadshield"
+              ]
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {},
+  "options": {
+    "timeout_ticks": 40000
+  }
+}

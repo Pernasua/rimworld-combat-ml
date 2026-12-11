@@ -1,0 +1,100 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_raid_large_corner_fortress",
+  "ruleset": "combat_extended",
+  "mod_packs": [
+    "mods/combat_extended.json"
+  ],
+  "map": {
+    "map_file": "maps/large/eval/watchtower_fortress_250.json"
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "ammo": [{"def": "Ammo_556x45mmNATO_FMJ", "count": 90}, {"def": "Ammo_556x45mmNATO_AP", "count": 60}],
+              "loaded_ammo": "Ammo_556x45mmNATO_FMJ"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_BoltActionRifle",
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "ammo": [{"def": "Ammo_303British_FMJ", "count": 60}, {"def": "Ammo_303British_AP", "count": 60}],
+              "loaded_ammo": "Ammo_303British_FMJ"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_ChainShotgun",
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "ammo": [{"def": "Ammo_12Gauge_Buck", "count": 36}, {"def": "Ammo_12Gauge_Slug", "count": 24}],
+              "loaded_ammo": "Ammo_12Gauge_Buck"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_PumpShotgun",
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "ammo": [{"def": "Ammo_12Gauge_Buck", "count": 36}, {"def": "Ammo_12Gauge_Slug", "count": 24}],
+              "loaded_ammo": "Ammo_12Gauge_Buck"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_LMG",
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "ammo": [{"def": "Ammo_303British_FMJ", "count": 120}, {"def": "Ammo_303British_AP", "count": 60}],
+              "loaded_ammo": "Ammo_303British_FMJ"
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        },
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}],
+              "ammo": [{"def": "Ammo_556x45mmNATO_FMJ", "count": 90}],
+              "loaded_ammo": "Ammo_556x45mmNATO_FMJ"
+            }
+          ],
+          "lord": "man_turrets"
+        }
+      ]
+    },
+    {
+      "faction": "Pirate",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Mercenary_Gunner", "weapon": "Gun_AssaultRifle", "ammo": [{"def": "Ammo_556x45mmNATO_AP", "count": 90}], "loaded_ammo": "Ammo_556x45mmNATO_AP"},
+            {"kind": "Mercenary_Gunner", "weapon": "Gun_AssaultRifle", "ammo": [{"def": "Ammo_556x45mmNATO_AP", "count": 90}], "loaded_ammo": "Ammo_556x45mmNATO_AP"},
+            {"kind": "Mercenary_Gunner", "weapon": "Gun_BoltActionRifle", "ammo": [{"def": "Ammo_303British_AP", "count": 60}], "loaded_ammo": "Ammo_303British_AP"},
+            {"kind": "Mercenary_Gunner", "weapon": "Gun_ChainShotgun", "ammo": [{"def": "Ammo_12Gauge_Slug", "count": 36}], "loaded_ammo": "Ammo_12Gauge_Slug"}
+          ],
+          "lord": "assault_colony"
+        },
+        {
+          "pawns": [
+            {"kind": "Mercenary_Heavy", "weapon": "Gun_LMG", "ammo": [{"def": "Ammo_303British_AP", "count": 150}], "loaded_ammo": "Ammo_303British_AP"},
+            {"kind": "Mercenary_Gunner", "weapon": "Gun_PumpShotgun", "ammo": [{"def": "Ammo_12Gauge_Buck", "count": 36}], "loaded_ammo": "Ammo_12Gauge_Buck"},
+            {"kind": "Mercenary_Slasher", "weapon": "MeleeWeapon_LongSword", "weapon_stuff": "Steel"},
+            {"kind": "Grenadier_Destructive", "weapon": "Weapon_GrenadeFrag"}
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {},
+  "options": {
+    "timeout_ticks": 24000
+  }
+}

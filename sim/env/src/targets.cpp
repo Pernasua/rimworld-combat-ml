@@ -1,0 +1,182 @@
+#include "rwsim/env/targets.hpp"
+
+#include <algorithm>
+#include <utility>
+
+#include "env_internal.hpp"
+#include "rwsim/combat/fire.hpp"
+#include "rwsim/data/thing_defs.hpp"
+#include "rwsim/world/door.hpp"
+#include "rwsim/world/gen_grid.hpp"
+#include "rwsim/world/hostility.hpp"
+#include "rwsim/world/map.hpp"
+#include "rwsim/world/path_finder.hpp"
+#include "rwsim/world/power_trader.hpp"
+#include "rwsim/world/thing_class.hpp"
+
+namespace rwsim::env {
+
+Relation relation_of(const DecisionContext& ctx, const Thing& thing) {
+  if (thing.faction != kNoFaction) {
+    if (thing.faction == ctx.pawn->faction) return Relation::Friendly;
+    for (const Pawn* mate : ctx.teammates) {
+      if (mate->faction == thing.faction) return Relation::Friendly;
+    }
+  }
+  return hostile_to(*ctx.world, *ctx.pawn, ctx.world->find_faction(thing.faction)) ? Relation::Hostile
+                                                                                    : Relation::Neutral;
+}
+
+int Targets::structure_rows() const { return std::min(static_cast<int>(structures.size()), kMaxStructureTargets); }
+
+namespace {
+
+bool next_to_participant(const DecisionContext& ctx, const Building& building) {
+  const auto next_to = [&](const Pawn& pawn) {
+    return !pawn.downed() && pawn.position.adjacent_to_8way_or_inside(building.position);
+  };
+  if (next_to(*ctx.pawn)) return true;
+  for (const Pawn* mate : ctx.teammates) {
+    if (next_to(*mate)) return true;
+  }
+  for (const Pawn* enemy : ctx.enemies) {
+    if (next_to(*enemy)) return true;
+  }
+  return false;
+}
+
+// Whether the map holds an edifice that first_blocking_building can name: an
+// impassable one, a door or a fence (a pass-through edifice is named only
+// before one of those).
+bool any_blocking_edifice(const Map& map) {
+  return std::ranges::any_of(map.lister_things().all_things(), [](const Thing* thing) {
+    const Building* building = as_building(*thing);
+    if (building == nullptr || !building->spawned || !building->def->is_edifice()) return false;
+    return building->door.has_value() || building->def->passability == Traversability::Impassable ||
+           building->def->building->is_fence;
+  });
+}
+
+std::vector<Building*> path_blockers(const DecisionContext& ctx) {
+  std::vector<Building*> blockers;
+  // Without a blocking edifice no path has a blocker, so the searches are
+  // skipped. They change nothing but the reachability cache, whose entries
+  // answer as a fresh search would on a map without doors (only a door's
+  // FreePassage changes without clearing it).
+  if (!ctx.can_act || !any_blocking_edifice(ctx.map())) return blockers;
+  const TraverseParms parms =
+      TraverseParms::for_pawn(*ctx.world, *ctx.pawn, Danger::Deadly, TraverseMode::PassAllDestroyableThings);
+  for (const Cell objective : ctx.objective_cells()) {
+    const std::optional<PawnPath> path =
+        find_path_now(ctx.map(), ctx.pawn->position, LocalTarget(objective), PathEndMode::OnCell, parms);
+    if (!path) continue;
+    Building* blocker = first_blocking_building(ctx.map(), *path, *ctx.pawn);
+    if (blocker != nullptr && std::ranges::find(blockers, blocker) == blockers.end()) blockers.push_back(blocker);
+  }
+  return blockers;
+}
+
+void collect_structures(const DecisionContext& ctx, std::vector<StructureInfo>& out) {
+  out.clear();
+  const World& world = *ctx.world;
+  const std::vector<Building*> blockers = path_blockers(ctx);
+  std::vector<std::pair<const PowerNet*, int>> defenses_by_net;
+  for (Thing* thing : ctx.map().lister_things().all_things()) {
+    Building* building = as_building(*thing);
+    if (building == nullptr || !building->spawned || building->destroyed) continue;
+    const ThingDef& def = *building->def;
+    if (is_untargetable_power_infrastructure(def)) continue;
+    StructureInfo info;
+    info.thing = building;
+    info.turret = def.building.has_value() && def.building->is_turret();
+    info.door = building->door.has_value();
+    info.wall = def.passability == Traversability::Impassable && def.is_edifice() && !info.turret;
+    info.cover = def.passability != Traversability::Impassable && def.fill_percent >= kCoverFillPercent &&
+                 next_to_participant(ctx, *building);
+    info.power_or_explosive = has_power_trader(def) || has_comp_class(def, "CompPowerBattery") ||
+                              building->explosive.has_value();
+    info.high_value = std::ranges::find(ctx.episode->high_value_things, building->id) !=
+                      ctx.episode->high_value_things.end();
+    info.path_blocker = std::ranges::find(blockers, building) != blockers.end();
+    const bool ordinary = info.turret || info.door || info.cover || info.power_or_explosive ||
+                          info.high_value || info.path_blocker;
+    const bool exposed_power = is_exposed_power_target(def);
+    if (!ordinary && !exposed_power) continue;
+    info.relation = relation_of(ctx, *building);
+    if (exposed_power && info.relation == Relation::Hostile) {
+      if (const PowerNet* net = ctx.map().power_grid().net_for(*building)) {
+        auto found = std::ranges::find(defenses_by_net, net, &std::pair<const PowerNet*, int>::first);
+        if (found == defenses_by_net.end()) {
+          const int defenses = static_cast<int>(std::ranges::count_if(net->consumers(), [&](const Building* consumer) {
+            return consumer->turret.has_value() && consumer->power_on.value_or(false) &&
+                   relation_of(ctx, *consumer) == Relation::Hostile && detail::turret_can_fire(world, *consumer);
+          }));
+          defenses_by_net.emplace_back(net, defenses);
+          info.powered_defenses = defenses;
+        } else {
+          info.powered_defenses = found->second;
+        }
+        if (info.powered_defenses > 0) {
+          info.power_role = power_role(def);
+          info.power_or_explosive = true;
+        }
+      }
+    }
+    if (!ordinary && info.powered_defenses == 0) continue;
+    info.flammable = combat::flammable_now(world, *building);
+    out.push_back(info);
+  }
+  const Cell origin = ctx.pawn->position;
+  const auto priority = [](const StructureInfo& info) {
+    if (info.turret || info.path_blocker) return 0;
+    if (info.powered_defenses > 0) return 1;
+    return info.door ? 2 : 3;
+  };
+  std::sort(out.begin(), out.end(), [&](const StructureInfo& a, const StructureInfo& b) {
+    const int pa = priority(a);
+    const int pb = priority(b);
+    if (pa != pb) return pa < pb;
+    const int da = a.thing->position.distance_to_squared(origin);
+    const int db = b.thing->position.distance_to_squared(origin);
+    return da != db ? da < db : a.thing->id < b.thing->id;
+  });
+}
+
+void collect_cells(const DecisionContext& ctx, Targets& out) {
+  out.cells.clear();
+  out.cell_blast_radius = 0.0f;
+  const VerbSlot& slot = ctx.verbs[kVerbSlotPrimary];
+  if (!slot.present || !slot.can_target_locations) return;
+  const ThingDef* projectile = slot.info.projectile;
+  out.cell_blast_radius = projectile != nullptr && projectile->projectile ? projectile->projectile->explosion_radius : 0.0f;
+  const auto append = [&](Cell cell) {
+    if (std::ranges::any_of(out.cells, [&](const CellTarget& target) { return target.cell == cell; })) return;
+    CellTarget target{cell};
+    for (const Pawn* other : ctx.enemies) {
+      if (!other->downed() && other->position.in_hor_dist_of(target.cell, out.cell_blast_radius)) ++target.enemies_in_blast;
+    }
+    if (ctx.pawn->position.in_hor_dist_of(target.cell, out.cell_blast_radius)) ++target.allies_in_blast;
+    for (const Pawn* mate : ctx.teammates) {
+      if (!mate->downed() && mate->position.in_hor_dist_of(target.cell, out.cell_blast_radius)) ++target.allies_in_blast;
+    }
+    out.cells.push_back(target);
+  };
+  for (const Pawn* enemy : ctx.enemies) {
+    if (static_cast<int>(out.cells.size()) >= kMaxCellTargets) break;
+    if (!enemy->downed()) append(enemy->position);
+  }
+  if (out.cell_blast_radius <= 0.0f) return;
+  for (int i = 0; i < out.structure_rows() && static_cast<int>(out.cells.size()) < kMaxCellTargets; ++i) {
+    const StructureInfo& info = out.structures[static_cast<std::size_t>(i)];
+    if (info.powered_defenses > 0) append(info.thing->position);
+  }
+}
+
+}  // namespace
+
+void collect_targets(const DecisionContext& ctx, Targets& out) {
+  collect_structures(ctx, out.structures);
+  collect_cells(ctx, out);
+}
+
+}  // namespace rwsim::env

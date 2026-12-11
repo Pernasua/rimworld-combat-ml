@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+{{THEME_CSS}}
+{{CSS}}
+</style>
+</head>
+<body>
+<header id="top">
+  <h1 id="title">{{TITLE}}</h1>
+  <div id="meta"></div>
+</header>
+<main id="main">
+  <section id="stage" aria-label="map">
+    <canvas id="map" tabindex="0"></canvas>
+    <div id="banner" hidden></div>
+    <div id="tooltip" hidden></div>
+    <div id="help" hidden>
+      <h2>Keys</h2>
+      <dl>
+        <dt>Space</dt><dd>play or pause</dd>
+        <dt>Left, Right</dt><dd>one tick back or forward (Shift: 60 ticks)</dd>
+        <dt>Up, Down or [, ]</dt><dd>previous or next decision (of the selected pawn when one is selected)</dd>
+        <dt>Home, End</dt><dd>first or last tick</dd>
+        <dt>+, -</dt><dd>faster or slower</dd>
+        <dt>F</dt><dd>follow the selected pawn</dd>
+        <dt>1 to 9</dt><dd>toggle a layer (as numbered in the bar)</dd>
+        <dt>0</dt><dd>fit the map</dd>
+        <dt>Esc</dt><dd>clear the selection</dd>
+        <dt>?</dt><dd>this help</dd>
+      </dl>
+      <p>Click a pawn to select it, drag to pan, wheel to zoom, double click to fit. Hover a thing for its facts; a
+        turret shows its range.</p>
+      <h2>Marks</h2>
+      <p>A ring around a pawn or turret fills through a warmup and empties through a cooldown, from the recorded ticks
+        left; spikes are a stun, an arc under a pawn a stagger. Arrows: a Move intent dashed, an Attack solid (red in
+        melee); on the destinations layer a thin dashed line to where the pather goes and a dotted one to the job's
+        target, for every pawn. A policy's Move boxes the candidate cell it picked, labelled with the row and its
+        generator. Melee blows: a red slash is a hit, a grey ring a miss, a violet arc a dodge. Blasts fill the cells
+        they affected; a fire grows with its size. A crossed out turret is inactive; its dashed line is its target. A
+        dead pawn lies crossed out where it died.</p>
+      <p>Smoke and other gas shade their cells by density. A shield bubble is a disc of its radius in its owner's color
+        while active (a dashed inner ring: it stops shots fired from inside too) and a dashed grey ring while down, its
+        hit points an arc on it and its burnout an outer arc. A jump flies its pawn along a dashed arc to the landing
+        ring, its shadow on the ground. An ability cast bursts at its caster under the ability's name with a dotted
+        line to its target; a teleport rings where its target stood and where it landed. Raised rocks are hatched,
+        with a ring through the life left until they fall. A bar under a tactical turret is its battery. An
+        invisible pawn is translucent in a shimmering ring. Badges above a pawn: stunned, berserk, buffed, debuffed
+        and invisible, with the time left when zoomed in.</p>
+      <p>While paused the address holds the moment, so a copied link opens there:
+        #t=tick&amp;p=pawn&amp;f=1&amp;z=zoom&amp;c=x,z (the tick, the selected pawn, following it, pixels per cell and
+        the center cell).</p>
+    </div>
+  </section>
+  <aside id="side">
+    <section id="pawn-panel"><h2>Pawn</h2><div id="pawn-body" class="muted">Click a pawn.</div></section>
+    <section id="roster-panel"><h2>Participants</h2><div id="roster"></div></section>
+    <section id="reward-panel">
+      <h2>Reward events</h2>
+      <label class="row">Show <select id="reward-filter"></select></label>
+      <div id="reward-sums"></div>
+      <ol id="rewards" class="events"></ol>
+    </section>
+    <section id="lord-panel"><h2>Lord toils</h2><div id="lords"></div></section>
+    <section id="log-panel"><h2>Events</h2><ol id="log" class="events"></ol></section>
+  </aside>
+</main>
+<footer id="controls">
+  <div id="buttons">
+    <button id="play" title="play or pause (Space)">Play</button>
+    <button id="first" title="first tick (Home)">|&lt;</button>
+    <button id="prev-decision" title="previous decision (Up)">&lt;D</button>
+    <button id="prev-tick" title="one tick back (Left)">&lt;</button>
+    <span id="clock"></span>
+    <button id="next-tick" title="one tick forward (Right)">&gt;</button>
+    <button id="next-decision" title="next decision (Down)">D&gt;</button>
+    <button id="last" title="last tick (End)">&gt;|</button>
+    <label>Speed <select id="speed"></select></label>
+    <label><input type="checkbox" id="follow"> Follow (F)</label>
+    <span id="layers"></span>
+    <button id="help-button" title="keys (?)">?</button>
+  </div>
+  <div id="timeline">
+    <canvas id="strip" title="click to seek"></canvas>
+    <input type="range" id="scrub" min="0" max="0" step="1" aria-label="tick">
+  </div>
+</footer>
+<script type="application/json" id="rwsim-view">{{DATA}}</script>
+<script>
+{{SCRIPT}}
+</script>
+</body>
+</html>

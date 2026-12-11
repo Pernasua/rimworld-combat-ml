@@ -1,0 +1,126 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "raid_manhunter_killbox",
+  "map": {
+    "generator": "killbox",
+    "size": 70
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_FlakVest",
+                {
+                  "def": "Apparel_AdvancedHelmet",
+                  "stuff": "Plasteel"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_FlakVest",
+                {
+                  "def": "Apparel_SimpleHelmet",
+                  "stuff": "Steel"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_ChainShotgun",
+              "apparel": [
+                "Apparel_FlakVest",
+                "Apparel_FlakPants",
+                {
+                  "def": "Apparel_AdvancedHelmet",
+                  "stuff": "Plasteel"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_LMG",
+              "apparel": [
+                "Apparel_FlakVest",
+                {
+                  "def": "Apparel_SimpleHelmet",
+                  "stuff": "Steel"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_HeavySMG",
+              "apparel": [
+                "Apparel_FlakVest",
+                {
+                  "def": "Apparel_SimpleHelmet",
+                  "stuff": "Steel"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 3
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "edge",
+      "squads": [
+        {
+          "points": 1400.0,
+          "lord": "none",
+          "manhunter": true,
+          "manhunter_max_count": 24
+        }
+      ]
+    }
+  ],
+  "raid": {
+    "groups": "one",
+    "points": 1400.0
+  },
+  "options": {
+    "timeout_ticks": 40000
+  }
+}

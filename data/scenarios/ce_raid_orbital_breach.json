@@ -1,0 +1,162 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_raid_orbital_breach",
+  "ruleset": "combat_extended",
+  "mod_packs": [
+    "mods/combat_extended.json"
+  ],
+  "map": {
+    "map_file": "maps/orbital_breach.json"
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_Vacsuit",
+                "Apparel_VacsuitHelmet"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 120
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_Vacsuit",
+                "Apparel_VacsuitHelmet"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 120
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                {
+                  "def": "Apparel_FlakVest",
+                  "stuff": "Steel"
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 120
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                {
+                  "def": "Apparel_FlakVest",
+                  "stuff": "Steel"
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 120
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Pirate",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "xenotype": "Starjack",
+              "apparel": [
+                "Apparel_Vacsuit",
+                "Apparel_VacsuitHelmet"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 120
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "xenotype": "Starjack",
+              "apparel": [
+                "Apparel_Vacsuit",
+                "Apparel_VacsuitHelmet"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 120
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_Vacsuit",
+                "Apparel_VacsuitHelmet"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 120
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_Vacsuit",
+                "Apparel_VacsuitHelmet"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 120
+                }
+              ]
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {
+    "edges": [
+      "east"
+    ]
+  },
+  "options": {
+    "timeout_ticks": 9000
+  }
+}

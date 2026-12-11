@@ -1,0 +1,129 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_cqb_center_drop",
+  "ruleset": "combat_extended",
+  "mod_packs": [
+    "mods/combat_extended.json"
+  ],
+  "map": {
+    "generator": "center_drop",
+    "size": 40
+  },
+  "teams": [
+    {
+      "faction": "Pirate",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_PumpShotgun",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_MachinePistol"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "MeleeWeapon_Gladius",
+              "weapon_stuff": "Steel",
+              "apparel": [
+                "Apparel_ShieldBelt"
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "CE_GrenadeLauncher",
+              "ammo": [
+                {
+                  "def": "Ammo_40x46mmGrenade_EMP",
+                  "count": 12
+                },
+                {
+                  "def": "Ammo_40x46mmGrenade_Smoke",
+                  "count": 8
+                }
+              ],
+              "loaded_ammo": "Ammo_40x46mmGrenade_EMP"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Weapon_GrenadeMolotov",
+              "apparel": [
+                "Apparel_SmokepopBelt"
+              ]
+            },
+            {
+              "kind": "Mech_Militor"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    },
+    {
+      "faction": "CannibalPirate",
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_PumpShotgun",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_MachinePistol"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "MeleeWeapon_Gladius",
+              "weapon_stuff": "Steel",
+              "apparel": [
+                "Apparel_ShieldBelt"
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "CE_GrenadeLauncher",
+              "ammo": [
+                {
+                  "def": "Ammo_40x46mmGrenade_EMP",
+                  "count": 12
+                },
+                {
+                  "def": "Ammo_40x46mmGrenade_Smoke",
+                  "count": 8
+                }
+              ],
+              "loaded_ammo": "Ammo_40x46mmGrenade_EMP"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Weapon_GrenadeMolotov",
+              "apparel": [
+                "Apparel_SmokepopBelt"
+              ]
+            },
+            {
+              "kind": "Mech_Militor"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "options": {
+    "timeout_ticks": 16000
+  }
+}

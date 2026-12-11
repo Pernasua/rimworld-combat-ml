@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small walled outpost written for the blueprint converter's tests in the RimWorld 1.6
+     PrefabDef format (RimWorld.PrefabDef): rects, positions, relativeRotation, hp, chance,
+     terrain and two rotated sub-prefabs. data/maps/samples/imported_prefab_base.json is its
+     conversion. -->
+<Defs>
+
+  <PrefabDef>
+    <defName>RwsimTestOutpost</defName>
+    <size>(18,14)</size>
+    <things>
+      <Wall>
+        <stuff>BlocksGranite</stuff>
+        <rects>
+          <li>(0,0,17,0)</li>
+          <li>(0,13,17,13)</li>
+          <li>(0,1,0,5)</li>
+          <li>(0,7,0,12)</li>
+          <li>(17,1,17,12)</li>
+        </rects>
+      </Wall>
+      <!-- The west gap takes a steel door. A door on the east wall cannot spawn: the wall makes
+           its cell unwalkable (GenSpawn.CanSpawnAt). -->
+      <Door>
+        <stuff>Steel</stuff>
+        <position>(0,0,6)</position>
+      </Door>
+      <Door>
+        <stuff>WoodLog</stuff>
+        <position>(17,0,6)</position>
+      </Door>
+      <Sandbags>
+        <stuff>Cloth</stuff>
+        <rects>
+          <li>(3,3,3,5)</li>
+        </rects>
+      </Sandbags>
+      <Sandbags>
+        <stuff>Cloth</stuff>
+        <position>(5,0,3)</position>
+      </Sandbags>
+      <!-- A damaged granite barricade replaces the sandbag at (5,3) (GenSpawn.SpawningWipes). -->
+      <Barricade>
+        <stuff>BlocksGranite</stuff>
+        <position>(5,0,3)</position>
+        <hp>150</hp>
+      </Barricade>
+      <Turret_MiniTurret>
+        <stuff>Steel</stuff>
+        <position>(3,0,9)</position>
+        <hp>50</hp>
+      </Turret_MiniTurret>
+      <ChemfuelPoweredGenerator>
+        <position>(14,0,10)</position>
+      </ChemfuelPoweredGenerator>
+      <Battery>
+        <position>(11,0,11)</position>
+        <relativeRotation>Clockwise</relativeRotation>
+      </Battery>
+      <Bed>
+        <stuff>WoodLog</stuff>
+        <position>(7,0,10)</position>
+        <relativeRotation>Opposite</relativeRotation>
+      </Bed>
+      <Chemfuel>
+        <position>(2,0,11)</position>
+        <stackCountRange>35~35</stackCountRange>
+      </Chemfuel>
+      <Steel>
+        <position>(2,0,10)</position>
+      </Steel>
+      <PowerConduit>
+        <rects>
+          <li>(12,0,13,0)</li>
+          <li>(12,10,13,10)</li>
+          <li>(9,11,10,11)</li>
+          <li>(10,6,10,10)</li>
+        </rects>
+      </PowerConduit>
+      <Filth_Dirt>
+        <positions>
+          <li>(8,0,8)</li>
+          <li>(9,0,8)</li>
+        </positions>
+      </Filth_Dirt>
+      <Plant_TreeOak>
+        <position>(9,0,2)</position>
+        <chance>0.5</chance>
+      </Plant_TreeOak>
+      <Plant_Grass>
+        <position>(10,0,2)</position>
+      </Plant_Grass>
+    </things>
+    <terrain>
+      <Concrete>
+        <rects>
+          <li>(1,1,16,12)</li>
+        </rects>
+      </Concrete>
+      <Gravel>
+        <rects>
+          <li>(1,5,1,7)</li>
+        </rects>
+      </Gravel>
+    </terrain>
+    <prefabs>
+      <RwsimTestSandbagNest>
+        <position>(8,0,4)</position>
+        <relativeRotation>Clockwise</relativeRotation>
+      </RwsimTestSandbagNest>
+      <RwsimTestPowerBlock>
+        <position>(12,0,6)</position>
+        <relativeRotation>Opposite</relativeRotation>
+      </RwsimTestPowerBlock>
+    </prefabs>
+  </PrefabDef>
+
+  <!-- A sandbag corner, three wide and two deep before its rotation. -->
+  <PrefabDef>
+    <defName>RwsimTestSandbagNest</defName>
+    <size>(3,2)</size>
+    <things>
+      <Sandbags>
+        <stuff>Cloth</stuff>
+        <rects>
+          <li>(0,0,2,0)</li>
+          <li>(0,1,0,1)</li>
+        </rects>
+      </Sandbags>
+    </things>
+  </PrefabDef>
+
+  <!-- A generator that cannot rotate (2 x 2) beside a battery that can. -->
+  <PrefabDef>
+    <defName>RwsimTestPowerBlock</defName>
+    <size>(3,2)</size>
+    <things>
+      <ChemfuelPoweredGenerator>
+        <position>(0,0,0)</position>
+      </ChemfuelPoweredGenerator>
+      <Battery>
+        <position>(2,0,0)</position>
+      </Battery>
+    </things>
+  </PrefabDef>
+
+</Defs>

@@ -1,0 +1,68 @@
+{
+  "format": "rwsim-blueprint-mapping-1",
+  "_comment": "The committed fallback table of tools/maps/import_blueprint.py (docs/scenario.md, Blueprint converter). Exact names win over the pack; patterns are case-insensitive globs tried in order after the pack.",
+  "things": {
+    "_comment": "Vanilla defs the sim refuses to spawn (world: require_supported_door, require_supported_glower, make_thing's class table).",
+    "GravshipShieldGenerator": {"skip": "CompGravshipShieldGenerator is deferred in the sim"},
+    "RB_GravshipWindowHull": {"def": "GravshipHull", "stuff": "Steel"},
+    "RB_GlassAutodoor": {"def": "Autodoor", "stuff": "Steel"},
+    "RB_ReinforcedGlassAutodoor": {"def": "Autodoor", "stuff": "Steel"},
+    "ASF_BigShelf": {"def": "Shelf", "stuff": "Steel"},
+    "ASF_BigSShelf": {"def": "ShelfSmall", "stuff": "Steel"},
+    "ASF_Skip": {"def": "ShelfSmall", "stuff": "Steel"},
+    "CosRim_MicroCommsConsole": {"def": "CommsConsole"},
+    "VFE_TableStonecutterElectric": {"def": "TableStonecutter"},
+    "slimcharger": {"def": "BasicRecharger"},
+    "VFE_Plinth": {"def": "ShelfSmall", "stuff": "BlocksGranite"},
+    "VCHE_UndergroundChemfuelPipe": {"skip": "the underground chemfuel network is outside combat"},
+    "Radio_Industrial": {"skip": "decorative radio from a content mod"},
+    "GrayDoor": {"def": "Door", "_comment": "Building_JammedDoor: the labyrinth lock (CompLabyrinthDoor) is not modelled; an ordinary door of the same stuff."},
+    "AncientBlastDoor": {"def": "Door", "stuff": "Steel", "_comment": "Building_HackableDoor: the hack lock (CompHackable) is not modelled; a steel door."},
+    "AncientSealedCrate": {"skip": "Building_Crate's light (IThingGlower) is not modelled"},
+    "AncientSealedCrate_Gravlite": {"skip": "Building_Crate's light (IThingGlower) is not modelled"},
+    "AncientSealedCrate_Shells": {"skip": "Building_Crate's light (IThingGlower) is not modelled"},
+    "SealedCrate": {"skip": "Building_Crate's light (IThingGlower) is not modelled"},
+    "AncientSealedContainer": {"skip": "Building_Crate's light (IThingGlower) is not modelled"},
+    "AncientSealedContainer_GravshipUpgrade": {"skip": "Building_Crate's light (IThingGlower) is not modelled"},
+    "AncientSecurityCrate": {"skip": "Building_Crate's light (IThingGlower) is not modelled"},
+    "AncientHermeticCrate": {"skip": "Building_Crate's light (IThingGlower) is not modelled"},
+    "ProximityDetector": {"skip": "Building_ProximityDetector's light (IThingGlower) is not modelled"},
+    "VoidMonolith": {"skip": "Building_VoidMonolith's light (IThingGlower) is not modelled"},
+    "AtmosphericHeater": {"skip": "its light reads Comp_AtmosphericHeater, which is not modelled"},
+    "AncientMechGestatorTank": {"skip": "its light reads CompMechGestatorTank, which is not modelled"},
+    "Turret_AutoMiniTurret": {"def": "Turret_MiniTurret", "stuff": "Steel", "_comment": "Mech cluster wake-up is deferred."},
+    "Turret_AutoChargeBlaster": {"def": "Turret_MiniTurret", "stuff": "Steel", "_comment": "Mech cluster wake-up and CE's CIWS class are deferred."},
+    "Turret_AutoInferno": {"def": "Turret_MiniTurret", "stuff": "Steel", "_comment": "Mech cluster wake-up is deferred."},
+    "ActivatorCountdown": {"skip": "its light reads CompSendSignalOnCountdown, which is not modelled"},
+    "ActivatorProximity": {"skip": "its light reads CompSendSignalOnMotion, which is not modelled"}
+  },
+  "thing_patterns": [
+    {"_comment": "Modded structural defs by name, first match wins: the closest vanilla combat equivalent. An embrasure keeps the perimeter closed as a wall (vanilla has no impassable cover that shots pass).", "match": "*embrasure*", "def": "Wall"},
+    {"match": "*sandbag*", "def": "Sandbags"},
+    {"match": "*barricade*", "def": "Barricade"},
+    {"match": "*barrier", "def": "Barricade"},
+    {"match": "*turret*", "def": "Turret_MiniTurret"},
+    {"match": "*door", "def": "Door"},
+    {"match": "*door_*", "def": "Door"},
+    {"match": "*gate", "def": "Door"},
+    {"match": "*wall", "def": "Wall"},
+    {"match": "*wall_*", "def": "Wall"},
+    {"match": "*fence", "def": "Fence"}
+  ],
+  "roles": {
+    "_comment": "Real Ruins records whether a thing is a door (isDoor) or acts as a wall (actsAsWall); its BlueprintLoader places a Door or a Wall for such a thing whose def is missing.",
+    "door": {"def": "Door"},
+    "wall": {"def": "Wall"}
+  },
+  "terrain": {
+    "RB_MetalGrateTile": "MetalTile",
+    "RB_SterileStuddedTile": "SterileTile"
+  },
+  "terrain_patterns": [
+    {"match": "RB_*MetalGrateTile*", "terrain": "MetalTile"},
+    {"match": "RB_*SterileStuddedTile*", "terrain": "SterileTile"}
+  ],
+  "stuff_patterns": [
+    {"_comment": "Modded stone blocks build as granite blocks.", "match": "blocks*", "stuff": "BlocksGranite"}
+  ]
+}

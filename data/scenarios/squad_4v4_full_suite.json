@@ -1,0 +1,204 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "squad_4v4_full_suite",
+  "map": {
+    "generator": "walls_and_doors",
+    "size": 60
+  },
+  "teams": [
+    {
+      "faction": "Pirate",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "genes": [
+                "AcidSpray"
+              ],
+              "psycasts": {
+                "psylink_level": 4,
+                "abilities": [
+                  "Stun",
+                  "Skip",
+                  "Smokepop"
+                ]
+              },
+              "apparel": [
+                "Apparel_PackJump"
+              ],
+              "drugs": [
+                {
+                  "def": "GoJuice",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_BoltActionRifle",
+              "genes": [
+                "Hemogenic",
+                "PiercingSpine"
+              ],
+              "psycasts": {
+                "psylink_level": 5,
+                "abilities": [
+                  "Wallraise",
+                  "Invisibility",
+                  "Berserk"
+                ]
+              },
+              "apparel": [
+                "Apparel_PackTurret"
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_PumpShotgun",
+              "genes": [
+                "FireSpew",
+                "FoamSpray"
+              ],
+              "apparel": [
+                "Apparel_SmokepopBelt"
+              ],
+              "drugs": [
+                {
+                  "def": "Yayo",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Slasher",
+              "weapon": "MeleeWeapon_LongSword",
+              "weapon_stuff": "Steel",
+              "genes": [
+                "Hemogenic",
+                "LongjumpLegs"
+              ],
+              "psycasts": {
+                "psylink_level": 2,
+                "abilities": [
+                  "Stun",
+                  "Painblock",
+                  "BlindingPulse"
+                ]
+              },
+              "apparel": [
+                "Apparel_PackBroadshield"
+              ],
+              "drugs": [
+                {
+                  "def": "GoJuice",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    },
+    {
+      "faction": "CannibalPirate",
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "genes": [
+                "AcidSpray"
+              ],
+              "psycasts": {
+                "psylink_level": 4,
+                "abilities": [
+                  "Stun",
+                  "Skip",
+                  "Smokepop"
+                ]
+              },
+              "apparel": [
+                "Apparel_PackJump"
+              ],
+              "drugs": [
+                {
+                  "def": "GoJuice",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_BoltActionRifle",
+              "genes": [
+                "Hemogenic",
+                "PiercingSpine"
+              ],
+              "psycasts": {
+                "psylink_level": 5,
+                "abilities": [
+                  "Wallraise",
+                  "Invisibility",
+                  "Berserk"
+                ]
+              },
+              "apparel": [
+                "Apparel_PackTurret"
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_PumpShotgun",
+              "genes": [
+                "FireSpew",
+                "FoamSpray"
+              ],
+              "apparel": [
+                "Apparel_SmokepopBelt"
+              ],
+              "drugs": [
+                {
+                  "def": "Yayo",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Slasher",
+              "weapon": "MeleeWeapon_LongSword",
+              "weapon_stuff": "Steel",
+              "genes": [
+                "Hemogenic",
+                "LongjumpLegs"
+              ],
+              "psycasts": {
+                "psylink_level": 2,
+                "abilities": [
+                  "Stun",
+                  "Painblock",
+                  "BlindingPulse"
+                ]
+              },
+              "apparel": [
+                "Apparel_PackBroadshield"
+              ],
+              "drugs": [
+                {
+                  "def": "GoJuice",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ]
+}

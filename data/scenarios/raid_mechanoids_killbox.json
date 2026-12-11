@@ -1,0 +1,112 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "raid_mechanoids_killbox",
+  "map": {
+    "generator": "killbox",
+    "size": 70
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_ChargeRifle",
+              "apparel": [
+                "Apparel_PowerArmor",
+                "Apparel_PowerArmorHelmet"
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_ChargeRifle",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_ChargeRifle",
+              "apparel": [
+                "Apparel_FlakVest",
+                {
+                  "def": "Apparel_SimpleHelmet",
+                  "stuff": "Steel"
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_LMG",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_BoltActionRifle",
+              "apparel": [
+                "Apparel_FlakVest",
+                {
+                  "def": "Apparel_SimpleHelmet",
+                  "stuff": "Steel"
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Mechanoid",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mech_CentipedeGunner"
+            },
+            {
+              "kind": "Mech_Lancer"
+            },
+            {
+              "kind": "Mech_Scyther"
+            },
+            {
+              "kind": "Mech_Militor"
+            }
+          ],
+          "lord": "assault_colony"
+        },
+        {
+          "pawns": [
+            {
+              "kind": "Mech_Lancer"
+            },
+            {
+              "kind": "Mech_Scyther"
+            },
+            {
+              "kind": "Mech_Militor"
+            },
+            {
+              "kind": "Mech_Militor"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {},
+  "options": {
+    "timeout_ticks": 24000
+  }
+}

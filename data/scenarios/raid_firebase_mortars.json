@@ -1,0 +1,175 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "raid_firebase_mortars",
+  "map": {
+    "map_file": "maps/train/firebase_kestrel.json"
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_FlakVest",
+                {
+                  "def": "Apparel_SimpleHelmet",
+                  "stuff": "Steel"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_BoltActionRifle",
+              "apparel": [
+                "Apparel_FlakVest",
+                {
+                  "def": "Apparel_SimpleHelmet",
+                  "stuff": "Steel"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_HeavySMG",
+              "apparel": [
+                "Apparel_FlakVest",
+                {
+                  "def": "Apparel_SimpleHelmet",
+                  "stuff": "Steel"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_ChainShotgun",
+              "apparel": [
+                "Apparel_FlakVest",
+                "Apparel_FlakPants",
+                {
+                  "def": "Apparel_SimpleHelmet",
+                  "stuff": "Steel"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 3
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        },
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_Revolver",
+              "apparel": [
+                "Apparel_FlakVest"
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_Revolver",
+              "apparel": [
+                "Apparel_FlakVest"
+              ]
+            }
+          ],
+          "lord": "man_turrets"
+        }
+      ]
+    },
+    {
+      "faction": "Pirate",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_FlakVest",
+                {
+                  "def": "Apparel_SimpleHelmet",
+                  "stuff": "Steel"
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_BoltActionRifle",
+              "apparel": [
+                "Apparel_FlakVest"
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_HeavySMG",
+              "apparel": [
+                "Apparel_FlakVest"
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_PumpShotgun",
+              "apparel": [
+                "Apparel_FlakVest"
+              ]
+            },
+            {
+              "kind": "Grenadier_Destructive",
+              "weapon": "Weapon_GrenadeFrag",
+              "apparel": [
+                "Apparel_FlakVest"
+              ]
+            },
+            {
+              "kind": "Mercenary_Slasher",
+              "weapon": "MeleeWeapon_Gladius",
+              "weapon_stuff": "Steel",
+              "apparel": [
+                "Apparel_FlakVest",
+                "Apparel_ShieldBelt"
+              ]
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {
+    "groups": "one",
+    "can_timeout_or_flee": false
+  },
+  "options": {
+    "timeout_ticks": 24000
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_reload_exception",
+  "ruleset": "combat_extended",
+  "mod_packs": ["mods/combat_extended.json"],
+  "map": {"generator": "center_drop", "size": 40},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [{
+        "pawns": [{
+          "kind": "Mercenary_Gunner",
+          "weapon": "Gun_AssaultRifle",
+          "ammo": [{"def": "Ammo_556x45mmNATO_FMJ", "count": 90}],
+          "apparel": ["Apparel_ShieldBelt"],
+          "allow_blocked_shots": true
+        }],
+        "lord": "none",
+        "drafted": true
+      }]
+    },
+    {
+      "faction": "CannibalPirate",
+      "side": "east",
+      "squads": [{
+        "pawns": [{"kind": "Mercenary_Slasher", "weapon": "MeleeWeapon_Gladius", "weapon_stuff": "Steel"}],
+        "lord": "assault_colony"
+      }]
+    }
+  ]
+}

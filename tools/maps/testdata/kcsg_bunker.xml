@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small bunker written for the blueprint converter's tests in the Vanilla Expanded
+     Framework KCSG format (KCSG.StructureLayoutDef): two layers of symbols, a terrain grid
+     and a roof grid. The first row of every grid is the south row. Symbols: VEF's generated
+     names (Wall_BlocksGranite, Door_Steel, Turret_MiniTurret_Steel, Battery_East), a
+     SymbolDef, a pawn kind, a modded embrasure and filth. -->
+<Defs>
+
+  <KCSG.SymbolDef>
+    <defName>RwsimTest_Generator</defName>
+    <thing>ChemfuelPoweredGenerator</thing>
+    <fuelPercent>0.25</fuelPercent>
+  </KCSG.SymbolDef>
+
+  <KCSG.SymbolDef>
+    <defName>RwsimTest_NeutralSandbags</defName>
+    <thing>Sandbags</thing>
+    <stuff>Cloth</stuff>
+    <spawnPartOfFaction>false</spawnPartOfFaction>
+  </KCSG.SymbolDef>
+
+  <KCSG.StructureLayoutDef>
+    <defName>RwsimTestBunker</defName>
+    <layouts>
+      <li>
+        <li>Wall_BlocksGranite,Wall_BlocksGranite,Wall_BlocksGranite,Wall_BlocksGranite,Wall_BlocksGranite,Wall_BlocksGranite,Wall_BlocksGranite,Wall_BlocksGranite</li>
+        <li>Wall_BlocksGranite,.,.,.,.,.,.,Wall_BlocksGranite</li>
+        <li>Door_Steel,.,.,.,.,.,.,ModEmbrasure_Steel</li>
+        <li>Wall_BlocksGranite,.,.,.,.,.,.,Wall_BlocksGranite</li>
+        <li>Wall_BlocksGranite,.,.,.,.,.,.,Wall_BlocksGranite</li>
+        <li>Wall_BlocksGranite,Wall_BlocksGranite,Wall_BlocksGranite,Wall_BlocksGranite,Wall_BlocksGranite,Wall_BlocksGranite,Wall_BlocksGranite,Wall_BlocksGranite</li>
+      </li>
+      <li>
+        <li>.,.,.,.,.,.,.,.,.,.</li>
+        <li>.,RwsimTest_Generator,.,.,Turret_MiniTurret_Steel,.,.,.</li>
+        <li>.,.,.,Mercenary_Gunner,.,Battery_East,.,.</li>
+        <li>.,Filth_Dirt,.,.,.,.,.,.</li>
+        <li>.,.,.,RwsimTest_NeutralSandbags,.,.,Sandbags</li>
+        <li>.,.,.,.,.,.,.,.</li>
+      </li>
+    </layouts>
+    <terrainGrid>
+      <li>.,.,.,.,.,.,.,.</li>
+      <li>.,Concrete,Concrete,Concrete,Concrete,Concrete,Concrete,.</li>
+      <li>.,Concrete,Concrete,Concrete,Concrete,Concrete,Concrete,.</li>
+      <li>.,Concrete,ModFloor,Concrete,Concrete,Concrete,Concrete,.</li>
+      <li>.,Concrete,Concrete,Concrete,Concrete,Concrete,Concrete,.</li>
+      <li>.,.,.,.,.,.,.,.</li>
+    </terrainGrid>
+    <roofGrid>
+      <li>.,.,.,.,.,.,.,.</li>
+      <li>.,1,1,1,1,1,1,.</li>
+      <li>.,1,1,1,1,1,1,.</li>
+      <li>.,1,1,1,1,1,1,.</li>
+      <li>.,1,1,1,1,1,3,.</li>
+      <li>.,.,.,.,.,.,.,.</li>
+    </roofGrid>
+  </KCSG.StructureLayoutDef>
+
+</Defs>

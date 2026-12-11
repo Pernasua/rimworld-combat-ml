@@ -1,0 +1,197 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "raid_killbox_full_suite",
+  "map": {
+    "generator": "killbox",
+    "size": 70
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "psycasts": {
+                "psylink_level": 5,
+                "abilities": [
+                  "Stun",
+                  "Skip",
+                  "Wallraise",
+                  "Invisibility",
+                  "Berserk"
+                ]
+              },
+              "drugs": [
+                {
+                  "def": "GoJuice",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "psycasts": {
+                "psylink_level": 4,
+                "abilities": [
+                  "Stun",
+                  "BlindingPulse",
+                  "Smokepop",
+                  "Focus"
+                ]
+              },
+              "drugs": [
+                {
+                  "def": "Yayo",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_BoltActionRifle",
+              "genes": [
+                "FoamSpray"
+              ],
+              "apparel": [
+                "Apparel_FirefoampopPack"
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_LMG",
+              "drugs": [
+                {
+                  "def": "GoJuice",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        },
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "MeleeWeapon_LongSword",
+              "weapon_stuff": "Steel",
+              "genes": [
+                "Hemogenic",
+                "LongjumpLegs"
+              ],
+              "apparel": [
+                "Apparel_ShieldBelt"
+              ],
+              "drugs": [
+                {
+                  "def": "Yayo",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Pirate",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "genes": [
+                "AcidSpray"
+              ],
+              "apparel": [
+                "Apparel_PackJump"
+              ]
+            },
+            {
+              "kind": "Pirate",
+              "apparel": [
+                "Apparel_SmokepopBelt"
+              ]
+            },
+            {
+              "kind": "Scavenger",
+              "genes": [
+                "FireSpew"
+              ],
+              "apparel": [
+                "Apparel_PackBroadshield"
+              ]
+            },
+            {
+              "kind": "Pirate",
+              "genes": [
+                "Hemogenic",
+                "PiercingSpine"
+              ],
+              "psycasts": {
+                "psylink_level": 5,
+                "abilities": [
+                  "Skip",
+                  "Invisibility",
+                  "Berserk"
+                ]
+              },
+              "apparel": [
+                "Apparel_PackTurret"
+              ]
+            }
+          ],
+          "lord": "assault_colony"
+        },
+        {
+          "pawns": [
+            {
+              "kind": "Pirate",
+              "psycasts": {
+                "psylink_level": 4,
+                "abilities": [
+                  "Stun",
+                  "Wallraise",
+                  "Smokepop"
+                ]
+              },
+              "apparel": [
+                "Apparel_SmokepopBelt"
+              ]
+            },
+            {
+              "kind": "Drifter",
+              "genes": [
+                "Hemogenic",
+                "LongjumpLegs"
+              ],
+              "apparel": [
+                "Apparel_PackJump"
+              ]
+            },
+            {
+              "kind": "Grenadier_Destructive",
+              "apparel": [
+                "Apparel_PackBroadshield"
+              ]
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {},
+  "options": {
+    "timeout_ticks": 40000
+  }
+}

@@ -1,0 +1,11 @@
+/build/
+/build-*/
+/data/packs/
+/data/maps/local_odyssey/
+/data/maps/beeteedubs/
+/runs/
+/out/
+__pycache__/
+*.pyc
+.DS_Store
+compile_commands.json

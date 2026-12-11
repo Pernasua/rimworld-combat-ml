@@ -1,0 +1,78 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "raid_large_corner_keep",
+  "map": {
+    "map_file": "maps/large/eval/granite_keep_220.json"
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": ["Apparel_FlakVest", {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_BoltActionRifle",
+              "apparel": ["Apparel_FlakVest", {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_HeavySMG",
+              "apparel": ["Apparel_FlakVest", {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_ChainShotgun",
+              "apparel": ["Apparel_FlakVest", {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_LMG",
+              "apparel": ["Apparel_FlakVest", {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 2}]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Pirate",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Mercenary_Gunner", "weapon": "Gun_AssaultRifle"},
+            {"kind": "Mercenary_Gunner", "weapon": "Gun_AssaultRifle"},
+            {"kind": "Mercenary_Gunner", "weapon": "Gun_BoltActionRifle"},
+            {"kind": "Mercenary_Gunner", "weapon": "Gun_HeavySMG"}
+          ],
+          "lord": "assault_colony"
+        },
+        {
+          "pawns": [
+            {"kind": "Mercenary_Gunner", "weapon": "Gun_ChainShotgun"},
+            {"kind": "Mercenary_Slasher", "weapon": "MeleeWeapon_LongSword", "weapon_stuff": "Steel"},
+            {"kind": "Grenadier_Destructive", "weapon": "Weapon_GrenadeFrag"}
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {},
+  "options": {
+    "timeout_ticks": 24000
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "chaos_crucible_ce",
+  "ruleset": "combat_extended",
+  "mod_packs": [
+    "mods/combat_extended.json"
+  ],
+  "map": {
+    "generator": "scattered_cover",
+    "size": 44
+  },
+  "teams": [
+    {
+      "faction": "Pirate",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    },
+    {
+      "faction": "CannibalPirate",
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "chaos_kits": true,
+  "options": {
+    "timeout_ticks": 16000
+  }
+}

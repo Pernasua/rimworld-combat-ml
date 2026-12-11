@@ -1,0 +1,152 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_raid_power_grid_killbox",
+  "ruleset": "combat_extended",
+  "mod_packs": [
+    "mods/combat_extended.json"
+  ],
+  "map": {
+    "map_file": "maps/ce_raid_power_grid_killbox.json"
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 90
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_BoltActionRifle",
+              "ammo": [
+                {
+                  "def": "Ammo_303British_FMJ",
+                  "count": 90
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_PumpShotgun",
+              "ammo": [
+                {
+                  "def": "Ammo_12Gauge_Buck",
+                  "count": 90
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_HeavySMG",
+              "ammo": [
+                {
+                  "def": "Ammo_45ACP_FMJ",
+                  "count": 90
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Pirate",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 90
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_BoltActionRifle",
+              "ammo": [
+                {
+                  "def": "Ammo_303British_FMJ",
+                  "count": 90
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_PumpShotgun",
+              "ammo": [
+                {
+                  "def": "Ammo_12Gauge_Buck",
+                  "count": 90
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Slasher",
+              "weapon": "MeleeWeapon_Gladius",
+              "weapon_stuff": "Steel"
+            },
+            {
+              "kind": "Grenadier_Destructive",
+              "weapon": "Weapon_GrenadeFrag"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_Revolver",
+              "ammo": [
+                {
+                  "def": "Ammo_44Magnum_FMJ",
+                  "count": 90
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 90
+                }
+              ]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_BoltActionRifle",
+              "ammo": [
+                {
+                  "def": "Ammo_303British_FMJ",
+                  "count": 90
+                }
+              ]
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {
+    "groups": "one",
+    "can_timeout_or_flee": false
+  },
+  "options": {
+    "timeout_ticks": 24000
+  }
+}

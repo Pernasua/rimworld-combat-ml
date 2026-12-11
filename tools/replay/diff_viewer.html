@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$TITLE | RimWorld replay diff</title>
+<style>
+$THEME_CSS
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 1rem system-ui, sans-serif; margin: 0; }
+main { width: min(94%, 78rem); margin: 2rem auto; }
+h1 { margin: 0; font-size: 1.55rem; overflow-wrap: anywhere; }
+h2 { margin: 0 0 .55rem; font-size: 1rem; }
+p { margin: .65rem 0; }
+.controls { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; margin: 1rem 0; }
+input { flex: 1 1 10rem; accent-color: var(--accent); }
+button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--border);
+  border-radius: .35rem; padding: .35rem .6rem; cursor: pointer; }
+button:disabled { color: var(--muted); cursor: default; }
+.panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: .5rem; padding: .8rem; }
+.map { width: 100%; height: clamp(14rem, 48vh, 31rem); display: block; background: var(--bg); }
+.marker { fill: var(--accent); stroke: var(--panel); stroke-width: .06; }
+.marker.downed, .marker.dead { fill: var(--muted); }
+.marker.alert { stroke: var(--hp-bad); stroke-width: .17; }
+.marker-label { fill: var(--text); stroke: var(--bg); stroke-width: .07; paint-order: stroke;
+  font: bold .4px system-ui, sans-serif; text-anchor: middle; }
+.building { fill: var(--wall); }
+#differences { margin-top: 1rem; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; text-align: left; }
+th, td { padding: .5rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+@media (max-width: 44rem) { .panels { grid-template-columns: 1fr; } main { margin: 1rem auto; } }
+</style>
+</head>
+<body>
+<main>
+<h1>$TITLE</h1>
+<p>$STATUS</p>
+<div class="controls">
+  <label for="timeline">Sample <output id="tick" for="timeline"></output></label>
+  <input id="timeline" type="range" min="0" step="1" value="0">
+  <button id="previous" type="button">Previous deviation</button>
+  <button id="next" type="button">Next deviation</button>
+</div>
+<div class="panels">
+  <section class="panel"><h2>Live</h2><svg id="live" class="map" role="img" aria-label="Live pawn positions"></svg>
+    <p id="live-missing" hidden>Live positions were not recorded at this tick.</p></section>
+  <section class="panel"><h2>Simulator</h2><svg id="sim" class="map" role="img" aria-label="Simulated pawn positions"></svg>
+    <p id="sim-missing" hidden>Simulated positions were not measured at this tick.</p></section>
+</div>
+<section id="differences">
+  <h2>Measured deviations</h2>
+  <p id="none">No measured deviations at this tick.</p>
+  <table id="deviations" hidden>
+    <thead><tr><th>Pawn ID</th><th>Field</th><th>Live</th><th>Simulator</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</section>
+</main>
+<script type="application/json" id="replay-data">$DATA</script>
+<script>$SCRIPT</script>
+</body>
+</html>

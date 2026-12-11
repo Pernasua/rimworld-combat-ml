@@ -1,0 +1,124 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_mech_skirmish",
+  "ruleset": "combat_extended",
+  "mod_packs": [
+    "mods/combat_extended.json"
+  ],
+  "map": {
+    "generator": "walls_and_doors",
+    "size": 52
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                {
+                  "def": "Apparel_FlakVest",
+                  "stuff": "Steel"
+                },
+                {
+                  "def": "Apparel_SimpleHelmet",
+                  "stuff": "Steel"
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 120
+                }
+              ],
+              "loaded_ammo": "Ammo_556x45mmNATO_AP"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "CE_GrenadeLauncher",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_40x46mmGrenade_EMP",
+                  "count": 12
+                }
+              ],
+              "loaded_ammo": "Ammo_40x46mmGrenade_EMP"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_ChargeRifle",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_6x24mmCharged_Ion",
+                  "count": 120
+                }
+              ],
+              "loaded_ammo": "Ammo_6x24mmCharged_Ion"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_LMG",
+              "apparel": [
+                {
+                  "def": "Apparel_FlakVest",
+                  "stuff": "Steel"
+                },
+                {
+                  "def": "Apparel_SimpleHelmet",
+                  "stuff": "Steel"
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_303British_FMJ",
+                  "count": 150
+                }
+              ],
+              "loaded_ammo": "Ammo_303British_FMJ"
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Mechanoid",
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mech_Scyther"
+            },
+            {
+              "kind": "Mech_Lancer"
+            },
+            {
+              "kind": "Mech_CentipedeGunner"
+            },
+            {
+              "kind": "Mech_Militor"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "options": {
+    "timeout_ticks": 16000
+  }
+}

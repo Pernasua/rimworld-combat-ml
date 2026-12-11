@@ -1,0 +1,75 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "squad_4v4_rooms",
+  "map": {
+    "generator": "rooms",
+    "size": 60,
+    "room_count": 3
+  },
+  "teams": [
+    {
+      "faction": "Pirate",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_Autopistol"
+            }
+          ],
+          "lord": "assault_colony"
+        },
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_BoltActionRifle"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_PumpShotgun"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    },
+    {
+      "faction": "CannibalPirate",
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_Autopistol"
+            }
+          ],
+          "lord": "assault_colony"
+        },
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_BoltActionRifle"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_PumpShotgun"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "format": "rwsim-mod-pack-1",
+  "mod_id": "overlay_fixture",
+  "ruleset": "vanilla",
+  "mods": ["ludeon.rimworld", "ludeon.rimworld.royalty", "ludeon.rimworld.ideology", "ludeon.rimworld.biotech", "ludeon.rimworld.anomaly", "ludeon.rimworld.odyssey", "rwsim.overlayfixture"],
+  "mod_version": "1.0",
+  "mod_commit": "0000000000000000000000000000000000000000",
+  "base_source_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "source_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+  "removed_defs": {
+    "ThingDef": ["Gun_PumpShotgun", "Gun_ChainShotgun"]
+  },
+  "defs": {
+    "ThingDef": [
+      {"@source": "OverlayFixture/Defs/Weapons.xml", "defName": "Bullet_Revolver", "label": "fixture revolver bullet", "thingClass": "Bullet", "category": "Projectile", "tickerType": "Normal", "altitudeLayer": "Projectile", "useHitPoints": "False", "neverMultiSelect": "True", "projectile": {"damageDef": "Bullet", "damageAmountBase": "20", "speed": "70"}},
+      {"@source": "OverlayFixture/Defs/Weapons.xml", "defName": "Gun_ChainShotgun", "label": "fixture chain shotgun", "thingClass": "ThingWithComps", "category": "Item", "techLevel": "Spacer"},
+      {"@source": "OverlayFixture/Defs/Weapons.xml", "defName": "Gun_FixtureCarbine", "label": "fixture carbine", "thingClass": "ThingWithComps", "category": "Item", "altitudeLayer": "Item", "equipmentType": "Primary", "techLevel": "Industrial", "statBases": {"MaxHitPoints": "100", "Mass": "3", "AccuracyTouch": "0.6", "AccuracyShort": "0.7", "AccuracyMedium": "0.6", "AccuracyLong": "0.5", "RangedWeapon_Cooldown": "1.2"}, "comps": [{"compClass": "CompEquippable"}], "weaponTags": ["FixtureGun"], "verbs": [{"verbClass": "Verb_Shoot", "hasStandardCommand": "true", "defaultProjectile": "Bullet_Revolver", "warmupTime": "1", "range": "30.9", "burstShotCount": "2", "ticksBetweenBurstShots": "8"}]}
+    ]
+  },
+  "skipped_def_types": {"ResearchProjectDef": 2}
+}

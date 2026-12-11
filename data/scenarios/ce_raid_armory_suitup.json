@@ -1,0 +1,262 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_raid_armory_suitup",
+  "ruleset": "combat_extended",
+  "mod_packs": [
+    "mods/combat_extended.json"
+  ],
+  "map": {
+    "map_file": "maps/large/eval/armory_keep_ce_250.json"
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_Revolver",
+              "apparel": [
+                {
+                  "def": "Apparel_BasicShirt",
+                  "stuff": "Cloth"
+                },
+                {
+                  "def": "Apparel_Pants",
+                  "stuff": "Cloth"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 2
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_44Magnum_FMJ",
+                  "count": 36
+                },
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 60
+                },
+                {
+                  "def": "Ammo_12Gauge_Slug",
+                  "count": 24
+                },
+                {
+                  "def": "Ammo_6x24mmCharged_Ion",
+                  "count": 60
+                }
+              ],
+              "loaded_ammo": "Ammo_44Magnum_FMJ"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_Revolver",
+              "apparel": [
+                {
+                  "def": "Apparel_BasicShirt",
+                  "stuff": "Cloth"
+                },
+                {
+                  "def": "Apparel_Pants",
+                  "stuff": "Cloth"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 2
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_44Magnum_FMJ",
+                  "count": 36
+                },
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 60
+                },
+                {
+                  "def": "Ammo_12Gauge_Slug",
+                  "count": 24
+                },
+                {
+                  "def": "Ammo_6x24mmCharged_Ion",
+                  "count": 60
+                }
+              ],
+              "loaded_ammo": "Ammo_44Magnum_FMJ"
+            },
+            {
+              "kind": "Colonist",
+              "apparel": [
+                {
+                  "def": "Apparel_BasicShirt",
+                  "stuff": "Cloth"
+                },
+                {
+                  "def": "Apparel_Pants",
+                  "stuff": "Cloth"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 2
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 60
+                },
+                {
+                  "def": "Ammo_12Gauge_Slug",
+                  "count": 24
+                },
+                {
+                  "def": "Ammo_6x24mmCharged_Ion",
+                  "count": 60
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "apparel": [
+                {
+                  "def": "Apparel_BasicShirt",
+                  "stuff": "Cloth"
+                },
+                {
+                  "def": "Apparel_Pants",
+                  "stuff": "Cloth"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 2
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 60
+                },
+                {
+                  "def": "Ammo_12Gauge_Slug",
+                  "count": 24
+                },
+                {
+                  "def": "Ammo_6x24mmCharged_Ion",
+                  "count": 60
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "MeleeWeapon_Knife",
+              "weapon_stuff": "Steel",
+              "apparel": [
+                {
+                  "def": "Apparel_BasicShirt",
+                  "stuff": "Cloth"
+                },
+                {
+                  "def": "Apparel_Pants",
+                  "stuff": "Cloth"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 2
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 60
+                },
+                {
+                  "def": "Ammo_12Gauge_Slug",
+                  "count": 24
+                },
+                {
+                  "def": "Ammo_6x24mmCharged_Ion",
+                  "count": 60
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        },
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_Revolver",
+              "apparel": [
+                {
+                  "def": "Apparel_FlakVest",
+                  "stuff": "Steel"
+                }
+              ],
+              "medicine": [
+                {
+                  "def": "MedicineIndustrial",
+                  "count": 2
+                }
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_44Magnum_FMJ",
+                  "count": 36
+                }
+              ],
+              "loaded_ammo": "Ammo_44Magnum_FMJ"
+            }
+          ],
+          "lord": "man_turrets"
+        }
+      ]
+    },
+    {
+      "faction": "Mechanoid",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mech_Lancer"
+            },
+            {
+              "kind": "Mech_Lancer"
+            },
+            {
+              "kind": "Mech_Scyther"
+            },
+            {
+              "kind": "Mech_Militor"
+            },
+            {
+              "kind": "Mech_Militor"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {},
+  "options": {
+    "timeout_ticks": 24000
+  }
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A ruined hut written for the blueprint converter's tests in the Real Ruins snapshot
+     format (RealRuins.SnapshotGenerator), unpacked; the tests also gzip it as a .bp file.
+     Cells are offsets from the saved rect's corner, z north. -->
+<snapshot version="5.0.0.0" x="120" z="80" width="6" height="5" biomeDef="TemperateForest" mapSize="250" inGameYear="5503">
+  <world seed="rwsim" tile="1234" gameId="42" percentage="0.3" />
+  <cell x="0" z="0"><terrain def="WoodPlankFloor" /><item def="Wall" stuffDef="WoodLog" rot="0" actsAsWall="1" /></cell>
+  <cell x="1" z="0"><item def="Wall" stuffDef="WoodLog" rot="0" actsAsWall="1" /></cell>
+  <cell x="2" z="0"><item def="Door" stuffDef="WoodLog" rot="0" isDoor="1" /></cell>
+  <cell x="3" z="0"><item def="ModPlasteelBlock" stuffDef="Plasteel" rot="0" actsAsWall="1" /></cell>
+  <cell x="4" z="0"><item def="CollapsedRocks" rot="0" actsAsWall="1" /></cell>
+  <cell x="0" z="1"><item def="ModBlastHatch" rot="0" isDoor="1" /></cell>
+  <cell x="1" z="2"><terrain def="WoodPlankFloor" /><roof /><item def="Shelf" stuffDef="Steel" rot="1"><item def="Steel" stackCount="75" /></item></cell>
+  <cell x="3" z="1"><roof /><item def="corpse" timeOfDeath="1000"><item def="Pawn"><kind>Villager</kind></item></item></cell>
+  <cell x="1" z="3"><terrain def="WoodPlankFloor" /><roof /><item def="Chemfuel" stackCount="20" rot="0" /></cell>
+  <cell x="4" z="3"><item def="Battery" rot="2" /></cell>
+</snapshot>

@@ -1,0 +1,87 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_raid_manhunter_pack",
+  "ruleset": "combat_extended",
+  "mod_packs": [
+    "mods/combat_extended.json"
+  ],
+  "map": {
+    "generator": "bunker_breach",
+    "size": 60,
+    "embrasure": "CE_Embrasure",
+    "turrets": 1
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "vip_value": 0.5,
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 120
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_PumpShotgun",
+              "ammo": [
+                {
+                  "def": "Ammo_12Gauge_Buck",
+                  "count": 30
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_BoltActionRifle",
+              "ammo": [
+                {
+                  "def": "Ammo_303British_FMJ",
+                  "count": 40
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_LMG",
+              "ammo": [
+                {
+                  "def": "Ammo_303British_FMJ",
+                  "count": 150
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "edge",
+      "squads": [
+        {
+          "points": 1200.0,
+          "lord": "none",
+          "manhunter": true,
+          "manhunter_max_count": 20
+        }
+      ]
+    }
+  ],
+  "raid": {
+    "groups": "one",
+    "points": 1200.0
+  },
+  "options": {
+    "timeout_ticks": 40000
+  }
+}
