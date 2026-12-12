@@ -55,6 +55,10 @@ def core():
     b.pressurise(rect_iter((13, 14, 19, 22)))                 # crew deck
     b.pressurise(rect_iter((21, 14, 31, 22)))                 # cargo hold
     b.pressurise(rect_iter((33, 15, 38, 21)))                 # engineering
+    b.fill((6, 16, 11, 20), "SilverTile")
+    b.fill((13, 14, 19, 22), "TileSandstone")
+    b.fill((21, 14, 31, 22), "FineTileSlate")
+    b.ground(line(26, 14, 26, 22), "GoldTile")
     for x in (12, 20, 32):
         b.door(x, 18, STEEL, "Autodoor", power_on=True)
     b.barrier(26, 13)                                         # the boarding tube
@@ -266,6 +270,11 @@ def habitat(b):
 def yard(b):
     """The cargo yard east of the platform: blocks of container stacks either side of a main aisle at the stern."""
     b.fill((58, 34, 92, 60), DECK)
+    # Three loading lanes through the container stacks. Leave gaps at the intersections.
+    for z in (39, 46, 55):
+        b.ground(line(58, z, 92, z), "FineTileSlate")
+        b.ground([(x, z + 1) for x in range(58, 93) if x % 6 < 3], "GoldTile")
+    b.ground(line(81, 34, 81, 60), "SilverTile")
     for z0, z1 in ((38, 40), (44, 48), (55, 56)):         # bridges on the lines of the pier, the stern and the catwalk
         b.fill((56, z0, 57, z1), DECK)
     b.fill((74, 32, 74, 33), DECK)                        # the step down to the truss

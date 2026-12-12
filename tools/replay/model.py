@@ -51,7 +51,9 @@ FORMAT_V1 = "rwsim-replay-1"
 VERSIONS = {FORMAT: 4, FORMAT_V3: 3, FORMAT_V2: 2}
 THING_TYPES = ("pawn", "building", "item", "plant", "corpse")
 STANCES = ("mobile", "warmup", "cooldown")
-INTENT_KINDS = ("native", "idle", "move", "attack")
+INTENT_COMMANDS = ("idle", "move", "attack")
+BASE_INTENT_KINDS = ("native", *INTENT_COMMANDS)
+INTENT_KINDS = BASE_INTENT_KINDS + ("man_turret",)
 ACTION_KINDS = ("continue", "idle", "move", "attack", "use_ability")
 TEAM_ROLES = ("attacker", "defender", "skirmisher")
 SEATS = ("raider", "ally", "colonist")
@@ -69,16 +71,15 @@ REWARD_TAGS = ("vip", "turret", "door", "wall", "cover", "power", "explosive", "
 CANDIDATE_GENERATORS = ("current", "cover", "firing_line", "peek", "kite", "support", "crossfire", "breach", "retreat",
                         "guard", "objective", "random")
 MELEE_RESULTS = ("hit", "miss", "dodge")
-# env/usable.hpp effect_family_name, in bit order: schema v2's, and with them the three schemas v4 and v4_ce add,
-# which only a fight of action schema 4 or 5 records (effect_families).
+# env/usable.hpp effect_family_name in bit order, extended by action schema 4.
 EFFECT_FAMILIES = ("damage", "stun", "debuff", "buff", "teleport_or_jump", "wallraise", "smoke", "shield_bubble",
                    "invisibility", "berserk", "spawn_turret", "firefoam")
 EFFECT_FAMILIES_V4 = EFFECT_FAMILIES + ("heal_or_tend", "extinguish_fire", "carry_downed")
-# env/usable.hpp usable_kind_name: what a policy's Use ability used (reload and switch_ammo under Combat Extended),
-# and with them the drafted and weapon orders of schemas v4 and v4_ce (usables; pickup_inventory under Combat
-# Extended).
+# Match the decision and command_error readers in sim/env/src/replay.cpp.
 USABLES = ("ability", "pack", "drug", "reload", "switch_ammo")
 USABLES_V4 = USABLES + ("field_tend", "beat_fire", "carry", "switch_weapon", "pickup", "pickup_inventory")
+USABLES_MOUNT = USABLES_V4 + ("man_turret", "target_turret")
+USABLES_GEAR = USABLES_MOUNT + ("wear_apparel", "use_outfit_stand")
 
 
 def effect_families(action_schema):
@@ -88,7 +89,13 @@ def effect_families(action_schema):
 
 def usables(action_schema):
     """The usable kinds a replay of the action schema may record."""
+    if action_schema >= 12:
+        return USABLES_GEAR
+    if action_schema >= 10:
+        return USABLES_MOUNT
     return USABLES_V4 if action_schema >= 4 else USABLES
+
+
 # The families of a timed effect (a hediff that disappears): GiveHediff's in env/usable.hpp.
 EFFECT_KINDS = ("buff", "debuff", "invisibility")
 # Verse.GasType, by its C# names, in value order.
@@ -550,7 +557,7 @@ def _event(value, path, version=4, ce=False, action_schema=2):
         _require_v4(version, _join(path, "type"), "command error")
         _object(value, path, ("type", "pawn", "command", "exception"))
         return {"type": kind, "pawn": _int(value, "pawn", path, minimum=0),
-                "command": _string(value, "command", path, INTENT_KINDS[1:] + usables(action_schema)),
+                "command": _string(value, "command", path, INTENT_COMMANDS + usables(action_schema)),
                 "exception": _string(value, "exception", path)}
     if kind == "decision":
         _object(value, path, ("type", "pawn", "policy", "action", "intent"), ("candidate", "use"))

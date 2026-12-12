@@ -397,7 +397,7 @@ def wharf(b):
     b.barricade(line(57, 15, 57, 21) + line(62, 15, 62, 21), STEEL)
 
     # ---- the footbridge on the west reach, the sluice house and its weir in the east ----
-    b.fill((14, 17, 15, 27), PLANK)
+    b.bridge(rect_iter((14, 17, 15, 27)))
     b.room((100, 23, 106, 28), G, CONCRETE, doors=[(103, 28)])
     b.put("ShelfSmall", 101, 24, stuff=STEEL)
     b.put("Table1x2c", 105, 24, stuff=WOOD)
@@ -470,4 +470,9 @@ def build():
     wharf(b)
     feed(b)
     country(b, wilds)
+    wilds.landscape(("Plant_TreePoplar", "Plant_TreeBirch"), "Mud", [
+        ("PackedDirt", 6, [(1, 8), (25, 9), (45, 7), (59, 14)]),
+        ("DryLakeBed", 13, [(80, 9), (96, 7), (110, 11)]),
+        ("MarshyTerrain", 7, [(2, 44), (12, 37), (24, 38), (35, 30)]),
+    ])
     return b

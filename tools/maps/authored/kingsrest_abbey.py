@@ -211,8 +211,9 @@ def ground(b, wilds):
 
     # ---- roads -------------------------------------------------------------
     b.fill((59, 0, 61, 35), "Gravel")                     # the south road, up to the abbey's own stretch
-    b.fill((85, 64, 119, 66), "Gravel")                   # the orchard road, on from the postern
-    b.fill((101, 64, 109, 66), PLANK)                     # the bridge over the stream
+    b.fill((85, 64, 100, 66), "Gravel")                   # the orchard road, on from the postern
+    b.bridge(rect_iter((101, 64, 109, 66)))
+    b.fill((110, 64, 119, 66), "Gravel")
     b.fill((16, 26, 58, 27), "Gravel")                    # the farm lane
     b.fill((25, 28, 26, 46), "Gravel")                    # the track up to the farmyard
     b.fill((16, 3, 17, 25), "Gravel")                     # the lanes between the fields
@@ -444,4 +445,9 @@ def build():
     burying_ground(b)
     hermitage(b)
     country(b, wilds)
+    wilds.landscape(("Plant_TreeMaple", "Plant_TreePoplar"), "Riverbank", [
+        ("GrasslandSoil", 13, [(4, 66), (19, 74), (26, 87), (54, 94)]),
+        ("MossyTerrain", 9, [(69, 6), (84, 17), (105, 19), (115, 30)]),
+        ("MarshyTerrain", 6, [(88, 42), (97, 33), (106, 35), (113, 51)]),
+    ])
     return b

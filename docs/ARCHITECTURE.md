@@ -52,6 +52,10 @@ To reproduce a run, keep the same build, packs, scenario, seed and controller in
 
 The [library design](adr/0003-one-library-layered-areas.md) explains why the simulation owns the tick loop and how lower layers query higher ones without depending on their implementations.
 
+## From a map to a replay
+
+The [field atlas](../data/maps/README.md#field-atlas) reads the terrain, foundations, roofs, objects and starting zones from the same files as the simulator. The [catalog](../tools/maps/catalog.py) keeps a layout and its rotations in one split. [Replay records](formats.md) include turret orders from action schema 10 and apparel and outfit stands from schema 12. The viewer uses the recorded schema to label Combat Extended orders.
+
 ## Scope and limits
 
 The unit of simulation is a fight on one map. Long-term colony management, travel between maps and arbitrary mod code are outside that scope. A supported Def type does not imply that every behavior attached to it is implemented.

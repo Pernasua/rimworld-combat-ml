@@ -407,4 +407,9 @@ def build():
     burial_plot(b)
     peat(b)
     country(b, wilds)
+    wilds.landscape(("Plant_TreeWillow", "Plant_TreeBirch"), "MarshyTerrain", [
+        ("MarshyTerrain", 10, [(7, 73), (26, 87), (45, 91), (76, 85)]),
+        ("MossyTerrain", 12, [(36, 93), (65, 96), (90, 91), (109, 77)]),
+        ("Mud", 6, [(8, 8), (29, 17), (33, 35), (14, 61)]),
+    ])
     return b

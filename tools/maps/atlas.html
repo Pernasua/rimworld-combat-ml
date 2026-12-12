@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RWSIM | Field atlas</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#10171a;--panel:#182225;--edge:#324044;--dim:#a7b7b5;--ice:#84e7d7;--gold:#ffca78}
+body{margin:0;background:var(--ink);color:#f3f2e8;font:14px/1.35 system-ui,sans-serif;
+ height:100vh;height:100dvh;display:grid;grid-template-columns:264px 1fr}
+button,select{font:inherit;color:inherit;background:transparent;border:1px solid var(--edge);
+ padding:7px 11px;cursor:pointer;border-radius:6px;white-space:nowrap}
+button:hover,select:hover{background:#ffffff10}
+button:focus-visible,select:focus-visible{outline:2px solid var(--gold)}
+button[aria-pressed=true],button[aria-current=true]{color:var(--ice);background:#244240;border-color:#39645e}
+small,output,code{font:12px/1.4 ui-monospace,monospace;color:var(--dim)}
+small{font-size:11px;letter-spacing:1.4px;text-transform:uppercase}
+aside{border-right:1px solid var(--edge);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+header{display:flex;align-items:center;gap:12px;padding:23px 18px}
+header strong{font-size:19px;font-weight:630;letter-spacing:-.5px}
+header small{display:block;color:var(--gold);font-size:10px}
+nav{display:flex;padding:0 15px;gap:6px}
+nav button{flex:1}
+#list{overflow:auto;padding:0 12px 20px;scrollbar-width:thin}
+#list small{margin:24px 8px 8px;display:block}
+#list button{border:1px solid transparent;text-align:left;display:flex;align-items:center;
+ justify-content:space-between;gap:6px;padding:9px 8px;width:100%;font-size:13px}
+#list button[aria-current=true]{border-color:#39645e}
+i{display:block;width:7px;height:7px;border-radius:100%;background:var(--ice)}
+.eval{background:var(--gold);border-radius:0;transform:rotate(45deg)}
+main{padding:0 22px;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-height:0}
+section,footer,.buttons{display:flex;align-items:center;gap:7px}
+section,footer{justify-content:space-between;padding:18px 0}
+h1{font-size:clamp(21px,2.3vw,32px);font-weight:590;letter-spacing:-.95px;line-height:1.2;margin:4px 0 0}
+#meta{color:var(--gold)}
+figure{margin:0;background:radial-gradient(ellipse,#1f3031,transparent 75%),
+ radial-gradient(#354446 1px,transparent 1px) 0 0/18px 18px,#111b1f;
+ border:1px solid var(--edge);border-radius:9px;position:relative;overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--dim)}
+#legend span{display:flex;align-items:center;gap:6px;padding-top:8px}
+#legend span:before{content:"";width:9px;height:9px;background:var(--mark);border-radius:2px}
+output{position:absolute;bottom:10px;left:10px;color:#f4f4eb;background:#0a1518ee;
+ max-width:calc(100% - 20px);overflow-wrap:anywhere;border-radius:4px;padding:6px 9px;pointer-events:none}
+output:empty{display:none}
+code{overflow-wrap:anywhere}
+footer .buttons button{font-size:18px;line-height:18px;min-width:34px}
+#fit,#base{font-size:13px}
+#picker{display:none}
+@media(max-width:920px){
+ body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ aside{border-bottom:1px solid var(--edge);border-right:0;flex-direction:row;align-items:center;padding:12px;
+  justify-content:space-between;gap:8px}
+ header{padding:0;gap:6px}header strong{font-size:15px}header small,nav,#list{display:none}
+ #picker{display:block;flex:1;max-width:64%;min-width:0;background:var(--panel)}
+ section,footer{flex-wrap:wrap;padding:12px 0;gap:10px}
+ main{padding:0 12px}button{padding:7px 9px}code{font-size:11px}
+}
+</style>
+</head>
+<body>
+<aside>
+<header>
+<svg width="33" height="33" viewBox="0 0 36 36" fill="none" stroke="#ffca78" stroke-width="2" aria-hidden="true">
+ <path d="M2 11 18 3l16 8-16 8zM2 18l16 8 16-8M2 25l16 8 16-8"/><path d="m11 11 7-3 7 3-7 3z" fill="#ffca78"/>
+</svg>
+<div><small>RWSIM</small><strong>Field atlas</strong></div>
+</header>
+<nav aria-label="Split"><button>All</button><button>Train</button><button>Eval</button></nav>
+<div id="list"></div><select id="picker" aria-label="Layout"></select>
+</aside>
+<main>
+<section>
+<div><small id="meta"></small><h1></h1></div>
+<div class="buttons" aria-label="Map overlays">
+<button id="zones" title="Entry edges, defender posts and colony centre" aria-pressed="false">Spawns</button>
+<button id="power" title="Exposed and hidden conduits" aria-pressed="false">Power</button>
+<button id="roof" title="Roofed cells" aria-pressed="false">Roofs</button>
+</div>
+</section>
+<figure><canvas aria-label="Map, north up. Drag to pan and scroll to zoom."></canvas><output></output></figure>
+<div id="legend"></div>
+<footer>
+<code></code>
+<div class="buttons">
+<button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button>
+<button id="base" title="Zoom to the colony center">Base</button>
+<button id="plus" aria-label="Zoom in">+</button>
+<button id="prev" aria-label="Previous map">‹</button><button id="next" aria-label="Next map">›</button>
+</div>
+</footer>
+</main>
+<script>
+"use strict";
+const layouts = /* maps */;
+/* atlas.js */
+</script>
+</body>
+</html>

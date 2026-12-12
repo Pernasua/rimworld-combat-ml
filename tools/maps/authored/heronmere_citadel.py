@@ -55,7 +55,7 @@ def core():
     b.fill((30, 12, 32, 13), FLAG)
     b.fill((30, 14, 32, 16), "Gravel")
     b.chunks([(30, 10), (32, 9), (31, 11)])
-    b.fill((45, 26, 49, 27), PLANK)                       # the dock
+    b.bridge(rect_iter((45, 26, 49, 27)))                 # the dock
     b.fill((42, 26, 44, 27), "Gravel")
 
     # ---- curtain wall and its three gates ----------------------------------
@@ -130,7 +130,7 @@ def core():
     b.room((42, 1, 47, 5), WOOD, PLANK, doors=[(44, 5)])  # fishing hut on the south shore
     b.put("Bed", 43, 2, stuff=WOOD)
     b.put("Table1x2c", 46, 2, stuff=WOOD)
-    b.fill((20, 7, 21, 11), PLANK)                        # a jetty
+    b.bridge(rect_iter((20, 7, 21, 11)))                  # a jetty
     b.fill((26, 37, 30, 38), "SoilRich")                  # the kitchen garden behind the wall
     b.trees([(19, 20), (20, 32), (26, 38), (36, 38), (44, 21), (43, 32), (25, 14), (37, 14), (19, 30), (44, 30)])
     b.trees([(2, 4), (5, 9), (1, 14), (4, 20), (3, 31), (1, 38), (5, 44), (11, 47), (22, 48), (34, 48),
@@ -266,7 +266,7 @@ def roads(b, wilds):
     track = wilds.band([(70, 22), (80, 23), (87, 29), (90, 37), (91, 44)], 1.8)   # east to the boathouses
     b.ground([c for c in track if c not in b.terrain], "Gravel")
     path = wilds.band([(100, 48), (102, 55), (100, 62)], 2.0)               # up the shore to the headland
-    b.ground([c for c in path if b.terrain.get(c) == "WaterShallow"], PLANK)
+    b.bridge(c for c in path if b.terrain.get(c) == "WaterShallow")
     b.ground([c for c in path if c not in b.terrain], "Gravel")
     trail = wilds.band([(13, 52), (14, 62), (12, 72), (17, 81), (28, 86), (40, 87)], 2.0)   # through the wood to the lodge
     b.ground([c for c in trail if c not in b.terrain], "Gravel")
@@ -490,4 +490,9 @@ def build():
     lodge(b)
     farm(b)
     country(b, wilds)
+    wilds.landscape(("Plant_TreeWillow", "Plant_TreeCypress"), "Riverbank", [
+        ("MossyTerrain", 12, [(32, 40), (29, 62), (17, 77), (31, 90)]),
+        ("MarshyTerrain", 7, [(75, 16), (87, 25), (94, 43)]),
+        ("GrasslandSoil", 13, [(39, 93), (64, 88), (87, 95), (112, 86)]),
+    ])
     return b

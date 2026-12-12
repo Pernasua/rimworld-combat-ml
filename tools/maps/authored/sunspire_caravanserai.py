@@ -295,8 +295,8 @@ def camp(b):
 
 def oasis(b, wilds):
     """The gardens north of the pool, watered by a channel out of it; the gardener's hut; the grove."""
-    field(b, (9, 52, 16, 57))
-    field(b, (20, 52, 27, 57))
+    field(b, (9, 52, 16, 57), "Plant_Cotton")
+    field(b, (20, 52, 27, 57), "Plant_Rice")
     b.ground(line(18, 45, 18, 57), "WaterShallow")
     fence(b, outline((8, 51, 28, 58)), gaps=[(18, 51), (8, 54), (28, 54)])
     b.room((1, 52, 6, 57), SAND, PLANK, doors=[(6, 54)])
@@ -438,4 +438,9 @@ def build():
     old_town(b)
     tombs(b)
     country(b, wilds)
+    wilds.landscape(("Plant_TreePalm", "Plant_TreeDrago"), "SoilRich", [
+        ("SoftSand", 7, [(4, 62), (22, 71), (44, 76), (57, 86)]),
+        ("SoftSand", 6, [(50, 4), (68, 12), (82, 14), (105, 27)]),
+        ("DryLakeBed", 12, [(98, 37), (86, 54), (98, 73), (112, 79)]),
+    ])
     return b

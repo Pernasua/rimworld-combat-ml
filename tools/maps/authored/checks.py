@@ -43,7 +43,7 @@ LOW = {"OxygenPump", "Sandbags", "Barricade", "Plant_TreeOak", "ChunkGranite", "
        "TableButcher", "ElectricTailoringBench", "HandTailoringBench", "TableStonecutter", "Heater", "Brewery",
        "DrugLab", "TableSculpting", "Table1x2c", "Table2x2c", "Table2x4c", "Table3x3c", "Bed", "DoubleBed",
        "HospitalBed", "DiningChair", "Stool", "Sarcophagus", "ChessTable", "VitalsMonitor", "StandingLamp"}
-IMPASSABLE_TERRAIN = {"WaterDeep", "Space"}
+IMPASSABLE_TERRAIN = {"WaterDeep", "LavaDeep", "Space"}
 # Watts drawn and supplied, for the power checks and for sizing a generated station's plant.
 POWER_DRAW = {"Turret_MiniTurret": 80, "ElectricStove": 350, "Cooler": 200, "Heater": 175, "HydroponicsBasin": 70,
               "ElectricSmithy": 210, "TableMachining": 350, "StandingLamp": 30, "VitalsMonitor": 80,
@@ -75,6 +75,10 @@ ITEM_PREFIX = ("Gun_", "Weapon_", "MeleeWeapon_", "Apparel_", "Medicine")
 RESOURCES = {"Steel", "WoodLog", "ComponentIndustrial", "Silver", "Plasteel", "Chemfuel", "Shell_HighExplosive",
              "BlocksGranite", "Cloth"}
 TERRAIN_GLYPH = {"Space": " ", "Soil": " ", "Gravel": ":", "Sand": ":", "SoilRich": "'", "WaterShallow": ",", "WaterDeep": "~",
+                 "Bridge": "=", "Riverbank": ":", "MossyTerrain": "'", "MarshyTerrain": ";", "Mud": ";",
+                 "FineTileSlate": ":", "FineTileMarble": ".", "GoldTile": "+", "SilverTile": ".",
+                 "DryLakeBed": ":", "SoftSand": ";", "Ice": "_", "LavaDeep": "~", "VolcanicRock": ":",
+                 "GrasslandSoil": "'", "GlowforestSoil": "'", "VolcanicRock_Smooth": ".",
                  "Concrete": ".", "WoodPlankFloor": ".", "MetalTile": ".", "SterileTile": ".",
                  "FlagstoneGranite": ".", "FlagstoneSandstone": ".", "FlagstoneSlate": ".",
                  "FlagstoneLimestone": ".", "PavedTile": ".", "TileGranite": ".", "TileSandstone": ".",
@@ -92,6 +96,7 @@ class MapView:
         self.w, self.h = doc["width"], doc["height"]
         self.default_terrain = doc.get("default_terrain", "Soil")
         self.terrain = {(t["x"], t["z"]): t["def"] for t in doc.get("terrain", [])}
+        self.terrain.update({(t["x"], t["z"]): "Bridge" for t in doc.get("foundations", []) if t["def"] == "Bridge"})
         self.roof = {(t["x"], t["z"]): t["def"] for t in doc.get("roofs", [])}
         self.cells = collections.defaultdict(list)  # cell -> things covering it
         for thing in doc.get("things", []):
@@ -135,18 +140,14 @@ class MapView:
                 return False
         return True
 
-    def edge_cells(self):
-        out = []
-        for edge in self.edges:
-            if edge == "north":
-                out += [(x, self.h - 1) for x in range(self.w)]
-            elif edge == "south":
-                out += [(x, 0) for x in range(self.w)]
-            elif edge == "east":
-                out += [(self.w - 1, z) for z in range(self.h)]
-            elif edge == "west":
-                out += [(0, z) for z in range(self.h)]
-        return out
+    def edge_cells(self, edge=None):
+        if edge is None:
+            return [cell for side in self.edges for cell in self.edge_cells(side)]
+        if edge in ("north", "south"):
+            return [(x, self.h - 1 if edge == "north" else 0) for x in range(self.w)]
+        if edge in ("east", "west"):
+            return [(self.w - 1 if edge == "east" else 0, z) for z in range(self.h)]
+        raise ValueError(f"unknown attacker edge {edge!r}")
 
     def flood(self, starts, through_doors=True):
         seen = set()
@@ -175,7 +176,10 @@ class MapView:
         for d in defs:  # structure first, conduits last
             if d in CONDUIT:
                 continue
-            best = GLYPH.get(d) or ("w" if d.startswith(ITEM_PREFIX) else "$" if d in RESOURCES else "?")
+            if d.startswith("Plant_"):
+                best = "t" if d.startswith("Plant_Tree") else '"'
+            else:
+                best = GLYPH.get(d) or ("w" if d.startswith(ITEM_PREFIX) else "$" if d in RESOURCES else "?")
             if d in SOLID or d in DOORS:
                 break
         if best is None and defs:

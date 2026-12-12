@@ -16,6 +16,10 @@ World, and "Building a scenario" below how a spec becomes a running fight.
 Files live under `data/` in `scenarios/` and `maps/`. The
 [map corpus](../data/maps/README.md) has train and eval splits. The catalog
 can apply a raid template to every map in one split under all eight transforms.
+Use `python3 -m tools.maps.atlas` to inspect terrain, spawn zones, wiring
+and roofs in `out/atlas.html`. The library includes `raid_sunwheel_gardens`
+for training and `raid_lantern_quay` for evaluation, each with a `ce_`
+counterpart. Keep the quay out of learning batches, including reflections.
 
 ## rwsim-scenario-1
 
@@ -880,9 +884,12 @@ Use `rwsim_soak --control policy --schema mount` with either ruleset.
 ## Gear and siege raids
 
 `raid_armory_suitup` and `ce_raid_armory_suitup` start lightly dressed
-colonists, some unarmed, in a 250 by 250 corner keep
-(`armory_keep_250`, and `armory_keep_ce_250` with Combat Extended's steel
-flak vests). Its armory holds loose apparel (recon armor, a flak vest, a
+colonists, some unarmed, in the 250 by 250 orchard citadel
+(`maps/gear/train/citadel_armory_250.json` or `citadel_armory_ce_250.json`
+with Combat Extended's steel flak vests). The salt pans and their
+three-gate keep are reserved for evaluation. Generate those matchups with
+`tools.maps.catalog eval --collection gear` and the appropriate suit-up
+template. Each armory holds loose apparel (recon armor, a flak vest, a
 simple and a power armor helmet, a shield belt, a smokepop belt and a jump
 pack), loose weapons (EMP grenades, a mace, an assault rifle, a chain
 shotgun, molotovs) and three outfit stands: an anti-mech kit with a charge
@@ -890,6 +897,10 @@ rifle, an anti-humanoid kit with a chain shotgun, and a shielded breacher
 with a mace. The raid walks in from far away: pirates under Vanilla,
 mechanoids under Combat Extended. Give the defenders the gear schemas to let
 them suit up.
+
+`raid_armory_counterkit` puts a lightly armed team and a mortar crew
+at Bastion Mortars against mechanoids. It uses the standard two rows
+of loose gear, so a teacher can choose equipment for the arriving faction.
 
 A map file's `Building_OutfitStand` takes `contents` (apparel and at most one
 weapon, each `{"def", "stuff"}` or a def name) and `storage_allow` (the
@@ -903,7 +914,9 @@ A raid may also bring **siege crews**: squads after the first with
 emplacements (`siege_camp_240`, `siege_battery_220`). A crew starts at the
 seats of those emplacements, round robin, and mans them under
 LordJob_ManTurrets while the rest of the raid walks in under its lord.
-`raid_enemy_siege_mortars` brings two such gunners to its camp's mortars.
+`raid_enemy_siege_mortars` brings two such gunners to the camp at Siege
+Battery in the training split. Its staging cell is (108, 11). The caldera
+at `siege_camp_240` is for evaluation.
 
 Use `rwsim_soak --scenario-dir data/scenarios --control policy --schema gear`
 with either ruleset.

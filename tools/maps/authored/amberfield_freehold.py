@@ -9,6 +9,7 @@ a barn, a paddock, four potato fields and an orchard; north of the town a mill s
 the brook below its pond; a watchtower sits under the crag in the north-west woods.
 """
 from tools.maps.authored.builder import Builder, line, outline, rect_iter
+from tools.maps.authored.grounds import fence, field, frame
 from tools.maps.authored.wilds import Wilds
 
 G, SLATE, SAND, LIME = "BlocksGranite", "BlocksSlate", "BlocksSandstone", "BlocksLimestone"
@@ -17,22 +18,6 @@ FLAG, PLANK, CONCRETE, STERILE = "FlagstoneGranite", "WoodPlankFloor", "Concrete
 W, H = 120, 100
 BROOK = [(70, 99), (68, 93), (67, 87), (75, 83), (84, 81), (93, 80), (101, 76), (104, 67), (105, 52), (103, 40),
          (106, 26), (104, 12), (107, 0)]
-
-
-def frame(rect, depth):
-    """The cells of a rect within `depth` of its edge."""
-    x0, z0, x1, z1 = rect
-    return [(x, z) for x, z in rect_iter(rect) if min(x - x0, x1 - x, z - z0, z1 - z) < depth]
-
-
-def field(b, rect):
-    """Tilled soil with a potato furrow in every other row."""
-    b.fill(rect, "SoilRich")
-    b.crops([(x, z) for x, z in rect_iter(rect) if (z - rect[1]) % 2 == 0])
-
-
-def fence(b, cells, gaps=()):
-    b.barricade([c for c in cells if c not in gaps and c not in b.occ], WOOD)
 
 
 def ground(b, wilds):
@@ -53,7 +38,7 @@ def ground(b, wilds):
     b.fill((9, 14, 34, 15), "Gravel")
     b.fill((82, 74, 84, 78), "Gravel")                    # the path from the postern to the mill
     b.ground(wilds.band([(30, 73), (33, 62), (36, 52)], 1.7), "Gravel")       # the tower path
-    b.fill((82, 79, 84, 83), PLANK)                       # the mill bridge
+    b.bridge(rect_iter((82, 79, 84, 83)))                 # the mill bridge
 
     # ---- rock: the crag in the north-west, an outcrop in the south-east ------
     crag = wilds.blob(18, 86, 11, 7, rough=0.35) + wilds.blob(8, 94, 6, 5) + wilds.blob(31, 92, 4, 3)
@@ -391,8 +376,8 @@ def farm(b):
     b.trees([(x, z) for x in (40, 43, 46, 49) for z in (6, 9, 12, 15, 18, 21)])
 
     # ---- the fields by the south road and their shed ---------------------------
-    field(b, (57, 6, 71, 19))
-    field(b, (80, 6, 94, 19))
+    field(b, (57, 6, 71, 19), "Plant_Corn")
+    field(b, (80, 6, 94, 19), "Plant_Haygrass")
     fence(b, line(72, 6, 72, 19), gaps=[(72, 12), (72, 13)])
     fence(b, line(78, 6, 78, 19), gaps=[(78, 12), (78, 13)])
     b.room((60, 21, 65, 25), WOOD, PLANK, doors=[(63, 21)])
@@ -485,4 +470,9 @@ def build():
     farm(b)
     outliers(b)
     country(b, wilds)
+    wilds.landscape(("Plant_TreeMaple", "Plant_TreeOak"), "Riverbank", [
+        ("GrasslandSoil", 13, [(2, 63), (22, 60), (36, 71), (50, 81)]),
+        ("Mud", 5, [(16, 41), (23, 38), (31, 40), (42, 34)]),
+        ("MossyTerrain", 10, [(96, 81), (112, 71), (110, 55)]),
+    ])
     return b

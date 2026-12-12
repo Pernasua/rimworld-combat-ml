@@ -305,8 +305,9 @@ def ground(b, wilds):
     b.ground(wilds.blob(27, 36, 3.2, 1.9, rough=0.2), "WaterDeep")
 
     # ---- roads -------------------------------------------------------------
-    b.fill((0, 64, 53, 68), "Gravel")                     # the west road, up to the colony's own stretch
-    b.fill((39, 64, 45, 68), PLANK)                       # the bridge over the brook
+    b.fill((0, 64, 38, 68), "Gravel")                     # the west road, up to the colony's own stretch
+    b.bridge(rect_iter((39, 64, 45, 68)))
+    b.fill((46, 64, 53, 68), "Gravel")
     b.fill((95, 0, 100, 39), "Gravel")                    # the south road
     b.fill((77, 6, 78, 33), "Gravel")                     # the lanes between the fields
     b.fill((60, 19, 94, 20), "Gravel")
@@ -486,4 +487,9 @@ def build():
     outliers(b)
     battery(b)
     country(b, wilds)
+    wilds.landscape(("Plant_TreeBirch", "Plant_TreeMaple"), "Riverbank", [
+        ("GrasslandSoil", 16, [(6, 78), (23, 86), (37, 77), (62, 91)]),
+        ("MarshyTerrain", 7, [(7, 13), (18, 28), (35, 39), (37, 54)]),
+        ("PackedDirt", 4, [(23, 21), (31, 15), (44, 13), (57, 22)]),
+    ])
     return b

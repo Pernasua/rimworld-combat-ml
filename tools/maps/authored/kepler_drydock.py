@@ -15,7 +15,7 @@ tug carries its own.
 """
 import random
 
-from tools.maps.authored.builder import DECK, Builder, rect_iter
+from tools.maps.authored.builder import DECK, Builder, line, rect_iter
 from tools.maps.authored.wilds import chance
 
 STEEL = "Steel"
@@ -159,6 +159,12 @@ def second_slip(b):
     frame(b, 28, 78, 59, 4)
     b.clear([(x, z) for x in (49, 50) for z in range(53, 67)])
     b.fill((49, 53, 50, 66), DECK)                            # the catwalk through the frame
+    # Alternating safety marks along the inner lip of each open gantry.
+    for z in (52, 67):
+        b.ground([(x, z) for x in range(26, 80) if x % 4 < 2], "GoldTile")
+    for z in (51, 68):
+        b.ground(line(23, z, 81, z), "FineTileSlate")
+    b.ground(line(81, 30, 81, 68), "SilverTile")
     b.fill((37, 53, 37, 56), DECK)                            # crane jibs out over the frame, a load on each hook
     b.fill((65, 62, 65, 66), DECK)
     b.items("Steel", [(37, 56), (37, 55), (65, 62)])
@@ -207,6 +213,8 @@ def approach(b):
     """The outer dock, the arm in to the first slip, the guard pod and the gun platform on it."""
     b.fill((93, 16, 99, 41), DECK)                            # the outer dock on the map's edge
     b.fill((64, 26, 92, 29), DECK)                            # the arm
+    b.ground([(x, z) for x in range(64, 93) for z in (26, 29) if x % 4 < 2], "GoldTile")
+    b.ground(line(96, 16, 96, 41), "SilverTile")
     b.fill((69, 19, 74, 22), DECK)                            # the gun platform
     b.fill((71, 23, 72, 25), DECK)
     b.pressurise(rect_iter((68, 31, 73, 35)))                 # the guard pod

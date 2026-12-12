@@ -650,10 +650,10 @@ function createModel(view) {
 }
 
 // docs/formats.md: option = target slot * verb slots + verb slot; enemy rows 0 to 15, structure rows 16 to 31, cell
-// target rows 32 to 39. Vanilla uses primary and melee. Combat Extended (schemas 3, 5 and 7) uses aimed shot,
+// target rows 32 to 39. Vanilla uses primary and melee. Combat Extended (odd schemas from 3) uses aimed shot,
 // snapshot, suppressive fire and melee.
 function describeAttackOptionOf(actionSchema, argument) {
-  const combatExtended = actionSchema === 3 || actionSchema === 5 || actionSchema === 7;
+  const combatExtended = actionSchema >= 3 && actionSchema % 2 === 1;
   const verbs = combatExtended ? ['aimed shot', 'snapshot', 'suppressive fire', 'melee'] : ['primary', 'melee'];
   const slot = Math.floor(argument / verbs.length), verb = verbs[argument % verbs.length];
   const families = [['enemy', 0, 16], ['structure', 16, 32], ['cell target', 32, 40]];
@@ -832,6 +832,7 @@ function startViewer(view) {
   function describeIntent(intent) {
     if (!intent) return 'none';
     if (intent.kind === 'move') return `move to (${intent.x}, ${intent.z})`;
+    if (intent.kind === 'man_turret') return `man ${labelOf(intent.target)}`;
     if (intent.kind === 'attack') {
       const verb = intent.melee ? 'melee' : 'primary';
       return intent.target >= 0
@@ -861,7 +862,7 @@ function startViewer(view) {
   // A Use ability's use: the ability or pack by its label (a field tend's medicine, a weapon order's weapon; none for
   // a field tend without medicine, a beat or a carry), on its target, to its destination.
   function describeUse(use) {
-    const label = use.def ? ` ${view.labels.uses[use.def] || use.def}` : '';
+    const label = use.def && use.def !== use.usable ? ` ${view.labels.uses[use.def] || use.def}` : '';
     const target = use.target === -1 ? '' : ` on ${describeTarget(use.target)}`;
     const destination = use.destination === -1 ? '' : ` to ${describeTarget(use.destination)}`;
     return `${use.usable}${label}${target}${destination}`;
@@ -2390,8 +2391,9 @@ function startViewer(view) {
   for (const cast of model.abilities) {
     logEntries.push({ tick: cast.tick, text: `${labelOf(cast.caster)} cast ${describeCast(cast)}` });
   }
-  // A pack's use and the weapon orders (a switch, a pick-up), which no other record shows.
-  const loggedUses = new Set(['pack', 'switch_weapon', 'pickup', 'pickup_inventory']);
+  // These orders appear only in the decision record.
+  const loggedUses = new Set(['pack', 'switch_weapon', 'pickup', 'pickup_inventory',
+    'man_turret', 'target_turret', 'wear_apparel', 'use_outfit_stand']);
   for (const d of model.decisions) {
     if (d.use && loggedUses.has(d.use.usable)) {
       logEntries.push({ tick: d.tick, text: `${labelOf(d.pawn)} used ${describeUse(d.use)}` });

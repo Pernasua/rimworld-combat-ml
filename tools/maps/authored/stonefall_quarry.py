@@ -363,4 +363,9 @@ def build():
     engine_house(b)
     powder_store(b)
     country(b, wilds)
+    wilds.landscape(("Plant_TreePine", "Plant_TreePoplar"), "Mud", [
+        ("DryLakeBed", 12, [(7, 13), (24, 11), (44, 15), (57, 27)]),
+        ("Gravel", 10, [(3, 77), (17, 66), (44, 69), (65, 85)]),
+        ("SoftSand", 6, [(10, 36), (30, 44), (43, 42), (54, 54)]),
+    ])
     return b

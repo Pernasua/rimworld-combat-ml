@@ -2,7 +2,7 @@
   "format": "rwsim-scenario-1",
   "name": "raid_armory_suitup",
   "map": {
-    "map_file": "maps/large/eval/armory_keep_250.json"
+    "map_file": "maps/gear/train/citadel_armory_250.json"
   },
   "teams": [
     {

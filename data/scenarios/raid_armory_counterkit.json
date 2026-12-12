@@ -2,7 +2,7 @@
   "format": "rwsim-scenario-1",
   "name": "raid_armory_counterkit",
   "map": {
-    "map_file": "maps/large/eval/watchtower_fortress_250.json"
+    "map_file": "maps/large/train/bastion_mortars_240.json"
   },
   "teams": [
     {

@@ -19,9 +19,9 @@ from string import Template
 
 from tools.maps.catalog import DEFAULT_PACK
 from tools.replay.defs import DefFacts, DefsError, Scene
-from tools.replay.model import (ACTION_KINDS, AIM_MODES, CANDIDATE_GENERATORS, EFFECT_KINDS, FIRE_MODES, GAS_INTERVAL,
-                                GASES, INTENT_KINDS, MELEE_RESULTS, REWARD_COMPONENTS, REWARD_TAGS, SHOT_KINDS, STANCES,
-                                ReplayError, Timeline, effect_families, load_replay, usables)
+from tools.replay.model import (ACTION_KINDS, AIM_MODES, BASE_INTENT_KINDS, CANDIDATE_GENERATORS, EFFECT_KINDS,
+                                FIRE_MODES, GAS_INTERVAL, GASES, MELEE_RESULTS, REWARD_COMPONENTS, REWARD_TAGS,
+                                SHOT_KINDS, STANCES, ReplayError, Timeline, effect_families, load_replay, usables)
 from tools.replay.style import CE_THEMES, TEAM_COLORS, THEMES
 
 VIEW_VERSION = 3
@@ -113,11 +113,15 @@ def build_view(timeline, scene, title):
     strings = Strings()
     intents = []
     intent_index = {}
+    # Preserve the original view's indices and bytes unless a pawn actually uses a newer intent.
+    intent_kinds = list(BASE_INTENT_KINDS)
 
     def intent(value):
         if value is None:
             return -1
-        row = [INTENT_KINDS.index(value["kind"]), value.get("x"), value.get("z"), value.get("target", -1),
+        if value["kind"] not in intent_kinds:
+            intent_kinds.append(value["kind"])
+        row = [intent_kinds.index(value["kind"]), value.get("x"), value.get("z"), value.get("target", -1),
                int(value["melee"]) if "melee" in value else None]
         key = json.dumps(row)
         if key not in intent_index:
@@ -190,8 +194,7 @@ def build_view(timeline, scene, title):
                for f in timeline.flights]
     effects = [[e.pawn, e.hediff, strings(e.def_name), EFFECT_KINDS.index(e.family), e.start,
                 -1 if e.end is None else e.end, _counter(e.ticks)] for e in timeline.effects]
-    # A fight of schema v4 or v4_ce (action schema 4 or 5) names the drafted orders and their effect families; every
-    # other view keeps the shorter lists, so its bytes stay.
+    # Use the same schema-specific enumerations as the replay reader.
     families = effect_families(replay.action_schema)
     kinds = usables(replay.action_schema)
     abilities = [[t, e["caster"], strings(e["ability"]), [families.index(x) for x in e["effects"]],
@@ -262,7 +265,7 @@ def build_view(timeline, scene, title):
         "flyers": scene.flyers,
         "doors": doors, "lords": lords, "rewards": rewards, "markers": markers,
         "outcome": replay.outcome,
-        "enums": {"stances": STANCES, "intent_kinds": INTENT_KINDS, "action_kinds": ACTION_KINDS,
+        "enums": {"stances": STANCES, "intent_kinds": intent_kinds, "action_kinds": ACTION_KINDS,
                   "reward_components": REWARD_COMPONENTS, "reward_tags": REWARD_TAGS,
                   "melee_results": MELEE_RESULTS, "candidate_generators": CANDIDATE_GENERATORS, "gases": GASES,
                   "effect_families": families, "effect_kinds": EFFECT_KINDS, "usables": kinds},

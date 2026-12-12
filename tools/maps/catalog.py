@@ -70,6 +70,9 @@ def corpus_scenarios(split, template, transforms, data_dir=REPO_ROOT / "data", i
     # Arrival uses the layout's attacker edges, which turn with the map.
     raid = {key: value for key, value in template["raid"].items() if key != "edges"}
     for path in map_paths(split, data_dir, include_local_odyssey, include_beeteedubs, collection):
+        # The two armories share geometry. Only the CE pack makes the vests from steel.
+        if collection == "gear" and ("_ce_" in path.stem) != (template.get("ruleset") == "combat_extended"):
+            continue
         for transform in transforms:
             yield template | {
                 "name": f"{name}_{path.stem}_t{transform}",
@@ -86,7 +89,7 @@ def main(argv=None):
                         help="also include locally imported Odyssey prefabs under data/maps/local_odyssey/<split>")
     parser.add_argument("--include-beeteedubs", action="store_true",
                         help="also include Beeteedubs maps under data/maps/beeteedubs/<split>")
-    parser.add_argument("--collection", help="use the corpus under data/maps/<collection>/<split> instead (orbital)")
+    parser.add_argument("--collection", help="use a separate corpus, e.g. orbital, large or gear")
     parser.add_argument("--template", type=Path, help="rwsim-scenario-1 raid providing the teams and rules")
     parser.add_argument("--out", type=Path, help="directory for generated scenario JSON")
     parser.add_argument("--transforms", type=int, choices=range(8), nargs="+", default=list(range(8)))

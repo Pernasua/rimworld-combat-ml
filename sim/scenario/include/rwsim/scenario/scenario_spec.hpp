@@ -342,10 +342,7 @@ struct ScenarioSpec {
   friend bool operator==(const ScenarioSpec&, const ScenarioSpec&) = default;
 };
 
-// The committed scenario library in data/scenarios, by file stem: the vanilla
-// library, on the vanilla pack set. The last three are the realistic raids:
-// a Combat group of an outlander, a tribal and a hostile Empire faction
-// against colonists with mid-game gear.
+// The committed scenario library in data/scenarios by file stem, on the vanilla pack set.
 inline constexpr std::string_view kLibraryScenarios[] = {
     "duel_pistols",         "duel_cover",              "squad_2v2_walls",       "squad_4v4_rooms",
     "team_8v8_chokepoint",  "raid_6_vs_4_colonists",   "raid_killbox_8v5",      "raid_bunker_6v4",
@@ -353,7 +350,7 @@ inline constexpr std::string_view kLibraryScenarios[] = {
     "raid_bunker_imperials", "mech_cluster_skirmish", "raid_mechanoids_killbox", "chaos_crucible_vanilla",
     "mixed_mechanitor_skirmish", "cqb_center_drop", "raid_power_grid_killbox", "raid_power_grid_killbox_hidden",
     "raid_manhunter_pack", "raid_manhunter_killbox", "raid_mortar_battery", "raid_firebase_mortars",
-    "raid_orbital_ebon_hawk", "raid_orbital_breach"};
+    "raid_orbital_ebon_hawk", "raid_orbital_breach", "raid_sunwheel_gardens", "raid_lantern_quay"};
 // The Combat Extended library: the scenarios on the Combat Extended pack set
 // ("ruleset": "combat_extended", "mod_packs": ["mods/combat_extended.json"]).
 inline constexpr std::string_view kCeLibraryScenarios[] = {"ce_duel_cover", "ce_squad_4v4_fireteam",
@@ -363,7 +360,8 @@ inline constexpr std::string_view kCeLibraryScenarios[] = {"ce_duel_cover", "ce_
                                                            "ce_raid_power_grid_killbox",
                                                            "ce_raid_power_grid_killbox_hidden",
                                                            "ce_raid_manhunter_pack", "ce_raid_orbital_ebon_hawk",
-                                                           "ce_raid_orbital_breach", "ce_raid_manned_battery"};
+                                                           "ce_raid_orbital_breach", "ce_raid_manned_battery",
+                                                           "ce_raid_sunwheel_gardens", "ce_raid_lantern_quay"};
 // Every library scenario, the vanilla library first: what the soak and
 // balance runners run when not told otherwise.
 std::vector<std::string_view> library_scenarios();

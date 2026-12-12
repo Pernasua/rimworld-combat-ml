@@ -813,7 +813,7 @@ the same seed and actions give the same state hashes with and without it.
 | `seed` | the fight's seed |
 | `scenario` | the `rwsim-scenario-1` document |
 | `update_rate_ticks`, `start_tick`, `timeout_ticks` | the run options as the fight used them |
-| `action_schema` | version of the observation layout used for policy action arguments. Vanilla layouts use 2, 4 or 6 and Combat Extended layouts use 3, 5 or 7. |
+| `action_schema` | Version of the observation layout used for policy action arguments. Vanilla uses 1 and the even schemas from 2 through 12. Combat Extended uses the odd schemas from 3 through 13. |
 | `map` | `width`, `height`, `terrain_defs` and `terrain`, `roof_defs` and `roofs` |
 | `teams` | per team `name` (its FactionDef), `faction`, `role` (`attacker`, `defender`, `skirmisher`), `seat` (`raider`, `ally`, `colonist`) and `participants` (`pawn`, `controller`, `vip_value`) |
 | `things` | every thing on the map at the start but fires, projectiles and explosions, in id order |
@@ -866,12 +866,25 @@ Events, each with its `type`:
 | `door` | `id`, `open` | every door on the first frame, then when it opens or closes |
 | `lord` | `lord`, `toil` (the LordToil class), `trigger` (the transition's trigger, `""` on the first frame) | every lord on the first frame, then each toil change |
 | `ability` | `caster`, `ability` (the AbilityDef), `effects` (its effect families, env/usable.hpp's names), `target` and `destination` (targets) | Ability.Activate once the activation holds, before its effects: every ability use, the policy's, a bot's or the vanilla AI's |
-| `decision` | `pawn`, `policy`, `action` (the policy's `kind`, `argument`, `target` and `destination`, the C ABI's arg1 to arg3; null for a bot), `candidate` (only for a policy Move: the picked row's `x`, `z`, `generator` (the one whose proposal made the row) and `generators` (every generator that proposed the cell), env/candidates.hpp's names), `use` (only for a policy Use ability that executed, or a bot's Use ability: `usable` (`ability`, `pack` or `drug`, under Combat Extended also `reload` or `switch_ammo`, in schemas v4 and v4_ce also `field_tend`, `beat_fire`, `carry`, `switch_weapon`, `pickup` or, under Combat Extended, `pickup_inventory`; Coagulate is an `ability`), `def` (the AbilityDef, the pack's apparel ThingDef, the carried drug's ThingDef, the reloaded gun's or the round switched to, the medicine a field tend uses on its target, `""` for a field tend without medicine, a beat and a carry, the weapon a switch draws or a pick-up takes), `effects`, and the `target` and `destination` its slots stood for), `intent` (null for Continue and Use ability) | each policy or bot decision, as the Env applies it |
+| `decision` | `pawn`, `policy`, `action` (the policy's `kind`, `argument`, `target` and `destination`, the C ABI's arg1 to arg3; null for a bot), `candidate` (only for a policy Move: the picked row's `x`, `z`, `generator` (the one whose proposal made the row) and `generators` (every generator that proposed the cell), env/candidates.hpp's names), `use` (for an executed policy Use ability or a bot's Use ability, described below), `intent` (null for Continue and Use ability) | each policy or bot decision, as the Env applies it |
 | `command_error` | `pawn`, `command` (what the decision ordered: the intent's `idle`, `move` or `attack`, or the use's usable kind as `use` names it), `exception` (the message of the game's NullReferenceException) | a policy's or bot's command that raised the game's NullReferenceException as the Env applied it, after its `decision`: the Env logs it and goes on, as the game's UI does with one that escapes a player's command, and what the command did before it stays (rwsim-replay-4 only) |
 
-An intent: `kind` (`native`, `idle`, `move`, `attack`), `x` and `z` for a
-Move's cell or an Attack's cell target, `target` for an Attack's thing,
-`melee` for an Attack (whether the verb is the melee verb). Rebuilding the
+A decision's `use` records `usable`, `def`, `effects`, `target` and
+`destination`. Later action schemas retain all the earlier orders.
+
+| First schema | Orders added | What `def` records |
+| --- | --- | --- |
+| Base | `ability` (including Coagulate), `pack`, `drug` | AbilityDef, pack apparel or carried drug |
+| Combat Extended | `reload`, `switch_ammo` | Gun or new round |
+| 4 | `field_tend`, `beat_fire`, `carry` | Medicine or `""` without medicine, for a beat or for a carry |
+| 4 | `switch_weapon`, `pickup`, and under Combat Extended `pickup_inventory` | Weapon drawn or picked up |
+| 10 | `man_turret`, `target_turret` | The order name |
+| 12 | `wear_apparel`, `use_outfit_stand` | Apparel or outfit stand at the target |
+
+An intent has a `kind` (`native`, `idle`, `move`, `attack`, `man_turret`),
+`x` and `z` for a Move's cell or an Attack's cell target, `target` for an
+Attack's thing or the turret being manned, and `melee` for an Attack
+(whether the verb is the melee verb). Rebuilding the
 pawns' and turrets' states event by event, the things' hit points from
 `damage`, the doors from `door`, the fires from `fire`, `fire_size` and
 `despawn` and the map's things from `spawn` and `despawn` gives the fight's

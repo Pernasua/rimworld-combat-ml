@@ -248,8 +248,9 @@ def ground(b, wilds):
     b.ground(sorted(mule), "Gravel")                      # the mule track round to the sally port and on to the village
     b.ground(wilds.band([(99, 26), (100, 18), (100, 9), (99, 0)], 2.6), "Gravel")    # the village street
     b.fill((78, 15, 98, 16), "Gravel")                    # the lane out to the fields
-    b.fill((0, OZ + 26, OX - 1, OZ + 30), "Gravel")       # the valley road, up to the hold's own stretch
-    b.fill((12, OZ + 26, 18, OZ + 30), PLANK)             # the bridge over the stream
+    b.fill((0, OZ + 26, 11, OZ + 30), "Gravel")           # the valley road, up to the hold's own stretch
+    b.bridge(rect_iter((12, OZ + 26, 18, OZ + 30)))
+    b.fill((19, OZ + 26, OX - 1, OZ + 30), "Gravel")
     b.fill((19, 67, 20, 73), "Gravel")                    # the path up past the north tower to the bothy
     b.fill((20, 74, 20, 78), "Gravel")
     b.fill((33, 67, 33, 71), "Gravel")                    # the steps up to the watch post
@@ -486,4 +487,9 @@ def build():
     village(b)
     charcoal(b)
     country(b, wilds)
+    wilds.landscape(("Plant_TreePine", "Plant_TreeBirch"), "Riverbank", [
+        ("Ice", 7, [(6, 92), (12, 86), (22, 80), (28, 84)]),
+        ("MossyTerrain", 16, [(3, 19), (13, 26), (31, 22), (48, 10)]),
+        ("Mud", 6, [(34, 50), (49, 40), (68, 32), (79, 27)]),
+    ])
     return b

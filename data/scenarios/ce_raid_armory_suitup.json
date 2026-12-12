@@ -6,7 +6,7 @@
     "mods/combat_extended.json"
   ],
   "map": {
-    "map_file": "maps/large/eval/armory_keep_ce_250.json"
+    "map_file": "maps/gear/train/citadel_armory_ce_250.json"
   },
   "teams": [
     {

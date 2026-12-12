@@ -490,4 +490,9 @@ def build():
     motor_pool(b)
     feed(b)
     country(b, wilds)
+    wilds.landscape(("Plant_TreeCypress", "Plant_TreeOak"), "Mud", [
+        ("GrasslandSoil", 16, [(3, 73), (19, 82), (48, 78), (61, 93)]),
+        ("Mud", 5, [(37, 22), (44, 35), (41, 54), (49, 70), (45, 83)]),
+        ("PackedDirt", 3, [(11, 23), (34, 39), (45, 51), (54, 53)]),
+    ])
     return b

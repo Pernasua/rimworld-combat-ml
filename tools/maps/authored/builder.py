@@ -26,7 +26,7 @@ MADE_FROM_STUFF = {"GravshipHull", "Wall", "Door", "Autodoor", "Barricade", "San
                    "HospitalBed", "DiningChair", "Table1x2c", "Table2x2c", "Shelf", "ShelfSmall", "Dresser",
                    "ChessTable", "SimpleResearchBench", "TableButcher", "TableStonecutter", "MeleeWeapon_Knife",
                    "MeleeWeapon_Gladius", "MeleeWeapon_LongSword", "MeleeWeapon_Mace", "Apparel_SimpleHelmet",
-                   "Building_OutfitStand"}
+                   "Building_OutfitStand", "Column"}
 # Combat Extended also makes the flak vest from a Steeled stuff.
 CE_MADE_FROM_STUFF = MADE_FROM_STUFF | {"Apparel_FlakVest"}
 # Lamps are written switched on, the state a running base's save holds them in.
@@ -77,6 +77,7 @@ class Builder:
         self.made_from_stuff = CE_MADE_FROM_STUFF if combat_extended else MADE_FROM_STUFF
         self.default_terrain, self.source = default_terrain, source
         self.terrain, self.roofs = {}, {}
+        self.bridges = set()
         self.things = []          # non-conduit things, spawn order
         self.occ = {}             # cell -> thing (non-conduit)
         self.conduits = {}        # cell -> def name
@@ -90,6 +91,7 @@ class Builder:
         for cell in cells:
             if not self.inside(cell):
                 raise ValueError(f"{self.name}: terrain {terrain} off the map at {cell}")
+            self.bridges.discard(cell)
             if terrain == self.default_terrain:
                 self.terrain.pop(cell, None)
             else:
@@ -97,6 +99,14 @@ class Builder:
 
     def fill(self, rect, terrain):
         self.ground(rect_iter(rect), terrain)
+
+    def bridge(self, cells):
+        """Keep the water below the span. Dry landings get ordinary plank flooring."""
+        for cell in cells:
+            if self.terrain.get(cell) in ("WaterDeep", "WaterShallow"):
+                self.bridges.add(cell)
+            else:
+                self.ground([cell], "WoodPlankFloor")
 
     def roof(self, cells, kind="RoofConstructed"):
         for cell in cells:
@@ -329,10 +339,12 @@ class Builder:
             self.roofs.pop(cell, None)
             self.conduits.pop(cell, None)
             self.terrain.pop(cell, None)
+            self.bridges.discard(cell)
         if other.default_terrain != self.default_terrain:
             self.ground(rect_iter(rect), other.default_terrain)
         for (x, z), terrain in other.terrain.items():
             self.terrain[(x + dx, z + dz)] = terrain
+        self.bridges.update((x + dx, z + dz) for x, z in other.bridges)
         for (x, z), kind in other.roofs.items():
             self.roofs[(x + dx, z + dz)] = kind
         for thing in other.things:
@@ -364,6 +376,8 @@ class Builder:
         if self.in_vacuum:
             doc["in_vacuum"] = True
             doc["foundations"] = [{"x": x, "z": z, "def": "Substructure"} for (x, z) in sorted(self.terrain)]
+        elif self.bridges:
+            doc["foundations"] = [{"x": x, "z": z, "def": "Bridge"} for x, z in sorted(self.bridges)]
         return doc
 
     def text(self):

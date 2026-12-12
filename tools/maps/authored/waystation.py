@@ -552,6 +552,12 @@ def construct(b, plan):
     Returns the cells in front of each door and barrier, which stay clear."""
     for m in plan.modules:
         b.pressurise(m.cells)
+        if m.role in ("medbay", "lab"):
+            b.ground(m.cells, "SterileTile")
+        elif m.role in ("reactor", "engine", "armory"):
+            b.ground(m.cells, "FineTileSlate")
+        elif m.role in ("quarters", "mess", "lounge"):
+            b.ground(m.cells, "TileSandstone")
     for link in plan.links:
         if link["kind"] == "tube":
             b.pressurise(link["run"])
@@ -563,6 +569,8 @@ def construct(b, plan):
     for walk in plan.catwalks:
         deck |= walk
     b.ground(sorted(deck), DECK)
+    # A dashed line from the dock marks the way to the arrivals barrier.
+    b.ground([(x, z) for x, z in deck if z == plan.za and x > plan.bx and x % 4 < 2], "GoldTile")
     if plan.hulk:
         b.ground(sorted(plan.hulk["cells"] | plan.hulk["gaps"]), DECK)
         b.wall(sorted(plan.hulk["hull"] - plan.hulk["gaps"]), STEEL)

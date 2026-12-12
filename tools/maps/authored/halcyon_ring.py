@@ -46,6 +46,11 @@ def core():
         for s in (-1, 0, 1):
             spokes.update({(CX + d, CZ + s), (CX - d, CZ + s), (CX + s, CZ + d), (CX + s, CZ - d)})
     b.pressurise(ring | hub | spokes)
+    # Follow the gold band around the rim or take a silver spoke straight to command.
+    b.ground([c for c in ring if 12.4 <= math.dist(c, (CX, CZ)) < 13.6], "GoldTile")
+    b.ground([(x, z) for x, z in spokes if x == CX or z == CZ], "SilverTile")
+    b.ground(hub, "FineTileSlate")
+    b.ground([(x, z) for x, z in hub if abs(x - CX) + abs(z - CZ) == 3], "GoldTile")
 
     def bulkhead(cells, door):
         b.wall(cells, STEEL)
@@ -218,6 +223,7 @@ def habitat(b):
     b.pressurise(rect_iter((38, 65, 52, 71)))
     tube(b, line(46, 59, 46, 63) + list(rect_iter((45, 56, 47, 58))), (46, 55), (46, 64))   # a suit locker at its foot
     b.pressurise(rect_iter((59, 65, 65, 71)))
+    b.fill((59, 65, 65, 71), "SterileTile")
     b.fill((59, 65, 65, 71), "SterileTile")
     tube(b, line(54, 68, 57, 68), (53, 68), (58, 68))
     b.barrier(61, 64)

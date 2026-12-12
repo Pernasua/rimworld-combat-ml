@@ -1,0 +1,140 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_raid_sunwheel_gardens",
+  "ruleset": "combat_extended",
+  "mod_packs": [
+    "mods/combat_extended.json"
+  ],
+  "map": {
+    "map_file": "maps/train/sunwheel_gardens.json"
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "vip_value": 0.5,
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_FMJ",
+                  "count": 120
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_PumpShotgun",
+              "ammo": [
+                {
+                  "def": "Ammo_12Gauge_Buck",
+                  "count": 30
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_BoltActionRifle",
+              "ammo": [
+                {
+                  "def": "Ammo_303British_FMJ",
+                  "count": 40
+                }
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_LMG",
+              "ammo": [
+                {
+                  "def": "Ammo_303British_FMJ",
+                  "count": 150
+                }
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Pirate",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Heavy",
+              "weapon": "Gun_LMG",
+              "ammo": [
+                {
+                  "def": "Ammo_303British_AP",
+                  "count": 200
+                }
+              ],
+              "loaded_ammo": "Ammo_303British_AP"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 120
+                },
+                {
+                  "def": "Weapon_GrenadeFrag",
+                  "count": 3
+                }
+              ],
+              "loaded_ammo": "Ammo_556x45mmNATO_AP"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 120
+                },
+                {
+                  "def": "CE_Weapon_GrenadeSmoke",
+                  "count": 3
+                }
+              ],
+              "loaded_ammo": "Ammo_556x45mmNATO_AP"
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_PumpShotgun",
+              "ammo": [
+                {
+                  "def": "Ammo_12Gauge_Slug",
+                  "count": 20
+                },
+                {
+                  "def": "Ammo_12Gauge_Buck",
+                  "count": 20
+                }
+              ],
+              "loaded_ammo": "Ammo_12Gauge_Slug"
+            },
+            {
+              "kind": "Grenadier_Destructive"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {},
+  "options": {
+    "timeout_ticks": 40000
+  }
+}

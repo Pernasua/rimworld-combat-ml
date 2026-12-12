@@ -24,6 +24,20 @@ def fence(b, cells, gaps=(), stuff="WoodLog"):
     b.barricade([c for c in cells if c not in gaps and c not in b.occ], stuff)
 
 
+def stock_armory(b, x, z):
+    """A seven by five store with its centre aisle clear. The shelves flank loose gear."""
+    for dx in (0, 5):
+        b.put("Shelf", x + dx, z + 4, stuff="Steel")
+    for dx, name in enumerate(("Gun_BoltActionRifle", "Gun_AssaultRifle", "Gun_PumpShotgun")):
+        b.items(name, [(x + 2 * dx, z + 3), (x + 2 * dx + 1, z + 3)])
+    b.items("Weapon_GrenadeFrag", [(x + 2, z + 4), (x + 3, z + 4)])
+    b.items("Apparel_ArmorRecon", [(x + i, z) for i in range(3)])
+    b.items("Apparel_SimpleHelmet", [(x + i, z + 1) for i in range(3)], stuff="Steel")
+    b.item("Apparel_ShieldBelt", x + 4, z)
+    b.item("MeleeWeapon_Mace", x + 5, z, stuff="Steel")
+    b.item("MeleeWeapon_LongSword", x + 6, z, stuff="Steel")
+
+
 def arrival_strips(b, depth=6, spread=12):
     """The ground raiders line up on at each attacker edge, either side of the colony centre."""
     cx, cz = b.colony_center

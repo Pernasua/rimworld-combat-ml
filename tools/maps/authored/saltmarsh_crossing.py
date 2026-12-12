@@ -66,8 +66,8 @@ def core():
         for x in range(c - 2, c + 4):
             deep = (c - 1 <= x <= c + 2) and z not in FORD
             b.ground([(x, z)], "WaterDeep" if deep else "WaterShallow")
-    b.fill((15, 25, 20, 27), PLANK)                       # the bridge deck
-    b.fill((22, 36, 23, 36), PLANK)                       # a jetty
+    b.bridge(rect_iter((15, 25, 20, 27)))                 # the bridge deck
+    b.bridge(rect_iter((22, 36, 23, 36)))                 # a jetty
 
     # ---- west bank: toll hut, barn, a sandbagged watch post ---------------
     b.room((7, 29, 11, 33), WOOD, PLANK, doors=[(9, 29)])
@@ -265,11 +265,11 @@ def ground(b, wilds):
 
     # ---- roads on the marsh: the causeway, the salt road, the hamlet path ----
     causeway = list(rect_iter((0, 55, OX - 1, 57)))      # the west road, up to the town's own stretch
-    b.ground([c for c in causeway if c in fleet], PLANK)  # the fleet bridge
+    b.bridge(c for c in causeway if c in fleet)           # the fleet bridge
     b.ground([c for c in causeway if c not in fleet], "Gravel")
     b.ground(wilds.band([(10, 25), (8, 34), (8, 45), (9, 54)], 2.0), "Gravel")   # the salt road
     path = wilds.band([(24, 88), (22, 80), (21, 72), (22, 66)], 1.6)
-    b.ground([c for c in path if c in fleet], PLANK)      # the footbridge
+    b.bridge(c for c in path if c in fleet)               # the footbridge
     b.ground([c for c in path if c not in fleet], "Gravel")
 
     # ---- roads on the dry bank -----------------------------------------------
@@ -358,16 +358,16 @@ def hamlet(b):
     b.generator(33, 96)                                   # behind the cottages, with its wood
     b.items("WoodLog", [(35, 97), (36, 97)])
     b.conduit((35, 96), (41, 96))
-    b.fill((47, 94, river(94)[1], 94), PLANK)             # the net loft's jetty
+    b.bridge(line(47, 94, river(94)[1], 94))              # the net loft's jetty
     for z in (88, 89):
-        b.fill((47, z, river(z)[1], z), PLANK)            # the ferry stage, at the end of the lane
+        b.bridge(line(47, z, river(z)[1], z))             # the ferry stage, at the end of the lane
 
 
 def ferry(b):
     """The ferry house on the east bank, its stage, and the road up from the north postern."""
     fx = river(89)[3] + 2
     for z in (88, 89):
-        b.fill((river(z)[2], z, fx - 1, z), PLANK)
+        b.bridge(line(river(z)[2], z, fx - 1, z))
     b.room((fx, 85, fx + 6, 91), WOOD, PLANK, doors=[(fx, 88), (fx + 3, 85)])
     b.put("Bed", fx + 5, 89, stuff=WOOD)
     b.put("Table1x2c", fx + 2, 90, stuff=WOOD, rot="east")
@@ -382,8 +382,8 @@ def ferry(b):
 def wharf(b):
     """The town's wharf on the east bank below the walls: a warehouse, a quay along the water and a jetty."""
     for z in range(10, 22):
-        b.fill((river(z)[2] + 1, z, 49, z), PLANK)
-    b.fill((river(15)[2] - 1, 15, 49, 16), PLANK)
+        b.bridge(line(river(z)[2] + 1, z, 49, z))
+    b.bridge(rect_iter((river(15)[2] - 1, 15, 49, 16)))
     b.room((50, 11, 58, 20), G, CONCRETE, doors=[(50, 16), (58, 16)], door_stuff=WOOD)
     for x, z in ((51, 19), (54, 19), (51, 12), (54, 12)):
         b.put("Shelf", x, z, stuff=WOOD)
@@ -434,8 +434,8 @@ def farmstead(b):
 
 def backlands(b):
     """Behind the town, on the back lane: two fields, the burying ground outside the chapel wall, the orchard, the north fields."""
-    field(b, (86, 32, 97, 43))
-    field(b, (86, 61, 97, 69))
+    field(b, (86, 32, 97, 43), "Plant_Rice")
+    field(b, (86, 61, 97, 69), "Plant_Cotton")
     fence(b, outline((85, 31, 98, 44)), gaps=[(98, 37)])
     fence(b, outline((85, 60, 98, 70)), gaps=[(98, 65)])
     fence(b, outline((86, 48, 95, 56)), gaps=[(95, 52)], stuff=G)            # the burying ground
@@ -479,4 +479,9 @@ def build():
     farmstead(b)
     backlands(b)
     country(b, wilds)
+    wilds.landscape(("Plant_TreeWillow", "Plant_TreeCypress"), "MarshyTerrain", [
+        ("Mud", 9, [(3, 79), (24, 69), (29, 50), (20, 30)]),
+        ("Riverbank", 7, [(42, 4), (43, 23), (55, 36)]),
+        ("MossyTerrain", 10, [(78, 90), (93, 84), (114, 92)]),
+    ])
     return b

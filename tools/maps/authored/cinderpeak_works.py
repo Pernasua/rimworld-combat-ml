@@ -344,4 +344,9 @@ def build():
     camp(b)
     lake_post(b)
     country(b, wilds)
+    wilds.landscape(("Plant_TreeGrayPine", "Plant_TreePine"), "Mud", [
+        ("VolcanicRock", 12, [(24, 42), (43, 37), (65, 39), (86, 46)]),
+        ("VolcanicRock", 9, [(75, 3), (71, 17), (85, 29), (82, 38)]),
+        ("PackedDirt", 4, [(60, 14), (41, 17), (34, 28), (17, 34)]),
+    ])
     return b

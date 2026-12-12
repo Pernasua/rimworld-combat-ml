@@ -734,8 +734,7 @@ class FullSuiteCase(unittest.TestCase):
         self.assertIn("expected one of ability, pack, drug", str(caught.exception))
 
     def test_a_fight_of_action_schema_4_or_5_names_the_healing_uses(self):
-        # Schemas v4 and v4_ce's drafted orders and their effect families: a replay reads them only in a fight
-        # of action schema 4 or 5 (an env observing v4 or v4_ce).
+        # Schemas v4 and v4_ce introduce the drafted orders and their effect families.
         document = copy.deepcopy(self.document)
         use = next(e["use"] for f in document["frames"] for e in f["events"] if e["type"] == "decision" and "use" in e)
         use.update(usable="field_tend", effects=["heal_or_tend"])
@@ -760,6 +759,37 @@ class FullSuiteCase(unittest.TestCase):
             use["def"] = "Gun_Autopistol"
             decision = next(d for d in Timeline(parse_replay(copy.deepcopy(document))).decisions if d.use)
             self.assertEqual((decision.use["usable"], decision.use["def"]), (usable, "Gun_Autopistol"))
+
+    def test_mount_and_gear_orders_begin_at_their_action_schema(self):
+        # The same orders can occur in a decision and in the command error following it.
+        for first, order, definition in ((10, "man_turret", "man_turret"), (10, "target_turret", "target_turret"),
+                                         (12, "wear_apparel", "Apparel_ArmorRecon"),
+                                         (12, "use_outfit_stand", "OutfitStand")):
+            with self.subTest(order=order):
+                doc = copy.deepcopy(self.document)
+                doc["action_schema"] = first - 1
+                error = {"type": "command_error", "pawn": 4, "command": order, "exception": "NullReferenceException"}
+                self.reject(lambda d: d["frames"][-1]["events"].append(error), ".command:", document=doc)
+                use = next(e["use"] for e in doc["frames"][0]["events"] if "use" in e)
+                use.update(usable=order, effects=[], target=[12, 15], destination=-1)
+                use["def"] = definition
+                self.reject(lambda d: None, "use.usable", document=doc)
+                doc["frames"][-1]["events"].append(error)
+                for schema in range(first, 14):
+                    doc["action_schema"] = schema
+                    timeline = Timeline(parse_replay(copy.deepcopy(doc)))
+                    decision = next(d for d in timeline.decisions if d.use)
+                    self.assertEqual((decision.use["usable"], decision.use["def"], decision.use["target"]),
+                                     (order, definition, (12, 15)))
+                    self.assertEqual(timeline.command_errors[-1][1], error)
+
+    def test_a_mounted_pawns_intent_keeps_the_emplacement_id(self):
+        doc = copy.deepcopy(self.document)
+        doc["action_schema"] = 10
+        pawn = next(e for e in doc["frames"][0]["events"] if e["type"] == "pawn")
+        pawn["intent"] = {"kind": "man_turret", "target": 64}
+        frame = Timeline(parse_replay(doc)).state_at(0)
+        self.assertEqual(frame.pawns[pawn["id"]].intent, pawn["intent"])
 
     def test_reads_rwsim_replay_3_without_the_full_suite_state(self):
         timeline = Timeline(parse_replay(v3_document(self.document)))

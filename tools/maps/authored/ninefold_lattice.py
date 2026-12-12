@@ -62,6 +62,13 @@ def core():
             for side in (-1, 0, 1):
                 inside.add((ax + step, az + side) if az == cz else (ax + side, az + step))
     b.pressurise(inside)
+    # Pick out the pods from their tubes. Command has a compass, the ward a sterile floor.
+    for cx in XS:
+        for cz in ZS:
+            rim = [(x, z) for x, z in inside if 7 <= (x - cx)**2 + (z - cz)**2 <= 13]
+            b.ground(rim, "SilverTile" if cx != XS[0] else "FineTileSlate")
+    b.ground(disc(XS[1], ZS[0], 13.7), "SterileTile")
+    b.ground(line(18, 19, 24, 19) + line(21, 16, 21, 22), "GoldTile")
     for a, c, door in TUBES:
         if door:
             (ax, az), (cx, cz) = centre(a), centre(c)

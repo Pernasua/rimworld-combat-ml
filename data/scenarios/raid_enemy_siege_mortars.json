@@ -2,7 +2,7 @@
   "format": "rwsim-scenario-1",
   "name": "raid_enemy_siege_mortars",
   "map": {
-    "map_file": "maps/large/eval/siege_camp_240.json"
+    "map_file": "maps/large/train/siege_battery_220.json"
   },
   "teams": [
     {
@@ -33,7 +33,7 @@
             {"kind": "Mercenary_Gunner", "weapon": "Gun_Revolver"}
           ],
           "lord": "stage_then_attack",
-          "stage_cell": {"x": 118, "z": 11}
+          "stage_cell": {"x": 108, "z": 11}
         },
         {
           "pawns": [
@@ -44,7 +44,7 @@
             {"kind": "Mercenary_Slasher", "weapon": "MeleeWeapon_LongSword", "weapon_stuff": "Steel"}
           ],
           "lord": "stage_then_attack",
-          "stage_cell": {"x": 118, "z": 11}
+          "stage_cell": {"x": 108, "z": 11}
         },
         {
           "pawns": [

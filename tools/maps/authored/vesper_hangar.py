@@ -39,6 +39,11 @@ def core():
     b.fill((8, 1, 45, 2), DECK)
     b.fill((44, 3, 45, 9), DECK)
     b.fill((9, 3, 10, 3), DECK)
+    # A recessed landing square. Threshold marks line up with the three barriers.
+    b.fill((15, 13, 27, 25), "FineTileSlate")
+    b.ground(outline((16, 14, 26, 24)), "SilverTile")
+    b.ground([(x, z) for x in (18, 24) for z in range(16, 23)] + line(18, 19, 24, 19), "GoldTile")
+    b.ground(line(13, 19, 15, 19) + line(21, 11, 21, 13) + line(21, 25, 21, 27), "GoldTile")
 
     # ---- seven compartments round the bay ----------------------------------
     for rect in ((7, 11, 11, 27),      # command
@@ -182,6 +187,8 @@ def landing(b):
     b.barricade([(92, 25), (94, 57), (93, 40), (95, 42), (91, 44), (87, 30), (98, 34), (87, 52), (98, 48)], STEEL)
     b.items("Chemfuel", [(96, 31), (97, 31)])
     b.fill((80, 38, 85, 44), DECK)                                # the taxiway
+    b.fill((90, 38, 96, 44), "FineTileSlate")
+    b.ground(line(91, 39, 91, 43) + line(95, 39, 95, 43) + line(92, 41, 94, 41), "GoldTile")
 
     # ---- the deck's own generator, and lamps on its feeds -------------------------
     b.generator(88, 45, "ChemfuelPoweredGenerator")
@@ -266,6 +273,7 @@ def workshop(b):
     b.pressurise(rect_iter((7, 36, 17, 46)))
     tube(b, line(19, 41, 21, 41), (22, 41), (18, 41))
     b.pressurise(rect_iter((7, 52, 15, 60)))
+    b.fill((7, 52, 15, 60), "SterileTile")
     b.fill((7, 52, 15, 60), "SterileTile")
     tube(b, line(12, 48, 12, 50), (12, 47), (12, 51))
     b.wire((26, 41), (18, 41), hidden=True)                       # in from the command range's main
@@ -370,4 +378,5 @@ def build():
     fuel_hall(b)
     tank_farm(b)
     pier(b)
+    b.ground([(x, 41) for x in range(45, 89) if x % 4 < 2], "SilverTile")
     return b

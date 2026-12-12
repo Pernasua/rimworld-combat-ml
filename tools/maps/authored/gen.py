@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from tools.maps.authored.checks import POWER_DRAW, POWER_SUPPLY, TRANSMIT, MapView
+from tools.maps.authored.large_fortresses import LARGE_LAYOUTS
 from tools.maps.catalog import REPO_ROOT
 
 # name: (directory under data/maps, module in this package, build arguments)
@@ -23,11 +24,13 @@ LAYOUTS = {
     "firebase_kestrel": ("train", "firebase_kestrel", {}),
     "stonefall_quarry": ("train", "stonefall_quarry", {}),
     "amberfield_freehold": ("train", "amberfield_freehold", {}),
+    "sunwheel_gardens": ("train", "sunwheel_gardens", {}),
     "kingsrest_abbey": ("eval", "kingsrest_abbey", {}),
     "blackreach_depot": ("eval", "blackreach_depot", {}),
     "sunspire_caravanserai": ("eval", "sunspire_caravanserai", {}),
     "greywatch_prison": ("eval", "greywatch_prison", {}),
     "cinderpeak_works": ("eval", "cinderpeak_works", {}),
+    "lantern_quay": ("eval", "lantern_quay", {}),
     "halcyon_ring": ("orbital/train", "halcyon_ring", {}),
     "kepler_drydock": ("orbital/train", "kepler_drydock", {}),
     "tessaly_drift": ("orbital/eval", "tessaly_drift", {}),
@@ -36,6 +39,8 @@ LAYOUTS = {
     "waystation_1107": ("orbital/train", "waystation", {"seed": 1107}),
     "ninefold_lattice": ("orbital/eval", "ninefold_lattice", {}),
     "waystation_2311": ("orbital/eval", "waystation", {"seed": 2311}),
+    **{name: (folder, "large_fortresses", dict(options, name=name))
+       for name, (folder, options) in LARGE_LAYOUTS.items()},
 }
 # The demo arena lines raiders up this far either side of the colony centre.
 ARRIVAL_SPREAD = 8
@@ -86,7 +91,7 @@ def ground_checks(view):
     out = []
     cx, cz = view.center
     for edge in view.edges:
-        ring = [c for c in view.edge_cells() if (edge in ("north", "south")) == (c[1] in (0, view.h - 1))]
+        ring = view.edge_cells(edge)
         blocked = [c for c in ring if not view.standable(c)]
         if len(blocked) > len(ring) // 4:
             out.append(f"{edge} edge: {len(blocked)} of {len(ring)} edge cells are not standable")
@@ -119,7 +124,7 @@ def orbital_checks(view):
     """What an orbital layout owes: deck to board from, and compartments that hold air."""
     out = []
     for edge in view.edges:
-        ring = [c for c in view.edge_cells() if (edge in ("north", "south")) == (c[1] in (0, view.h - 1))]
+        ring = view.edge_cells(edge)
         landing = [c for c in ring if view.standable(c)]
         if len(landing) < 6:
             out.append(f"{edge} edge: only {len(landing)} deck cells to board from; the committed stations give 6 or more")
@@ -217,7 +222,7 @@ def main(argv=None):
             directory = REPO_ROOT / "data" / "maps" / LAYOUTS[name][0]
             directory.mkdir(parents=True, exist_ok=True)
             (directory / f"{name}.json").write_text(text, encoding="utf-8")
-        if args.also is not None and not builder.in_vacuum:
+        if args.also is not None and LAYOUTS[name][0] in ("train", "eval"):
             (args.also / f"{name}.json").write_text(text, encoding="utf-8")
     return 1 if failed else 0
 

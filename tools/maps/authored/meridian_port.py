@@ -16,7 +16,7 @@ terminal's old mess. Every defender generator, in the terminal, on the quay and 
 aboard the freighter and the power hall's eight, feeds one net, its runs hidden indoors and in
 the open along the quay, the piers, the yard and the gallery; the raider ship keeps its own.
 """
-from tools.maps.authored.builder import DECK, Builder, rect_iter
+from tools.maps.authored.builder import DECK, Builder, line, rect_iter
 
 STEEL = "Steel"
 W, H = 100, 80
@@ -56,6 +56,9 @@ def core():
     # ---- the raider gravship ----------------------------------------------------
     forward = set(rect_iter((31, 17, 43, 23))) | set(rect_iter((30, 18, 30, 22))) | set(rect_iter((29, 19, 29, 21)))
     b.pressurise(forward, STEEL, RAIDER)
+    b.ground(forward, "TileSandstone")
+    b.ground(line(29, 20, 43, 20), "FineTileSlate")
+    b.ground(line(17, 20, 22, 20) + line(12, 20, 15, 20), "GoldTile")
     for x, z in ((28, 20), (44, 20)):                         # nose and aft: its own barriers, on its own power
         b.put("VacBarrier", x, z, replace=True, faction=RAIDER, power_on=True)
     b.wall([(x, z) for z in (14, 26) for x in range(45, 54) if x not in (47, 48)], STEEL, RAIDER)   # the aft bay's rails
@@ -341,6 +344,8 @@ def south_wing(b):
 def promenade(b):
     """The landside concourse west of the terminal: shops, seats, and a tube in from the crew quarters."""
     b.pressurise(rect_iter((22, 39, 45, 43)))
+    b.fill((22, 39, 45, 43), "FineTileMarble")
+    b.ground(line(22, 41, 45, 41), "GoldTile")
     b.pressurise(rect_iter((47, 41, 51, 41)))
     b.door(52, 41, STEEL, "Autodoor", power_on=True)          # through the terminal's crew quarters
     b.door(46, 41, STEEL, "Autodoor", power_on=True)
@@ -430,6 +435,7 @@ def garden(b):
 def medbay(b):
     """The port's medbay south of the promenade: a ward of four beds and a treatment bay."""
     b.pressurise(rect_iter((24, 26, 36, 33)))
+    b.fill((24, 26, 36, 33), "SterileTile")
     b.pressurise(rect_iter((30, 35, 30, 37)))
     b.door(30, 38, STEEL, "Autodoor", power_on=True)
     b.door(30, 34, STEEL, "Autodoor", power_on=True)
@@ -480,6 +486,8 @@ def pads(b):
     disc = [(dx, dz) for dx in range(-6, 7) for dz in range(-6, 7) if dx * dx + dz * dz <= 42]
     for cz in (61, 21):
         b.ground([(9 + dx, cz + dz) for dx, dz in disc], DECK)
+        b.ground([(9 + dx, cz + dz) for dx, dz in disc if 21 <= dx * dx + dz * dz <= 34], "SilverTile")
+        b.ground([(9 + dx, cz + dz) for dx, dz in disc if abs(dx) + abs(dz) == 3], "GoldTile")
     b.fill((9, 50, 9, 54), DECK)                              # catwalks from the gallery
     b.fill((9, 28, 9, 32), DECK)
     b.fill((16, 19, 22, 19), DECK)                            # and from the south pad to the power hall

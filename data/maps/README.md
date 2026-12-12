@@ -5,6 +5,38 @@ and Combat Extended. Use the training split for learning and reserve the eval
 split for comparisons with frozen opponents. A layout's eight rotations and
 reflections stay in its original split.
 
+Ground bridges keep the underlying channel. Destroying the span exposes
+slow shallows or impassable deep water, so losing a shortcut changes the
+available routes. The named gear and siege training scenarios use training
+maps. The other split reserves different forts and approach terrain for
+evaluation.
+
+## Field atlas
+
+Run `python3 -m tools.maps.atlas` from the repository root and open
+`out/atlas.html` in a browser. It reads the committed maps and embeds
+the data and controls in one offline page. Select **Base** to zoom
+to a fort, drag to pan and use **Fit** to see the full approach. Inspect
+a cell for its coordinates, terrain, foundation and contents. Toggle
+**Spawns**, **Power** or **Roofs** to inspect the layout. The power
+layer shows the installed wiring at the start of the scenario.
+
+| Family | Train | Eval |
+| --- | ---: | ---: |
+| Ground colonies | 8 | 6 |
+| Orbital stations | 5 | 3 |
+| Large forts | 5 | 3 |
+| Suit-up armories | 2 files on Citadel Corner | 2 files on the salt pans |
+| Distinct geographies | **18** | **13** |
+
+The 34 files cover 31 geographies. Imported blueprints, fixtures and
+single-scenario maps live outside these counts. Compare policies on the
+same revision of the maps and keep all eight orientations in the same
+split. Older runs may have seen earlier versions of the siege camp,
+armory keep and watchtower through named training raids.
+
+## Ground colonies
+
 | Layout | Split | Tactical geometry |
 | --- | --- | --- |
 | `harrow_ridge_colony` | Train | A walled colony: a west gate killbox with two fallback doors, an armory, a hospital, a workshop and six bedrooms off two corridors, a south postern and an east back door; outside it a tollbar blockhouse and gun pit on the west road, a mine, a farm with four fields, and a mortar pit behind the east wall |
@@ -14,45 +46,63 @@ reflections stay in its original split.
 | `firebase_kestrel` | Train | A field firebase with no walls: zigzag sandbag lines and wire belts, three pillboxes, a command bunker, a sandbagged generator pit, two tents; behind the lines a battery of three mortars round a magazine, an armory, a hospital, a landing pad, a supply dump and a motor pool, and out in front an observation bunker with a turret pit and a farmhouse strongpoint |
 | `stonefall_quarry` | Train | An open pit in a granite massif: a haul road with two bends to the pit mouth, a two-wide gully behind the camp, a roofed one-wide adit ending at a door, a powder magazine, an armory against the rock face; a gatehouse and weighbridge on the road, a crusher shed, a stone yard, five cottages and an abandoned engine house by a flooded pit |
 | `amberfield_freehold` | Train | A walled market town on a 120 by 100 map: an open west gate between two towers, a south gate, a north postern and a breach facing the brook; four blocks round a crossing (a slate keep, a court of houses, works and barracks, a tavern with the hospital and power house); a tollgate blockhouse and gun pit twenty cells out on the west road; a farmstead with potato fields and an orchard, a mill over the brook and a watchtower under a crag |
+| `sunwheel_gardens` | Train | A 93 by 93 garden without a perimeter wall. Four avenues cross a canal ring by bridge or ford. A clinic, greenhouse, dining hall and armory break up the sight lines around the plaza. |
 | `kingsrest_abbey` | Eval | A walled abbey: a gate passage between two towers, an outer court, a cloister, a pillared church, a treasury that is the armory and an east postern; a gate lodge and gun pit on the south road, a hospice, a vineyard and press house, a home farm with a tithe barn, three stew ponds, a mill and a burying ground |
 | `blackreach_depot` | Eval | A walled supply yard: a gate chicane between turret nests, a breached south wall, a warehouse of shelf aisles with the armory in its west bays, a fuel dump, one exposed power trunk and two mortars in the yard; a checkpoint on the access road, a lorry park, a substation, barracks and a canteen, a tank farm, a scrapyard and a canal the south raid crosses by bridge |
 | `sunspire_caravanserai` | Eval | A desert courtyard inn: an arched gate passage with the gate guards' arms store in its side, a breach through a roofless ruin, a ring of rooms, a strongroom armory behind the common hall and a feed across the open court; a toll tower and gun pit, an oasis with gardens, a caravan camp, a sun spire with a lookout, a well house, old town ruins and tombs below an escarpment |
 | `greywatch_prison` | Eval | A slate-walled gaol: a sally port with two baffle walls, a delivery door through the kitchen, twenty-four cells in two blocks, a yard between them, an armory by the sally port and a power bus inside the walls; a perimeter fence with four watch posts, an outer gatehouse and gun pit, a generator house, a stone-breaking yard, a warden's house and staff quarters, and three work fields |
 | `cinderpeak_works` | Eval | A mine and foundry in a cut in a mountain face on a 116 by 100 map: an open south gate, a powered lake gate and a postern; two feeds that cross the haul road in the open; an adit to a gallery with a pillared hall, a powder magazine and a vault; an old drift from the gallery out to the mountainside beyond the east wall; a checkpoint twenty cells down the road, a miners' camp and a pump house |
+| `lantern_quay` | Eval | A 104 by 85 island market. Three bridges serve different shores. A southern sandbar stays passable if the bridges fall. The market counters, workshops and cargo sheds split the interior into short lanes. |
 
-Every ground layout is a 120 by 100 map (`cinderpeak_works` is 116 by 100): a
-main base, a picket on the road with two of the fourteen defender cells,
-farmland and outbuildings, set in country that `tools.maps.authored.wilds`
-generates from a seed (rock, water, woods and loose stones round the
-hand-placed buildings). Ten of them keep their old compact base, 55 cells
-wide, as the `core()` of their script, stamped whole into the large map.
-The nearest garrison post is 33 to 74 cells from an edge raiders arrive on,
-and the picket 13 to 31 cells from the edge it watches. An observation scales
-a relative position by 1/40 per cell, so offsets on these maps reach about 3
-where the compact bases stayed under 1.4.
+Most of the original colonies cover 120 by 100 cells. Cinderpeak is 116 by
+100. Each has 14 defender posts, two at a forward outpost. The twelve
+layouts mix faster paths, wet or sandy patches, irregular riverbanks, local
+tree species and planted fields. Six have open-air mortar positions.
+Sunwheel and Lantern have 16 posts apiece. All fourteen have stocked
+armories, lit rooms and power networks.
 
-Every layout has more than one way in: an open gate or a breach, and in most a
-longer route or a door that has to be broken. Every base has one armory room
-with shelves along its walls and at least six guns of three kinds, two melee
-weapons, two grenade stacks, three sets of recon armor, three steel helmets
-and a belt lying on the floor beside them, one item to a cell; guard rooms and
-pickets keep a few weapons of their own. A pawn takes a ground weapon with the
-v4 pickup action. Every roofed room of twelve cells or more that people use
-has a powered standing lamp within nine cells of each of its cells, and gates,
-yards, pickets and mortar pits are lit outdoors; ruins, tombs, mine galleries
-and cells stay dark. Six bases field steel mortars under open sky with the
-crew cell south of each kept clear and `Shell_HighExplosive` close by, one
-shell to a map entry: `firebase_kestrel` three, `heronmere_citadel`,
-`ironvein_hold`, `blackreach_depot` and `cinderpeak_works` two each, and
-`harrow_ridge_colony` one. Storerooms hold steel, wood and components, and
-several hold chemfuel. The caravanserai stands on `Sand`; the others on
-`Soil`. Fields and gardens are `SoilRich`, most with `Plant_Potato` in every
-other row. Turrets, lamps, powered doors and benches draw from generators over
-conduits, exposed wherever the run crosses ground that raiders reach; most
-outworks far from the base run a generator of their own. Bridges and jetties
-are walkable plank flooring over deep water. The simulator defers the damage
-from stepping on a spike trap. The existing `cqb_center_drop` scenario
-supplies a separate post-drop starting setup.
+## Fortresses and armories
+
+The long approaches span 200 to 250 cells. Each fort has an open entrance,
+a side door, an aid post, stored gear and a powered courtyard. The staging
+area for a siege is on the south side. The gate plans and the ground around
+them vary together.
+
+| Layout | Split | What changes the approach |
+| --- | --- | --- |
+| `redoubt_killbox_220` | Train | A winding river, three road bridges and a ford, then a straight entry between angled wings |
+| `bastion_mortars_240` | Train | Icy shores and slate cuts leading to an offset gate with dry lanes around an ice court |
+| `outpost_bunker_200` | Train | Roads between dunes and mesas, ending at a shaded well and a sandstone arcade |
+| `citadel_corner_250` | Train | An irrigated orchard, divided roads and two roofed walks into a limestone citadel |
+| `siege_battery_220` | Train | A rail yard, a muddy floodplain, freight platforms and a crewed camp in the siege scenario |
+| `watchtower_fortress_250` | Eval | A three-channel delta with an inner water gate, narrow bridges and a ford |
+| `granite_keep_220` | Eval | Broken quarry terraces around a pit lake and twin entrances at a flooded stone court |
+| `siege_camp_240` | Eval | A lava field with three cool routes and a side entrance into a volcanic court |
+| `armory_keep_250` | Eval, gear | Salt pans, tidal creeks and a three-gate storehouse |
+
+`--collection large` selects the eight general forts. `--collection gear`
+selects the stocked suit-up maps. In training, the gear variant uses the
+same geography as Citadel Corner. The held-out variant uses the salt pans.
+Each has separate Vanilla and CE files because CE flak vests require a
+material. Catalog generation picks the correct file from the template's
+ruleset. Both variants of the salt pans moved from `maps/large/eval/` to
+`maps/gear/eval/`. Use a fresh output directory for each set of scenarios.
+
+```sh
+python3 -m tools.maps.catalog train --collection large
+python3 -m tools.maps.catalog eval --collection gear \
+  --template data/scenarios/ce_raid_armory_suitup.json --out out/maps/gear-eval-ce
+```
+
+Use a general ground raid to sample all the large maps. The two siege camps
+have attacker emplacements. The named `raid_enemy_siege_mortars` supplies a
+crew and staging coordinates for Siege Battery in its original orientation.
+Keep those coordinates with that map.
+
+The `raid_armory_counterkit` scenario uses Bastion Mortars for a
+mechanoid raid, with a crew post
+and loose gear in the armory. Use `raid_large_corner_fortress` or its
+`ce_` counterpart for evaluation at Watchtower Fortress.
 
 ## Orbital collection
 
@@ -70,8 +120,9 @@ with `--collection orbital`, so ground raids never land on a station.
 | `ninefold_lattice` | Eval | Nine round pods in a grid joined by tubes on a 106 by 84 map, with no tube from the dock pod to the command pod: the way in is round by the north pods or the south ones, or through a second barrier into the reactor wing; a hydroponics gallery on its own plant, barracks, a fuel hall, a cargo pod, two lifeboats, a picket with a gun platform and an outer dock |
 | `waystation_2311` | Eval | A generated station (seed 2311) on a 100 by 80 map |
 
-Every station is `in_vacuum` on `Space`, with `MetalTile` deck on
-`Substructure` under each floored cell, on a map of about 100 by 80. Boarders
+Every station is `in_vacuum` on `Space`, with `Substructure` under every
+floored cell on a map of about 100 by 80. Deck markings pick out docking
+pads, gangways and room functions. Boarders
 arrive at the east edge on open deck, 12 to 31 cells from the nearest defender
 post, pass an outer guard pod, picket or gun platform, and can walk in through
 at least one powered vac barrier; the other ways in are autodoors. In
@@ -103,14 +154,53 @@ python3 -m tools.maps.catalog train --collection orbital \
 build/rwsim_soak --scenario-dir out/maps/orbital-train --control policy --schema space --seeds 1
 ```
 
-Use an orbital boarding template: its pawns carry the vacsuits. A ground raid
-template on a station sends unsuited raiders across open deck.
+Use an orbital boarding template so the raiders have vacsuits. For a
+boarding drill, put `hold` on defense and `rush` on attack. For example,
+try the two routes around the command pod on Ninefold Lattice.
+
+```sh
+python3 -m tools.maps.catalog eval --collection orbital --transforms 0 \
+  --template data/scenarios/ce_raid_orbital_ebon_hawk.json --out out/maps/boarding-ce
+build/rwsim_balance --control bot:hold,bot:rush --first-seed 9001 --seeds 8 \
+  --file out/maps/boarding-ce/ce_raid_orbital_ebon_hawk_ninefold_lattice_t0.json
+```
+
+Controller choice matters on these decks. Across the eight stations in
+their original orientation with the two Ebon Hawk templates, seeds 9001
+through 9008 and a 9,000 tick limit, `vanilla,vanilla` reached the limit in
+90 of 128 fights. The same fights timed out 7 times with `bot:hold,bot:rush`
+and 4 times with `bot:rush,bot:rush`. A timeout counts as a successful
+defense. Report it separately when comparing policies.
 
 `sample_base.json` and `samples/imported_prefab_base.json` remain test
 fixtures outside the corpus. The four authored power-grid killbox maps supply
 the dedicated scenarios outside the corpus. [Power-grid killbox](../../docs/scenario.md#power-grid-killbox).
 
 ## Training and evaluation
+
+The four named library raids use the new ground layouts with fixed
+matchup definitions. Use the first pair for training and the second
+for evaluation. These commands run the built-in controllers.
+
+```sh
+build/rwsim_balance --only raid_sunwheel_gardens,ce_raid_sunwheel_gardens --seeds 20
+build/rwsim_balance --only raid_lantern_quay,ce_raid_lantern_quay --seeds 20
+```
+
+The native AI played both sides for seeds 1001 through 1200 under each
+ruleset. All 800 fights ended with a winner and none threw. These results
+measure the starting matchups. They do not measure a learned policy.
+
+| Scenario | Defender wins, Vanilla | Defender wins, CE |
+| --- | ---: | ---: |
+| Sunwheel Gardens | 99/200 (49.5%) | 113/200 (56.5%) |
+| Lantern Quay | 104/200 (52.0%) | 115/200 (57.5%) |
+
+Use `maps/train`, `maps/large/train` and `maps/orbital/train` below
+the data directory for training.
+The named gear raids point directly to `maps/gear/train`. Use the maps
+and scenarios from the same checkout when starting a new run. Keep a
+running job's data directory fixed for reproducibility.
 
 List maps as paths relative to `data/` and validate their definitions.
 
@@ -138,8 +228,7 @@ build/rwsim_soak --scenario-dir out/maps/eval-ce --control policy --schema v4 --
 Pass an individual scenario file to `rwsim_fight --scenario` or
 `rwsim_eval --scenario`. Rollout collectors can also pass an absolute
 generated scenario path in the Python env config's `scenario_file`.
-Use the matching pack and schema for each template. The MLX curriculum's
-existing named stages are configured in the trainer.
+Use the matching pack and schema for each template.
 
 ```sh
 build/rwsim_eval \
@@ -165,8 +254,7 @@ The importer writes `data/maps/beeteedubs/{train,eval}` and a manifest with pinn
 source links, credits, and every skipped duplicate or oversized plan. Use
 `--offline` to rebuild from local checkouts in `out/beeteedubs-src`, or
 `--include-oversized` to import full colonies and maps over the default
-120-cell dimension limit. The trainer discovers the training split below its
-configured data directory. Keep the eval split for held-out runs.
+120-cell dimension limit. Keep the eval split for held-out runs.
 
 The source designs are by Beeteedubs Gaming under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The conversion
@@ -175,7 +263,7 @@ spawn zones and infers interior floors, roofs and furnishings from plan marks.
 
 ## Blueprint sources
 
-The authored ground and orbital collections are original to rwsim. The separate [Ebon Hawk fixture](../../NOTICE.md) is adapted from a third-party blueprint.
+The authored ground, fortress, armory and orbital collections are original to rwsim. The separate [Ebon Hawk fixture](../../NOTICE.md) is adapted from a third-party blueprint.
 `tools/maps/authored` holds the script that builds each one and the checks it
 has to pass. Edit the script and write the map again; `tools/maps/test_authored.py`
 fails when a committed map differs from what its script builds.

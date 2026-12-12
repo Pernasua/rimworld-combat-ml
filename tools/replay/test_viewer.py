@@ -15,7 +15,7 @@ from pathlib import Path
 from tools.maps.catalog import DEFAULT_PACK
 from tools.replay import viewer
 from tools.replay.defs import DefFacts, Scene
-from tools.replay.model import Timeline, load_replay
+from tools.replay.model import Timeline, load_replay, parse_replay
 
 HERE = Path(__file__).resolve().parent
 DUEL = HERE / "testdata" / "duel_cover.json"
@@ -186,20 +186,39 @@ class ViewerCase(unittest.TestCase):
                           "option 160"])
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
-    def test_player_names_the_attack_options_of_v4_and_power_schemas(self):
-        # The power schemas keep the attack option layout of their base schemas.
+    def test_player_names_the_attack_options_of_v4_and_later_schemas(self):
+        # Power, space, mount and gear retain the layout of their respective base schemas.
         script = ("const { describeAttackOptionOf } = require(process.argv[1]);"
-                  "process.stdout.write(JSON.stringify([[4, 5], [6, 64], [5, 11], [7, 130]].map("
+                  "process.stdout.write(JSON.stringify([[4, 5], [6, 64], [5, 11], [7, 130],"
+                  "[8, 11], [10, 11], [12, 11], [9, 11], [11, 11], [13, 11]].map("
                   "([schema, a]) => describeAttackOptionOf(schema, a))));")
         result = subprocess.run(["node", "-e", script, str(HERE / "viewer.js")], capture_output=True, text=True,
                                 check=True)
         self.assertEqual(json.loads(result.stdout),
                          ["enemy row 2, melee", "cell target row 0, primary", "enemy row 2, melee",
-                          "cell target row 0, suppressive fire"])
+                          "cell target row 0, suppressive fire"]
+                         + ["enemy row 5, melee"] * 3 + ["enemy row 2, melee"] * 3)
+
+    def test_gear_view_preserves_turret_intents_and_apparel_orders(self):
+        document = json.loads(SUITE.read_text(encoding="utf-8"))
+        document["action_schema"] = 12
+        events = document["frames"][0]["events"]
+        pawn = next(e for e in events if e["type"] == "pawn")
+        pawn["intent"] = {"kind": "man_turret", "target": 64}
+        use = next(e["use"] for e in events if "use" in e)
+        use.update(usable="wear_apparel", effects=[], target=[12, 15], destination=-1)
+        use["def"] = "Apparel_ArmorRecon"
+        timeline = Timeline(parse_replay(document))
+        view = embedded_view(viewer.render_html(viewer.build_view(timeline, Scene(timeline, self.defs), "gear")))
+        kinds = view["enums"]["intent_kinds"]
+        self.assertIn(("man_turret", 64), [(kinds[row[0]], row[3]) for row in view["intents"]])
+        order = next(d[7] for d in view["decisions"] if d[7] is not None)
+        self.assertEqual((view["enums"]["usables"][order[0]], view["strings"][order[1]], order[3]),
+                         ("wear_apparel", "Apparel_ArmorRecon", [12, 15]))
 
     def test_view_of_a_v4_fight_names_the_healing_uses(self):
         # The full-suite fight as if recorded in schema v4, a policy use a field tend with medicine: the view's
-        # enumerations name the drafted orders and v4's effect families, which every other view leaves out.
+        # enumerations name the drafted orders and v4's effect families, which earlier views leave out.
         document = json.loads(SUITE.read_text(encoding="utf-8"))
         document["action_schema"] = 4
         use = next(e["use"] for f in document["frames"] for e in f["events"] if e["type"] == "decision" and "use" in e)

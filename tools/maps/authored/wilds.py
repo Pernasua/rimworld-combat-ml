@@ -108,6 +108,26 @@ class Wilds:
         return [c for c in cells if b.inside(c) and c not in b.terrain and c not in b.roofs
                 and c not in b.occ and c not in b.conduits and c not in near]
 
+    def landscape(self, trees, bank, tracts):
+        """Finish the wild ground without painting over roads, rooms, fields or posts.
+
+        A tract follows a line through the landscape. Soft ground slows a shortcut,
+        leaving the built roads fast. Trees of one species grow together in groves.
+        """
+        b = self.b
+        bare = set(self.bare()) - set(b.defender_cells)
+        water = [c for c, terrain in b.terrain.items() if terrain in ("WaterShallow", "WaterDeep")]
+        shore = {(x + dx, z + dz) for x, z in water for dx in range(-2, 3) for dz in range(-2, 3)
+                 if dx * dx + dz * dz <= 5}
+        b.ground(bare & shore, bank)
+        for terrain, width, points in tracts:
+            cells = self.band(points, width, wobble=width * 0.35, grain=5)
+            b.ground([c for c in cells if c in bare and c not in shore], terrain)
+        for thing in b.things:
+            if thing["def"] == "Plant_TreeOak":
+                x, z = thing["x"], thing["z"]
+                thing["def"] = trees[0] if (x, z) in shore or noise(self.seed, x, z, 11) > 0.52 else trees[1]
+
     def fill_pockets(self, kind="Granite"):
         """Rock over every walkable cell that rock or deep water has cut off from the attacker edges.
 
