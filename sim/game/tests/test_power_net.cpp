@@ -1,3 +1,5 @@
+#include <array>
+
 #include "game_fixture.hpp"
 
 #include "rwsim/combat/turret.hpp"
@@ -233,4 +235,40 @@ TEST_CASE("a gravcore powers an attached load while its root cell has substructu
   grid.remove_foundation(origin);
   fight.sim.run(60);
   CHECK(!load.power_on.value_or(false));
+}
+
+TEST_CASE("energize_connected brings validly connected loads online immediately and respects power limits") {
+  Fight fight;
+  Building& generator = put(fight, "ChemfuelPoweredGenerator", {5, 10});
+  generator.fuel = 30.0f;
+  for (int x = 7; x <= 14; ++x) put(fight, "PowerConduit", {x, 10});
+  Building& turret = put(fight, "Turret_MiniTurret", {10, 11}, "Steel");
+  Building& lamp = put(fight, "StandingLamp", {14, 11});
+  Building& explicit_off = put(fight, "StandingLamp", {13, 11});
+  Building& sun_lamp = put(fight, "SunLamp", {12, 12});  // 2900 W exceeds 1000 W generator
+  Building& disconnected = put(fight, "StandingLamp", {30, 10});
+
+  // Unpowered conduit segment (no generator or charged battery).
+  put(fight, "PowerConduit", {25, 18});
+  Building& unpowered = put(fight, "StandingLamp", {25, 17});
+
+  // Behind an open power switch, well outside the 6-cell connector reach of the live side.
+  Building& relay = put(fight, "PowerSwitch", {15, 10});
+  set_power_switch(relay, false);
+  for (int x = 16; x <= 23; ++x) put(fight, "PowerConduit", {x, 10});
+  Building& switched_off = put(fight, "StandingLamp", {23, 11});
+
+  const std::array<const Building*, 1> off_list{&explicit_off};
+  fight.map->power_grid().energize_connected(off_list);
+  fight.sim.start();
+
+  CHECK(generator.power_on.value_or(false));
+  CHECK(turret.power_on.value_or(false));
+  CHECK(combat::turret_active(fight.world, turret));
+  CHECK(lamp.power_on.value_or(false));
+  CHECK(!explicit_off.power_on.value_or(false));
+  CHECK(!sun_lamp.power_on.value_or(false));
+  CHECK(!disconnected.power_on.value_or(false));
+  CHECK(!unpowered.power_on.value_or(false));
+  CHECK(!switched_off.power_on.value_or(false));
 }

@@ -373,3 +373,60 @@ TEST_CASE("map file: orbital maps preserve their vacuum flag through placement a
   materialize_map(scene.world, rotated, scenario_test::owners_of(scene));
   CHECK(scene.world.map().vacuum() != nullptr);
 }
+
+TEST_CASE("map file: materialize_map powers on validly connected buildings at tick 0") {
+  Scene scene;
+  scene.world.simulate_power_nets = true;
+  Json data = Json::object();
+  data.set("format", std::string(kMapFormat));
+  data.set("name", "power_start_check");
+  data.set("source", "test fixture");
+  data.set("width", 40);
+  data.set("height", 20);
+  data.set("default_terrain", "Soil");
+  data.set("terrain", Json::array());
+  data.set("roofs", Json::array());
+  Json things = Json::array();
+
+  Json gen = thing("ChemfuelPoweredGenerator", 5, 10);
+  gen.set("faction", "defender");
+  gen.set("fuel_ratio", 1.0);
+  things.push_back(std::move(gen));
+  for (int x = 7; x <= 13; ++x) {
+    Json wire = thing("PowerConduit", x, 10);
+    wire.set("faction", "defender");
+    things.push_back(std::move(wire));
+  }
+  Json connected_lamp = thing("StandingLamp", 13, 11);
+  connected_lamp.set("faction", "defender");
+  things.push_back(std::move(connected_lamp));
+
+  Json explicit_off_lamp = thing("StandingLamp", 12, 11);
+  explicit_off_lamp.set("faction", "defender");
+  explicit_off_lamp.set("power_on", false);
+  things.push_back(std::move(explicit_off_lamp));
+
+  Json over_budget_sun = thing("SunLamp", 10, 12);
+  over_budget_sun.set("faction", "defender");
+  things.push_back(std::move(over_budget_sun));
+
+  Json isolated_lamp = thing("StandingLamp", 32, 10);
+  isolated_lamp.set("faction", "defender");
+  things.push_back(std::move(isolated_lamp));
+
+  data.set("things", std::move(things));
+  const MapPlan plan = map_plan_from_json(data, scene.world.pack());
+  materialize_map(scene.world, plan, scenario_test::owners_of(scene));
+
+  const auto building_at = [&](Cell c) -> const Building& {
+    for (const Thing* t : scene.world.map().lister_things().all_things()) {
+      if (const Building* b = as_building(*t); b != nullptr && b->position == c) return *b;
+    }
+    throw std::runtime_error("missing building");
+  };
+  CHECK(building_at({5, 10}).power_on.value_or(false));
+  CHECK(building_at({13, 11}).power_on.value_or(false));
+  CHECK(!building_at({12, 11}).power_on.value_or(false));
+  CHECK(!building_at({10, 12}).power_on.value_or(false));
+  CHECK(!building_at({32, 10}).power_on.value_or(false));
+}

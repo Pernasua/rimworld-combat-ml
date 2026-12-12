@@ -317,6 +317,46 @@ void PowerGrid::update_connections() {
   transmitters_changed_ = false;
 }
 
+void PowerGrid::energize_connected(std::span<const Building* const> explicit_off) {
+  update_connections();
+  if (!map_.world().simulate_power_nets || map_.conditions.electricity_disabled) return;
+  const auto is_explicit_off = [&](const Building* building) {
+    return std::ranges::find(explicit_off, building) != explicit_off.end();
+  };
+  for (PowerNet& net : nets_) {
+    for (Building* trader : net.traders_) {
+      if (!trader->spawned || !trader->power->properties->is_producer() || *trader->power_on) continue;
+      if (is_explicit_off(trader) || !wants_to_be_on(*trader) || trader->power->broken_down ||
+          stunned_by_emp(*trader)) {
+        continue;
+      }
+      set_power_on(*trader, true);
+    }
+    float stored = 0.0f;
+    for (const Building* battery : net.batteries_) {
+      if (battery->spawned && !stunned_by_emp(*battery)) stored += battery->power->stored_energy;
+    }
+    float extra = 0.0f;
+    for (const Building* trader : net.traders_) {
+      if (trader->spawned && *trader->power_on) extra += watts(*trader) * kWattsToWattDaysPerTick;
+    }
+    const float reserve = !net.batteries_.empty() && stored >= 0.1f ? 5.0f : 0.0f;
+    if (stored + extra < -kEnergyEpsilon || stored - reserve + extra < 0.0f) continue;
+    for (Building* trader : net.traders_) {
+      if (!trader->spawned || trader->power->properties->is_producer() || *trader->power_on) continue;
+      if (is_explicit_off(trader) || !wants_to_be_on(*trader) || trader->power->broken_down ||
+          stunned_by_emp(*trader)) {
+        continue;
+      }
+      const float on_rate = -trader->power->properties->base_power_consumption * kWattsToWattDaysPerTick;
+      if (stored + extra >= -(on_rate + kEnergyEpsilon) && stored - reserve + extra >= 0.0f) {
+        set_power_on(*trader, true);
+        extra += on_rate;
+      }
+    }
+  }
+}
+
 void PowerGrid::tick() {
   if (!map_.world().simulate_power_nets) return;
   for (PowerNet& net : nets_) tick_net(net);

@@ -781,6 +781,7 @@ ArenaLayout materialize_map(World& world, const MapPlan& plan, const ArenaOwners
   }
   ArenaLayout layout;
   layout.size = plan.size;
+  std::vector<const Building*> explicit_off;
   for (const PlannedThing& planned : plan.things) {
     Thing& thing = make_thing(world, planned.def, planned.stuff);
     switch (planned.owner) {
@@ -796,7 +797,10 @@ ArenaLayout materialize_map(World& world, const MapPlan& plan, const ArenaOwners
     }
     std::optional<float> ammo_ratio = planned.ammo_ratio;
     if (Building* building = as_building(thing)) {
-      if (planned.power_on.has_value()) building->power_on = *planned.power_on;
+      if (planned.power_on.has_value()) {
+        building->power_on = *planned.power_on;
+        if (!*planned.power_on) explicit_off.push_back(building);
+      }
       if (planned.fuel_ratio.has_value()) {
         const auto* fuel = planned.def->comp_properties<CompProperties_Refuelable>();
         if (fuel != nullptr) {
@@ -826,6 +830,7 @@ ArenaLayout materialize_map(World& world, const MapPlan& plan, const ArenaOwners
     layout.things.push_back(thing.id);
     if (!planned.value_tag.empty()) layout.tagged_things.push_back({thing.id, planned.value_tag});
   }
+  map.power_grid().energize_connected(explicit_off);
 
   for (const Cell c : CellRect::whole_map(plan.size).cells()) {
     if (!gen_grid::standable(c, map)) continue;

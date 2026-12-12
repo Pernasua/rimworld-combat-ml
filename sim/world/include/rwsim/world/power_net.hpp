@@ -41,6 +41,9 @@ class PowerGrid {
   }
 
   void update_connections();
+  // Powers on validly connected items at map start on nets that can supply them
+  // (skipping buildings listed in explicit_off). Rebuilds connections first.
+  void energize_connected(std::span<const Building* const> explicit_off = {});
   void tick();
 
  private:
