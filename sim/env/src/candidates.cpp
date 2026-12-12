@@ -397,10 +397,7 @@ void Generation::crossfire() {
     if (enemy->downed()) continue;
     int count = 0;
     for (const Pawn* ally : ctx_.teammates) {
-      if (ally->downed()) continue;
-      const Thing* aim = detail::aim_target(*ally);
-      if (aim == nullptr && ally->ai.intent.kind == IntentKind::Attack) aim = ally->ai.intent.target.thing;
-      if (aim == enemy) ++count;
+      if (detail::teammate_target(ctx_, *ally) == enemy) ++count;
     }
     if (count > best_count) {
       best_count = count;
@@ -409,9 +406,7 @@ void Generation::crossfire() {
   }
   if (crossfire_target_ != nullptr) {
     for (const Pawn* ally : ctx_.teammates) {
-      const Thing* aim = detail::aim_target(*ally);
-      if (aim == nullptr && ally->ai.intent.kind == IntentKind::Attack) aim = ally->ai.intent.target.thing;
-      if (!ally->downed() && aim == crossfire_target_) crossfire_refs_.push_back(ally->position);
+      if (detail::teammate_target(ctx_, *ally) == crossfire_target_) crossfire_refs_.push_back(ally->position);
     }
   } else if (!threats_.empty()) {
     crossfire_target_ = threats_.front().pawn;
@@ -787,7 +782,10 @@ void Generation::features(Candidate& candidate) const {
         (candidate.nearest_vip_distance < 0.0f || distance < candidate.nearest_vip_distance)) {
       candidate.nearest_vip_distance = distance;
     }
-    if (ally->ai.intent.kind == IntentKind::Move && detail::target_cell(ally->ai.intent.target) == c) candidate.reserved = true;
+    if (ally->ai.intent.kind == IntentKind::Move && detail::intent_visible(ctx_, participant) &&
+        detail::target_cell(ally->ai.intent.target) == c) {
+      candidate.reserved = true;
+    }
   }
   for (const Cell o : objectives_) {
     const float distance = c.distance_to(o);

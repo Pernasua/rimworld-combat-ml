@@ -316,6 +316,17 @@ const Thing* aim_target(const Pawn& pawn) {
   return nullptr;
 }
 
+bool intent_visible(const DecisionContext& ctx, const Participant* mate) {
+  return ctx.tier().see_intents && mate != nullptr && mate->controller != ControllerKind::Vanilla;
+}
+
+const Thing* teammate_target(const DecisionContext& ctx, const Pawn& mate) {
+  if (mate.downed()) return nullptr;
+  if (const Thing* aim = aim_target(mate)) return aim;
+  if (mate.ai.intent.kind != IntentKind::Attack) return nullptr;
+  return intent_visible(ctx, ctx.episode->participant(mate.id)) ? mate.ai.intent.target.thing : nullptr;
+}
+
 bool turret_can_fire(const World& world, const Building& turret) {
   return turret.spawned && combat::turret_active(world, turret) && !combat::turret_stunned(turret) &&
          (!turret.mannable.has_value() || manned_now(world, turret));

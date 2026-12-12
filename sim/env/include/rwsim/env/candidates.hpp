@@ -121,7 +121,7 @@ struct Candidate {
   float nearest_vip_distance = -1.0f;
   float objective_distance = -1.0f;
   // Another pawn reserved the cell as its destination
-  // (PawnDestinationReservationManager), or a teammate's Move intent is it.
+  // (PawnDestinationReservationManager), or a visible teammate order points there.
   bool reserved = false;
   // AvoidGrid weight of the cell, 0 to 255.
   int avoid_weight = 0;

@@ -146,6 +146,9 @@ int cooldown_ticks_left(const Pawn& pawn);
 int burst_shots_left(const Pawn& pawn);
 // The thing the pawn's stance or current job aims at, null for none.
 const Thing* aim_target(const Pawn& pawn);
+bool intent_visible(const DecisionContext& ctx, const Participant* mate);
+// A visible aim takes priority over a shared attack order.
+const Thing* teammate_target(const DecisionContext& ctx, const Pawn& mate);
 
 // Whether a turret shoots now: Building_TurretGun.Tick's gates (Active, manned
 // when it has a CompMannable, not stunned, spawned).

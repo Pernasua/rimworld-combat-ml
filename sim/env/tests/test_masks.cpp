@@ -231,3 +231,32 @@ TEST_CASE("masks: attention caps the enemy rows, standing enemies nearest first"
   // Full map awareness still counts every enemy.
   CHECK_NEAR(scene.feature("context", 0, "standing_enemies"), std::log1p(6.0f), 1e-6f);
 }
+
+TEST_CASE("masks: hidden teammate orders cannot change targeting, crossfire or destination choices") {
+  Scene scene({40, 30});
+  Pawn& me = scene.spawn_human(scene.colony, {12, 12});
+  scene.equip(me, "Gun_AssaultRifle");
+  Pawn& mate = scene.spawn_human(scene.colony, {10, 15});
+  Pawn& enemy = scene.spawn_human(scene.pirates, {22, 15});
+  EpisodeView episode = skirmish({&me, &mate}, {&enemy});
+  episode.teams[0].tier.see_intents = false;
+  scene.observe(episode, me);
+  const auto original = scene.buffers.features;
+  REQUIRE(scene.builder.candidates().size() > 1);
+  const Cell destination = scene.builder.candidates()[1].cell;
+
+  mate.ai.intent = PawnIntent{IntentKind::Attack, LocalTarget(&enemy), {}};
+  scene.observe(episode, me);
+  CHECK_EQ(scene.feature("enemy", 0, "teammates_targeting"), 0.0f);
+  CHECK(scene.buffers.features == original);
+
+  mate.ai.intent = PawnIntent{IntentKind::Move, LocalTarget(destination), {}};
+  scene.observe(episode, me);
+  CHECK(scene.buffers.features == original);
+
+  // A visible warmup still counts even when the teammate's next order is hidden.
+  mate.combat.stance.kind = StanceKind::Warmup;
+  mate.combat.stance.focus = LocalTarget(&enemy);
+  scene.observe(episode, me);
+  CHECK_EQ(scene.feature("enemy", 0, "teammates_targeting"), 0.25f);
+}

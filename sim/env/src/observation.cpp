@@ -1406,11 +1406,6 @@ bool can_melee_at(const ActionMask& mask, int target_slot) {
   return mask.attack[static_cast<std::size_t>(attack_option(target_slot, mask.verb_slots - 1, mask.verb_slots))] != 0;
 }
 
-const Thing* intent_or_aim(const Pawn& pawn) {
-  if (const Thing* aim = detail::aim_target(pawn)) return aim;
-  return pawn.ai.intent.kind == IntentKind::Attack ? pawn.ai.intent.target.thing : nullptr;
-}
-
 TeammateRow teammate_row(const DecisionContext& ctx, Pawn& mate, const detail::WeaponSummary& my_weapon,
                          const Armor& my_armor, bool v4) {
   World& world = *ctx.world;
@@ -1436,7 +1431,7 @@ TeammateRow teammate_row(const DecisionContext& ctx, Pawn& mate, const detail::W
     row.carrying_objective = participant->is_carrying_objective;
     row.controller = static_cast<int>(participant->controller);
   }
-  row.intent_known = participant != nullptr && participant->controller != ControllerKind::Vanilla && ctx.tier().see_intents;
+  row.intent_known = detail::intent_visible(ctx, participant);
   if (row.intent_known) {
     row.intent = static_cast<int>(mate.ai.intent.kind == IntentKind::ManTurret ? IntentKind::Idle : mate.ai.intent.kind);
     const Cell cell = detail::target_cell(mate.ai.intent.target);
@@ -1568,7 +1563,7 @@ EnemyRow enemy_row(const DecisionContext& ctx, const ActionMask& mask, int index
   row.sees_me = can_see(world, enemy, pawn);
   row.aiming_at_me = detail::aim_target(enemy) == &pawn;
   for (const Pawn* mate : ctx.teammates) {
-    if (!mate->downed() && intent_or_aim(*mate) == &enemy) ++row.teammates_targeting;
+    if (detail::teammate_target(ctx, *mate) == &enemy) ++row.teammates_targeting;
   }
   return row;
 }
