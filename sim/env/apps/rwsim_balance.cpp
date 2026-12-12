@@ -10,8 +10,8 @@
 // Usage: rwsim_balance [--seeds N] [--first-seed S] [--only NAME[,NAME...]]
 //                      [--file PATH]... [--control C[,C...]] [--data DIR]
 //                      [--pack FILE] [--verbose]
-// NAME is a library scenario, the vanilla library's or the Combat Extended
-// library's; --file adds a scenario file (repeatable).
+// NAME is a file stem in the scenarios directory. --file adds a scenario
+// from another path (repeatable).
 // --control gives each team's squads, in team order, "vanilla" or
 // "bot:<name>"; teams beyond the list keep the scenario's control.
 // --pack is the vanilla pack (default <data>/packs/vanilla.json); each
@@ -36,6 +36,7 @@
 #include "rwsim/data/pack_set.hpp"
 #include "rwsim/env/env.hpp"
 #include "rwsim/scenario/scenario_spec.hpp"
+#include "rwsim/scenario/selection.hpp"
 
 using namespace rwsim;
 using namespace rwsim::env;
@@ -83,8 +84,8 @@ std::vector<std::string> split(std::string_view text) {
   return out;
 }
 
-[[noreturn]] void usage(const char* message) {
-  std::fprintf(stderr, "rwsim_balance: %s\n", message);
+[[noreturn]] void usage(const std::string& message) {
+  std::fprintf(stderr, "rwsim_balance: %s\n", message.c_str());
   std::fprintf(stderr,
                "usage: rwsim_balance [--seeds N] [--first-seed S] [--only NAME[,NAME...]] [--file PATH]... "
                "[--control C[,C...]] [--data DIR] [--pack FILE] [--verbose]\n");
@@ -105,6 +106,7 @@ Options parse(int argc, char** argv) {
       options.first_seed = std::stoull(std::string(value()));
     } else if (arg == "--only") {
       options.only = split(value());
+      if (options.only.empty()) usage("--only needs a scenario name");
     } else if (arg == "--file") {
       options.files.emplace_back(value());
     } else if (arg == "--control") {
@@ -136,17 +138,14 @@ Fight fight_of(std::string label, const std::filesystem::path& path, PackSetCach
 
 std::vector<Fight> fights_for(const Options& options, PackSetCache& packs) {
   std::vector<Fight> fights;
-  const bool library = options.files.empty() || !options.only.empty();
-  for (const std::string_view name : scenario::library_scenarios()) {
-    if (!library) break;
-    bool wanted = options.only.empty();
-    for (const std::string& only : options.only) wanted = wanted || only == name;
-    if (!wanted) continue;
-    fights.push_back(
-        fight_of(std::string(name), options.data_dir / "scenarios" / (std::string(name) + ".json"), packs));
+  if (options.files.empty() || !options.only.empty()) {
+    const auto directory = options.data_dir / "scenarios";
+    for (const auto& name : scenario::scenario_names(options.only)) {
+      if (!scenario::has_scenario_file(directory, name)) usage("unknown scenario: " + name);
+      fights.push_back(fight_of(name, directory / (name + ".json"), packs));
+    }
   }
   for (const std::filesystem::path& file : options.files) fights.push_back(fight_of(file.stem().string(), file, packs));
-  if (fights.empty()) usage("no scenario matches --only");
   return fights;
 }
 

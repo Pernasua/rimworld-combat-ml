@@ -25,8 +25,8 @@
 //                   [--repeat-every N] [--schema base|v4|power|space|mount|gear] [--data DIR]
 //                   [--pack FILE] [--scenario-dir DIR] [--check-path-requests]
 //                   [--verbose] [--trace N]
-// NAME is a library scenario (duel_pistols, or of the Combat Extended
-// library ce_duel_cover) or a fixture (sample_base, imported_prefab_base); a
+// NAME is a scenario file stem (duel_pistols or ce_duel_cover, for example)
+// or a fixture (sample_base, imported_prefab_base). A
 // fixture runs under every listed transform.
 // --scenario-dir runs the supplied scenario JSON files in place of the library
 // and fixtures; --only matches their file stems.
@@ -66,6 +66,7 @@
 #include "rwsim/data/pack_set.hpp"
 #include "rwsim/scenario/scenario.hpp"
 #include "rwsim/scenario/scenario_spec.hpp"
+#include "rwsim/scenario/selection.hpp"
 #include "rwsim/scenario/soak.hpp"
 #include "rwsim/tools/policy_soak.hpp"
 
@@ -164,8 +165,8 @@ std::vector<std::string> split(std::string_view text) {
   return out;
 }
 
-[[noreturn]] void usage(const char* message) {
-  std::fprintf(stderr, "rwsim_soak: %s\n", message);
+[[noreturn]] void usage(const std::string& message) {
+  std::fprintf(stderr, "rwsim_soak: %s\n", message.c_str());
   std::fprintf(stderr,
                "usage: rwsim_soak [--seeds N] [--first-seed S] [--only NAME[,NAME...]] [--transforms T[,T...]] "
                "[--control vanilla|policy] [--repeat-every N] [--schema base|v4|power|space|mount|gear] "
@@ -188,6 +189,7 @@ Options parse(int argc, char** argv) {
       options.first_seed = std::stoull(std::string(value()));
     } else if (arg == "--only") {
       options.only = split(value());
+      if (options.only.empty()) usage("--only needs a scenario name");
     } else if (arg == "--transforms") {
       options.transforms.clear();
       for (const std::string& t : split(value())) options.transforms.push_back(std::stoi(t));
@@ -245,25 +247,16 @@ Options parse(int argc, char** argv) {
   return options;
 }
 
-bool wanted(const Options& options, std::string_view name) {
-  if (options.only.empty()) return true;
-  for (const std::string& only : options.only) {
-    if (only == name) return true;
-  }
-  return false;
-}
-
 std::string stem(std::string_view path) { return std::filesystem::path(path).stem().string(); }
 
 std::vector<Fight> fights_for(const Options& options, PackSetCache& packs) {
   std::vector<Fight> fights;
   const auto add_scenario = [&](const std::filesystem::path& path) {
     const std::string name = path.stem().string();
-    if (!wanted(options, name)) return;
     const std::shared_ptr<const DataPack> pack = packs.get(scenario_file_pack_set(path).mod_packs);
     fights.push_back({name, pack, load_scenario_file(path, *pack)});
   };
-  if (!options.scenario_dir.empty()) {
+  if (!options.scenario_dir.empty() && options.only.empty()) {
     std::vector<std::filesystem::path> paths;
     for (const auto& entry : std::filesystem::directory_iterator(options.scenario_dir)) {
       if (entry.is_regular_file() && entry.path().extension() == ".json") paths.push_back(entry.path());
@@ -273,15 +266,22 @@ std::vector<Fight> fights_for(const Options& options, PackSetCache& packs) {
     if (fights.empty()) usage("no matching scenario files in --scenario-dir");
     return fights;
   }
-  for (const std::string_view name : library_scenarios()) {
-    add_scenario(options.data_dir / "scenarios" / (std::string(name) + ".json"));
+  const bool custom = !options.scenario_dir.empty();
+  const auto directory = custom ? options.scenario_dir : options.data_dir / "scenarios";
+  auto names = scenario_names(options.only);
+  if (!custom && options.only.empty()) {
+    for (const auto fixture : kMapFixtures) names.push_back(stem(fixture));
   }
-  for (const std::string_view fixture : kMapFixtures) {
-    if (!wanted(options, stem(fixture))) continue;
-    const std::shared_ptr<const DataPack> pack = packs.get({});
+  for (const auto& name : names) {
+    const auto fixture = std::ranges::find(kMapFixtures, name, stem);
+    if (custom || fixture == std::end(kMapFixtures)) {
+      if (!has_scenario_file(directory, name)) usage("unknown scenario: " + name);
+      add_scenario(directory / (name + ".json"));
+      continue;
+    }
+    const auto pack = packs.get({});
     for (const int transform : options.transforms) {
-      fights.push_back(
-          {stem(fixture) + "/t" + std::to_string(transform), pack, map_file_raid(*pack, fixture, transform)});
+      fights.push_back({name + "/t" + std::to_string(transform), pack, map_file_raid(*pack, *fixture, transform)});
     }
   }
   if (fights.empty()) usage("no scenario matches --only");
