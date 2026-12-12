@@ -11,6 +11,7 @@
 #include "rwsim/env/targets.hpp"
 #include "rwsim/health/health.hpp"
 #include "rwsim/world/damage_info.hpp"
+#include "rwsim/world/faction.hpp"
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/hostility.hpp"
 #include "rwsim/world/map.hpp"
@@ -104,8 +105,18 @@ void RewardTracker::emit(int tick, ThingId pawn, RewardComponent component, floa
   events_.push_back(RewardEvent{tick, pawn, component, value, subject, tags, subject_value, permanent_harm, bleed_rate});
 }
 
-void RewardTracker::pre_damage(const Pawn& victim) {
-  if (Member* m = member(victim.id)) m->pre_damage_downed = victim.downed();
+void RewardTracker::pre_damage(const World& world, const Pawn& victim, const DamageInfo& dinfo) {
+  Member* target = member(victim.id);
+  if (target == nullptr) return;
+  target->pre_damage_downed = victim.downed();
+  target->hit_attacker = kNoThing;
+  const Thing* source = dinfo.instigator;
+  if (source == nullptr || member(source->id) == nullptr) return;
+  // Like Env::count_damage, count a delayed hit from a fallen enemy.
+  const bool hostile = source->destroyed
+                           ? hostile_to(world.find_faction(source->faction), world.find_faction(victim.faction))
+                           : hostile_to(world, *source, victim);
+  if (hostile) target->hit_attacker = source->id;
 }
 
 void RewardTracker::damage_applied(World& world, const Thing& victim, const DamageInfo& dinfo, float total_damage_dealt) {
@@ -118,7 +129,7 @@ void RewardTracker::damage_applied(World& world, const Thing& victim, const Dama
     if (target == nullptr || target->pre_damage_downed) return;
     const float share = total_damage_dealt / (75.0f * health_scale(*pawn));
     emit(tick, pawn->id, RewardComponent::DamageTaken, share);
-    if (attacker != nullptr && hostile_to(world, *instigator, *pawn)) {
+    if (attacker != nullptr && credited_attacker(world, *pawn, &dinfo) == instigator->id) {
       emit(tick, instigator->id, RewardComponent::DamageDealt, share, pawn->id,
            target->vip_value > 0.0f ? reward_tag::kVip : 0u);
       target->last_hostile_attacker = instigator->id;
@@ -140,15 +151,15 @@ void RewardTracker::damage_applied(World& world, const Thing& victim, const Dama
   if (victim.destroyed) emit(tick, instigator->id, RewardComponent::ColonyStructureDestroyed, 1.0f, victim.id, tags, value);
 }
 
-ThingId RewardTracker::credited_attacker(World& world, const Pawn& victim, const DamageInfo* dinfo) {
-  if (dinfo != nullptr && dinfo->instigator != nullptr) {
-    const Pawn* instigator = as_pawn(*dinfo->instigator);
-    if (instigator != nullptr && member(instigator->id) != nullptr && hostile_to(world, *instigator, victim)) {
-      return instigator->id;
-    }
-  }
+ThingId RewardTracker::credited_attacker(const World& world, const Pawn& victim, const DamageInfo* dinfo) {
   const Member* target = member(victim.id);
-  return target != nullptr ? target->last_hostile_attacker : kNoThing;
+  if (target == nullptr) return kNoThing;
+  if (dinfo == nullptr || dinfo->instigator == nullptr) return target->last_hostile_attacker;
+  const Thing& source = *dinfo->instigator;
+  if (source.id == target->hit_attacker) return source.id;
+  // A carried pawn can take damage without the spawned pawn's pre-damage notification.
+  if (member(source.id) != nullptr && hostile_to(world, source, victim)) return source.id;
+  return kNoThing;
 }
 
 void RewardTracker::team_loss(int tick, const Pawn& pawn, bool died) {

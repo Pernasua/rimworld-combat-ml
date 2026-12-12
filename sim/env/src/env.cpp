@@ -223,7 +223,9 @@ class Env::Tap final : public WorldListener {
   // A new episode: no pawn is in flight.
   void clear() { flying_.clear(); }
 
-  void lord_pawn_damaged(World&, Pawn& pawn, const DamageInfo&) override { env_.rewards_.pre_damage(pawn); }
+  void lord_pawn_damaged(World& world, Pawn& pawn, const DamageInfo& dinfo) override {
+    env_.rewards_.pre_damage(world, pawn, dinfo);
+  }
   void damage_applied(World& world, Thing& victim, const DamageInfo& dinfo, float total) override {
     changed();
     env_.rewards_.damage_applied(world, victim, dinfo, total);

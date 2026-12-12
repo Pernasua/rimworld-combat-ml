@@ -62,6 +62,30 @@ DamageInfo bullet(const Env& env, float amount, Thing* instigator) {
   return dinfo;
 }
 
+// Deliver damage between decisions, then read the events without advancing the clock.
+struct DamageFight {
+  Env env{world_test::vanilla_pack(), config_for(colonist_squads(), {"policy", "policy"})};
+  SlotBuffers buffers{env};
+  std::size_t decisions = env.reset(1, buffers.view()).decisions.size();
+  World& world = env.simulation().world();
+  Pawn& victim = pawn_of(env, team_pawns(env, 0)[0]);
+  Pawn& ally = pawn_of(env, team_pawns(env, 0)[1]);
+  Pawn& first = pawn_of(env, team_pawns(env, 1)[0]);
+  Pawn& second = pawn_of(env, team_pawns(env, 1)[1]);
+
+  float hit(Pawn& attacker, float amount) {
+    DamageInfo damage = bullet(env, amount, &attacker);
+    damage.hit_part = 0;  // Human torso, the root of the body.
+    return combat::take_damage(world, victim, damage).total_damage_dealt;
+  }
+
+  RunLog result() {
+    RunLog log;
+    log.rewards = env.step(std::vector<Action>(decisions), buffers.view(), 0).rewards;
+    return log;
+  }
+};
+
 }  // namespace
 
 TEST_CASE("rewards: a pawn that died early gets its team's win at the end tick, the losers -1") {
@@ -245,6 +269,49 @@ TEST_CASE("rewards: damage is a share of 75 times the health scale, dealt and ta
       CHECK(e.component != RewardComponent::DamageDealt);
     }
   }
+}
+
+TEST_CASE("rewards: the lethal hit credits its own attacker for both damage and the kill") {
+  DamageFight fight;
+  fight.hit(fight.first, 1.0f);
+  REQUIRE(!fight.victim.dead());
+  const float damage = fight.hit(fight.second, 100.0f);
+  REQUIRE(fight.victim.dead());
+
+  const RunLog log = fight.result();
+  CHECK_EQ(reward_count(log, RewardComponent::EnemyKilled), 1);
+  const RewardEvent* kill = find_reward(log, fight.second.id, RewardComponent::EnemyKilled);
+  REQUIRE(kill != nullptr);
+  CHECK_EQ(kill->subject, fight.victim.id);
+  const float share = damage / (75.0f * health_scale(fight.victim));
+  CHECK_NEAR(reward_sum(log, fight.second.id, RewardComponent::DamageDealt), share, 1e-7f);
+}
+
+TEST_CASE("rewards: a delayed hit still counts when the attacker has already died") {
+  DamageFight fight;
+  health::kill(fight.world, fight.first, nullptr);
+  fight.hit(fight.first, 100.0f);
+  REQUIRE(fight.victim.dead());
+  const RunLog log = fight.result();
+  CHECK_EQ(reward_sum(log, fight.first.id, RewardComponent::EnemyKilled), 1.0f);
+  CHECK(reward_sum(log, fight.first.id, RewardComponent::DamageDealt) > 0.0f);
+}
+
+TEST_CASE("rewards: a death without a new hit credits the last hostile attacker") {
+  DamageFight fight;
+  fight.hit(fight.first, 1.0f);
+  REQUIRE(!fight.victim.dead());
+  health::kill(fight.world, fight.victim, nullptr);
+  CHECK_EQ(reward_sum(fight.result(), fight.first.id, RewardComponent::EnemyKilled), 1.0f);
+}
+
+TEST_CASE("rewards: a fatal friendly hit gives no kill credit to a previous enemy") {
+  DamageFight fight;
+  fight.hit(fight.first, 1.0f);
+  REQUIRE(!fight.victim.dead());
+  fight.hit(fight.ally, 100.0f);
+  REQUIRE(fight.victim.dead());
+  CHECK_EQ(reward_count(fight.result(), RewardComponent::EnemyKilled), 0);
 }
 
 TEST_CASE("rewards: a fallen VIP costs its team its VIP value, and its killer sees the tag and the combat value") {

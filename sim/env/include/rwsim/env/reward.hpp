@@ -138,8 +138,8 @@ class RewardTracker {
              int commitment_ticks);
 
   // Pawn_HealthTracker.PreApplyDamage (the tap's lord_pawn_damaged):
-  // remembers whether the victim was downed before the damage.
-  void pre_damage(const Pawn& victim);
+  // Capture hostility and downed state before a lethal hit removes the victim.
+  void pre_damage(const World& world, const Pawn& victim, const DamageInfo& dinfo);
   // Thing.TakeDamage after the worker (the tap's damage_applied).
   void damage_applied(World& world, const Thing& victim, const DamageInfo& dinfo, float total_damage_dealt);
   void pawn_downed(World& world, const Pawn& pawn, const DamageInfo* dinfo);
@@ -160,6 +160,7 @@ class RewardTracker {
     int team = -1;
     float vip_value = 0.0f;
     bool pre_damage_downed = false;
+    ThingId hit_attacker = kNoThing;
     ThingId last_hostile_attacker = kNoThing;
   };
   Member* member(ThingId id);
@@ -168,7 +169,7 @@ class RewardTracker {
   void emit(int tick, ThingId pawn, RewardComponent component, float value, ThingId subject = kNoThing,
             std::uint32_t tags = 0, float subject_value = 0.0f, float permanent_harm = 0.0f, float bleed_rate = 0.0f);
   void team_loss(int tick, const Pawn& pawn, bool died);
-  ThingId credited_attacker(World& world, const Pawn& victim, const DamageInfo* dinfo);
+  ThingId credited_attacker(const World& world, const Pawn& victim, const DamageInfo* dinfo);
   std::uint32_t structure_tags(const World& world, const Thing& thing) const;
   float structure_value(const World& world, const Thing& thing) const;
 
