@@ -283,6 +283,9 @@ struct SquadSpec {
   std::string manhunter_kind;
   // Optional cap on GetAnimalsCount(kind, points) for a manhunter points squad.
   std::optional<int> manhunter_max_count;
+  // Optional ticks until manhunter animals time out and exit the map via
+  // ThinkNode_ConditionalExitTimedOut (defaults to RimWorld's 60000..120000).
+  std::optional<int> manhunter_exit_ticks;
   friend bool operator==(const SquadSpec&, const SquadSpec&) = default;
 };
 

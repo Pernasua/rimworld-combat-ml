@@ -1,0 +1,936 @@
+{
+  "format": "rwsim-map-1",
+  "name": "manhunter_shelter_colony",
+  "source": "Authored enclosed colony shelter map for manhunter defense and shelter-wait-out tactics",
+  "width": 64,
+  "height": 54,
+  "default_terrain": "Soil",
+  "things": [
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 15,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 16,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 17,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 18,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 19,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 20,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 21,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 22,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 23,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 24,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 25,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 26,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 27,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 28,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 29,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 30,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 31,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 32,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 33,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 34,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 35,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 36,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 37,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 12,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 13,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 13,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 14,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 14,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 15,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 15,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 16,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 16,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 17,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 17,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 18,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 18,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 19,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 19,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 20,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 20,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 21,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 21,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 22,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 22,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Door",
+      "stuff": "Steel",
+      "x": 23,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Door",
+      "stuff": "Steel",
+      "x": 23,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 24,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 24,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 25,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 25,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 26,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 26,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 27,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 27,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 28,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 28,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 30,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 30,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 31,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 31,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 32,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 32,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 33,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 33,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 15,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 16,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 17,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 18,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 19,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 20,
+      "faction": "defender"
+    },
+    {
+      "def": "Door",
+      "stuff": "Steel",
+      "x": 34,
+      "z": 21,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 22,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 23,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 24,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 25,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 26,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 27,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 28,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 29,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 30,
+      "faction": "defender"
+    },
+    {
+      "def": "Door",
+      "stuff": "Steel",
+      "x": 34,
+      "z": 31,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 32,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 33,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 34,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 35,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 36,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 37,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 34,
+      "z": 38,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 15,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 16,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 17,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 18,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 19,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 20,
+      "faction": "defender"
+    },
+    {
+      "def": "Door",
+      "stuff": "WoodLog",
+      "x": 23,
+      "z": 21,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 22,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 23,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 24,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 25,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 26,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 27,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 28,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 29,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 30,
+      "faction": "defender"
+    },
+    {
+      "def": "Door",
+      "stuff": "WoodLog",
+      "x": 23,
+      "z": 31,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 32,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 33,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 34,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 35,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 36,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 23,
+      "z": 37,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 39,
+      "z": 19,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 39,
+      "z": 20,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 39,
+      "z": 22,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 39,
+      "z": 23,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 39,
+      "z": 29,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 39,
+      "z": 30,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 39,
+      "z": 32,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 39,
+      "z": 33,
+      "faction": "defender"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 46,
+      "z": 17,
+      "faction": "neutral"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 48,
+      "z": 25,
+      "faction": "neutral"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 47,
+      "z": 34,
+      "faction": "neutral"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 53,
+      "z": 21,
+      "faction": "neutral"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 54,
+      "z": 31,
+      "faction": "neutral"
+    }
+  ],
+  "zones": {
+    "defender_cells": [
+      {
+        "x": 31,
+        "z": 21
+      },
+      {
+        "x": 31,
+        "z": 31
+      },
+      {
+        "x": 28,
+        "z": 26
+      },
+      {
+        "x": 36,
+        "z": 21
+      },
+      {
+        "x": 36,
+        "z": 31
+      },
+      {
+        "x": 37,
+        "z": 26
+      }
+    ],
+    "attacker_edges": [
+      "east"
+    ],
+    "colony_center": {
+      "x": 23,
+      "z": 26
+    }
+  }
+}

@@ -1,0 +1,312 @@
+{
+  "format": "rwsim-map-1",
+  "name": "ce_heavy_emplacements",
+  "source": "Authored CE heavy manned turret battery (KPV, AGS-30, 90mm Flak)",
+  "width": 80,
+  "height": 48,
+  "default_terrain": "Soil",
+  "things": [
+    {
+      "def": "Turret_KPV",
+      "x": 26,
+      "z": 34,
+      "faction": "defender",
+      "ammo_ratio": 0.4
+    },
+    {
+      "def": "Ammo_145x114mm_FMJ",
+      "x": 24,
+      "z": 34,
+      "faction": "neutral"
+    },
+    {
+      "def": "Ammo_145x114mm_AP",
+      "x": 24,
+      "z": 35,
+      "faction": "neutral"
+    },
+    {
+      "def": "CE_Embrasure",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 33,
+      "faction": "defender"
+    },
+    {
+      "def": "CE_Embrasure",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 34,
+      "faction": "defender"
+    },
+    {
+      "def": "CE_Embrasure",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 35,
+      "faction": "defender"
+    },
+    {
+      "def": "Turret_Flak",
+      "x": 24,
+      "z": 24,
+      "rot": "east",
+      "faction": "defender",
+      "ammo_ratio": 1.0
+    },
+    {
+      "def": "Ammo_90mmCannonShell_HE",
+      "x": 20,
+      "z": 23,
+      "faction": "neutral"
+    },
+    {
+      "def": "Ammo_90mmCannonShell_HE",
+      "x": 20,
+      "z": 24,
+      "faction": "neutral"
+    },
+    {
+      "def": "Ammo_90mmCannonShell_HEAT",
+      "x": 20,
+      "z": 25,
+      "faction": "neutral"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 29,
+      "z": 23,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 29,
+      "z": 24,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 29,
+      "z": 25,
+      "faction": "defender"
+    },
+    {
+      "def": "Turret_AGSThirty",
+      "x": 26,
+      "z": 14,
+      "faction": "defender",
+      "ammo_ratio": 0.5
+    },
+    {
+      "def": "Ammo_30x29mmGrenade_HE",
+      "x": 24,
+      "z": 14,
+      "faction": "neutral"
+    },
+    {
+      "def": "Ammo_30x29mmGrenade_HEDP",
+      "x": 24,
+      "z": 13,
+      "faction": "neutral"
+    },
+    {
+      "def": "CE_Embrasure",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 13,
+      "faction": "defender"
+    },
+    {
+      "def": "CE_Embrasure",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 14,
+      "faction": "defender"
+    },
+    {
+      "def": "CE_Embrasure",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 15,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 12,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 16,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 22,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 26,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 32,
+      "faction": "defender"
+    },
+    {
+      "def": "Wall",
+      "stuff": "BlocksGranite",
+      "x": 29,
+      "z": 36,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 31,
+      "z": 18,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 31,
+      "z": 19,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 31,
+      "z": 20,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 31,
+      "z": 28,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 31,
+      "z": 29,
+      "faction": "defender"
+    },
+    {
+      "def": "Sandbags",
+      "stuff": "Cloth",
+      "x": 31,
+      "z": 30,
+      "faction": "defender"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 45,
+      "z": 15,
+      "faction": "neutral"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 46,
+      "z": 24,
+      "faction": "neutral"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 45,
+      "z": 33,
+      "faction": "neutral"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 56,
+      "z": 19,
+      "faction": "neutral"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 57,
+      "z": 29,
+      "faction": "neutral"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 64,
+      "z": 14,
+      "faction": "neutral"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 65,
+      "z": 24,
+      "faction": "neutral"
+    },
+    {
+      "def": "ChunkGranite",
+      "x": 64,
+      "z": 34,
+      "faction": "neutral"
+    }
+  ],
+  "zones": {
+    "defender_cells": [
+      {
+        "x": 27,
+        "z": 19
+      },
+      {
+        "x": 27,
+        "z": 29
+      },
+      {
+        "x": 28,
+        "z": 18
+      },
+      {
+        "x": 25,
+        "z": 33
+      },
+      {
+        "x": 22,
+        "z": 24
+      },
+      {
+        "x": 25,
+        "z": 13
+      },
+      {
+        "x": 22,
+        "z": 18
+      },
+      {
+        "x": 22,
+        "z": 30
+      }
+    ],
+    "attacker_edges": [
+      "east"
+    ],
+    "colony_center": {
+      "x": 25,
+      "z": 24
+    }
+  }
+}

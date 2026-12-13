@@ -1,0 +1,173 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_raid_heavy_emplacements",
+  "ruleset": "combat_extended",
+  "mod_packs": [
+    "mods/combat_extended.json"
+  ],
+  "map": {
+    "map_file": "maps/ce_heavy_emplacements.json"
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "vip_value": 0.5,
+              "ammo": [
+                {"def": "Ammo_556x45mmNATO_FMJ", "count": 120},
+                {"def": "CE_Weapon_GrenadeFlashbang", "count": 3},
+                {"def": "CE_Weapon_GrenadeSmoke", "count": 2}
+              ],
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}],
+              "drugs": [{"def": "GoJuice", "count": 1}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_PumpShotgun",
+              "ammo": [
+                {"def": "Ammo_12Gauge_Buck", "count": 32},
+                {"def": "CE_Weapon_GrenadeConcussion", "count": 3}
+              ],
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_BoltActionRifle",
+              "ammo": [
+                {"def": "Ammo_303British_FMJ", "count": 50},
+                {"def": "CE_Weapon_GrenadeFirefoam", "count": 2}
+              ],
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        },
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "ammo": [{"def": "Ammo_556x45mmNATO_FMJ", "count": 90}],
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 2}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "ammo": [{"def": "Ammo_556x45mmNATO_FMJ", "count": 90}],
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 2}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_LMG",
+              "ammo": [{"def": "Ammo_303British_FMJ", "count": 150}],
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 2}]
+            }
+          ],
+          "lord": "man_turrets"
+        }
+      ]
+    },
+    {
+      "faction": "Pirate",
+      "side": "edge",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Heavy",
+              "weapon": "Gun_LMG",
+              "ammo": [
+                {"def": "Ammo_303British_AP", "count": 200},
+                {"def": "CE_Weapon_GrenadeSmoke", "count": 3}
+              ],
+              "loaded_ammo": "Ammo_303British_AP",
+              "apparel": ["Apparel_ArmorRecon", "Apparel_ArmorHelmetRecon"],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}],
+              "drugs": [{"def": "GoJuice", "count": 1}]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "ammo": [
+                {"def": "Ammo_556x45mmNATO_AP", "count": 150},
+                {"def": "CE_Weapon_GrenadeFlashbang", "count": 3}
+              ],
+              "loaded_ammo": "Ammo_556x45mmNATO_AP",
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}],
+              "drugs": [{"def": "GoJuice", "count": 1}]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_AssaultRifle",
+              "ammo": [
+                {"def": "Ammo_556x45mmNATO_AP", "count": 150},
+                {"def": "CE_Weapon_GrenadeConcussion", "count": 3}
+              ],
+              "loaded_ammo": "Ammo_556x45mmNATO_AP",
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}]
+            },
+            {
+              "kind": "Mercenary_Sniper",
+              "weapon": "Gun_BoltActionRifle",
+              "ammo": [
+                {"def": "Ammo_303British_AP", "count": 80},
+                {"def": "CE_Weapon_GrenadeSmoke", "count": 2}
+              ],
+              "loaded_ammo": "Ammo_303British_AP",
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "weapon": "Gun_PumpShotgun",
+              "ammo": [
+                {"def": "Ammo_12Gauge_Slug", "count": 24},
+                {"def": "Ammo_12Gauge_Buck", "count": 24},
+                {"def": "Weapon_GrenadeFrag", "count": 3}
+              ],
+              "loaded_ammo": "Ammo_12Gauge_Slug",
+              "apparel": [{"def": "Apparel_FlakVest", "stuff": "Steel"}, {"def": "Apparel_SimpleHelmet", "stuff": "Steel"}],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}]
+            },
+            {
+              "kind": "Mercenary_Heavy",
+              "weapon": "Gun_LMG",
+              "ammo": [
+                {"def": "Ammo_303British_AP", "count": 200},
+                {"def": "CE_Weapon_GrenadeFirefoam", "count": 2}
+              ],
+              "loaded_ammo": "Ammo_303British_AP",
+              "apparel": ["Apparel_ArmorRecon", "Apparel_ArmorHelmetRecon"],
+              "medicine": [{"def": "MedicineIndustrial", "count": 3}],
+              "drugs": [{"def": "Yayo", "count": 1}]
+            },
+            {
+              "kind": "Grenadier_Destructive",
+              "medicine": [{"def": "MedicineIndustrial", "count": 2}]
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {},
+  "options": {
+    "timeout_ticks": 36000
+  }
+}

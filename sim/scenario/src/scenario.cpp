@@ -622,11 +622,17 @@ ScenarioInstance build_scenario(game::Simulation& sim, const ScenarioSpec& sourc
       const HediffDef& scaria_def = pack.get<HediffDef>("Scaria");
       const MentalStateDef& manhunter_def = pack.get<MentalStateDef>("ManhunterPermanent");
       for (std::size_t s = 0; s < team_spec.squads.size(); ++s) {
+        const std::optional<int> stay_ticks = team_spec.squads[s].manhunter_exit_ticks;
         for (Pawn* pawn : pawns[t][s]) {
           HediffRecord scaria = health::make_hediff(world, *pawn, scaria_def, nullptr);
           health::add_hediff(world, *pawn, std::move(scaria), nullptr);
           try_start_mental_state(world, sim.ai(), *pawn, manhunter_def,
                                  MentalStateStart{.forced = true, .force_wake = true});
+          // RimWorld IncidentWorker_AggressiveAnimals: exitMapAfterTick = TicksGame + Rand.Range(60000, 120000).
+          const int duration = stay_ticks.has_value()
+                                   ? *stay_ticks
+                                   : world.rand(rng_purpose::kRaidSeed, pawn->id).range(60000, 120000);
+          pawn->ai.mind.exit_map_after_tick = world.tick() + duration;
         }
       }
       continue;

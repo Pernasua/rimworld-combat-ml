@@ -201,7 +201,7 @@
   ],
   "raid": {},
   "options": {
-    "timeout_ticks": 18000,
+    "timeout_ticks": 36000,
     "difficulty": "Extreme"
   }
 }

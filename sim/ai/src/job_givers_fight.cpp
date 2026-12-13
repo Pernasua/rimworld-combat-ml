@@ -32,7 +32,10 @@
 #include "rwsim/data/faction_defs.hpp"
 #include "rwsim/sight/cover.hpp"
 #include "rwsim/sight/gen_sight.hpp"
+#include "rwsim/world/cell_finder.hpp"
+#include "rwsim/world/door.hpp"
 #include "rwsim/world/dormancy.hpp"
+#include "rwsim/world/edifice_grid.hpp"
 #include "rwsim/world/faction.hpp"
 #include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/gen_grid.hpp"
@@ -42,8 +45,10 @@
 #include "rwsim/world/lister_buildings.hpp"
 #include "rwsim/world/lister_things.hpp"
 #include "rwsim/world/map.hpp"
+#include "rwsim/world/path_finder.hpp"
 #include "rwsim/world/path_follower.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/region.hpp"
 #include "rwsim/world/thing_class.hpp"
 #include "rwsim/world/world.hpp"
 #include "think_internal.hpp"
@@ -457,8 +462,10 @@ class JobGiver_Berserk final : public ThinkNode_JobGiver {
 };
 
 // RimWorld.JobGiver_Manhunter: melee-attacks the nearest reachable tool-user
-// pawn, else the nearest reachable turret within 70 cells, else approaches/bashes
-// through closed doors toward the best target.
+// pawn (without bashing doors), else the nearest reachable turret within 70
+// cells, else wanders outside the first closed door blocking a path to the
+// target (ConceptDefOf.AnimalsDontAttackDoors; JobDriver_AttackMelee still
+// bashes via attack_door_if_target_lost if a chased pawn ducks through a door).
 class JobGiver_Manhunter final : public ThinkNode_JobGiver {
  public:
   bool can_bash_doors = true;
@@ -474,11 +481,31 @@ class JobGiver_Manhunter final : public ThinkNode_JobGiver {
     if (Thing* turret = find_turret_target(world, pawn, fenced)) {
       return melee_attack_job(world, ctx, pawn, turret, fenced, can_bash_doors);
     }
-    if (pawn_target != nullptr) {
-      if (can_bash_doors) {
-        Job job = melee_attack_job(world, ctx, pawn, pawn_target, fenced, true);
-        job.can_bash_doors = true;
-        return job;
+    if (pawn_target != nullptr && pawn.map != nullptr) {
+      const Map& map = *pawn.map;
+      const TraverseMode mode = can_bash_doors ? TraverseMode::PassDoors : TraverseMode::NoPassClosedDoors;
+      const TraverseParms path_parms = TraverseParms::for_pawn(world, pawn, Danger::Deadly, mode);
+      const std::optional<PawnPath> path =
+          find_path_now(map, pawn.position, LocalTarget(pawn_target->position), PathEndMode::OnCell, path_parms);
+      if (!path.has_value()) return std::nullopt;
+      Cell outside;
+      if (!try_find_last_cell_before_blocking_door(world, map, *path, pawn, outside)) {
+        const Building* target_edifice = map.edifice_grid()[pawn_target->position];
+        if (target_edifice == nullptr || !target_edifice->door.has_value() || path->nodes.size() < 2) {
+          return std::nullopt;
+        }
+        outside = path->nodes[1];
+      }
+      if (Region* reg = region_at(outside, map); reg != nullptr) {
+        Rand& rand = pawn_rand(world, pawn);
+        const TraverseParms wander_parms = TraverseParms::for_pawn(world, pawn);
+        const Cell dest = cell_finder::random_region_near(*reg, 9, wander_parms, rand).random_cell(rand);
+        if (dest == pawn.position) {
+          Job wait = make_job(ctx, job_def(world, "Wait"));
+          wait.expiry_interval = 30;
+          return wait;
+        }
+        return make_job(ctx, job_def(world, "Goto"), LocalTarget(dest));
       }
       Job wait = make_job(ctx, job_def(world, "Wait"));
       wait.expiry_interval = 30;
@@ -488,6 +515,23 @@ class JobGiver_Manhunter final : public ThinkNode_JobGiver {
   }
 
  private:
+  // Verse.AI.PawnPathUtility.TryFindLastCellBeforeBlockingDoor.
+  static bool try_find_last_cell_before_blocking_door(const World& world, const Map& map, const PawnPath& path,
+                                                      const Pawn& pawn, Cell& result) {
+    if (path.nodes.size() <= 1) {
+      if (!path.nodes.empty()) result = path.nodes[0];
+      return false;
+    }
+    for (int i = static_cast<int>(path.nodes.size()) - 2; i >= 1; --i) {
+      const Building* edifice = map.edifice_grid()[path.nodes[static_cast<std::size_t>(i)]];
+      if (edifice != nullptr && edifice->door.has_value() && !can_physically_pass(world, *edifice, pawn)) {
+        result = path.nodes[static_cast<std::size_t>(i + 1)];
+        return true;
+      }
+    }
+    result = path.nodes[0];
+    return false;
+  }
   static Job melee_attack_job(World& world, AiContext& ctx, Pawn& pawn, Thing* target, bool can_bash_fences,
                               bool bash_doors) {
     Job job = make_job(ctx, job_def(world, "AttackMelee"), LocalTarget(target));

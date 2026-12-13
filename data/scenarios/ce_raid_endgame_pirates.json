@@ -21,7 +21,8 @@
               "loaded_ammo": "Ammo_6x24mmCharged",
               "ammo": [
                 {"def": "Ammo_6x24mmCharged", "count": 120},
-                {"def": "Ammo_6x24mmCharged_Ion", "count": 60}
+                {"def": "Ammo_6x24mmCharged_Ion", "count": 60},
+                {"def": "CE_Weapon_GrenadeFlashbang", "count": 3}
               ],
               "psycasts": {
                 "psylink_level": 6,
@@ -52,7 +53,8 @@
               "loaded_ammo": "Ammo_6x24mmCharged",
               "ammo": [
                 {"def": "Ammo_6x24mmCharged", "count": 120},
-                {"def": "Ammo_6x24mmCharged_Ion", "count": 60}
+                {"def": "Ammo_6x24mmCharged_Ion", "count": 60},
+                {"def": "CE_Weapon_GrenadeConcussion", "count": 3}
               ],
               "implants": [
                 {"def": "ArchotechEye", "part": "left eye"},
@@ -97,7 +99,11 @@
               "kind": "Colonist",
               "weapon": "Gun_ChargeRifle",
               "loaded_ammo": "Ammo_6x24mmCharged",
-              "ammo": [{"def": "Ammo_6x24mmCharged", "count": 150}],
+              "ammo": [
+                {"def": "Ammo_6x24mmCharged", "count": 150},
+                {"def": "CE_Weapon_GrenadeSmoke", "count": 3},
+                {"def": "CE_Weapon_GrenadeFirefoam", "count": 2}
+              ],
               "implants": [
                 {"def": "ArchotechEye", "part": "left eye"},
                 {"def": "ArchotechEye", "part": "right eye"},
@@ -217,7 +223,7 @@
   ],
   "raid": {},
   "options": {
-    "timeout_ticks": 18000,
+    "timeout_ticks": 36000,
     "difficulty": "Extreme"
   }
 }

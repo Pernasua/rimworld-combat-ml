@@ -206,4 +206,57 @@ TEST_CASE("Animal and AnimalConstant think trees build and JobGiver_Manhunter at
   REQUIRE(result.is_valid());
   CHECK_EQ(result.job->def->def_name, std::string("AttackMelee"));
   CHECK(result.job->target_a.thing == &colonist);
+  CHECK(!result.job->can_bash_doors);
+  CHECK(result.job->attack_door_if_target_lost);
+}
+
+TEST_CASE("JobGiver_Manhunter waits outside closed doors and exits map after exit_map_after_tick") {
+  Scene scene(IntVec2{30, 20});
+  const ThinkTrees trees = build_think_trees(*scene.pack, {});
+  const ThinkNode* animal_root = trees.find_root(scene.pack->get<ThinkTreeDef>("Animal"));
+  REQUIRE(animal_root != nullptr);
+
+  // Build an enclosed 5x5 colony shelter around (20, 10) with a closed steel door at (18, 10).
+  const ThingDef& wall_def = scene.pack->get<ThingDef>("Wall");
+  const ThingDef& granite = scene.pack->get<ThingDef>("BlocksGranite");
+  const ThingDef& door_def = scene.pack->get<ThingDef>("Door");
+  const ThingDef& steel = scene.pack->get<ThingDef>("Steel");
+  for (int x = 18; x <= 22; ++x) {
+    for (int z = 8; z <= 12; ++z) {
+      if (x > 18 && x < 22 && z > 8 && z < 12) continue;
+      if (x == 18 && z == 10) {
+        Thing& door = make_thing(scene.world, &door_def, &steel);
+        door.faction = scene.colony->id;
+        spawn(scene.world, door, Cell(x, z));
+      } else {
+        Thing& wall = make_thing(scene.world, &wall_def, &granite);
+        wall.faction = scene.colony->id;
+        spawn(scene.world, wall, Cell(x, z));
+      }
+    }
+  }
+
+  scene.spawn_human(scene.colony, Cell(20, 10));
+  const PawnKindDef& warg_kind = scene.pack->get<PawnKindDef>("Warg");
+  Pawn& warg = *as_pawn(make_thing(scene.world, warg_kind.race));
+  warg.kind_def = &warg_kind;
+  warg.faction = kNoFaction;
+  warg.age_biological_ticks = static_cast<std::int64_t>(4.0 * ticks::kPerYear);
+  spawn(scene.world, warg, Cell(10, 10));
+  REQUIRE(try_start_mental_state(scene.world, scene.ctx, warg, scene.pack->get<MentalStateDef>("ManhunterPermanent"),
+                                 MentalStateStart{.forced = true, .force_wake = true}));
+  warg.ai.mind.exit_map_after_tick = scene.world.tick() + 200;
+
+  // Before exit timeout: colonist is behind a closed door, so warg wanders/waits outside instead of bashing.
+  const ThinkResult blocked = issue(scene, *animal_root, warg);
+  REQUIRE(blocked.is_valid());
+  CHECK(blocked.job->def->def_name == "Goto" || blocked.job->def->def_name == "Wait");
+  CHECK(!blocked.job->can_bash_doors);
+
+  // After exit timeout: ThinkNode_ConditionalExitTimedOut preempts Manhunter and exits the map.
+  scene.world.set_tick(warg.ai.mind.exit_map_after_tick + 1);
+  const ThinkResult leaving = issue(scene, *animal_root, warg);
+  REQUIRE(leaving.is_valid());
+  CHECK_EQ(leaving.job->def->def_name, std::string("Goto"));
+  CHECK(leaving.job->exit_map_on_arrival);
 }

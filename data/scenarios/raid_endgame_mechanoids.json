@@ -96,7 +96,7 @@
             },
             {
               "kind": "Colonist",
-              "weapon": "Gun_ChargeLance",
+              "weapon": "Gun_SmokeLauncher",
               "implants": [
                 {"def": "ArchotechEye", "part": "left eye"},
                 {"def": "ArchotechEye", "part": "right eye"},
@@ -192,7 +192,7 @@
   ],
   "raid": {},
   "options": {
-    "timeout_ticks": 18000,
+    "timeout_ticks": 36000,
     "difficulty": "Extreme"
   }
 }

@@ -588,6 +588,12 @@ void add_conditions(Table& table) {
     node->number = f.number("chance", 0.5f);
     return node;
   };
+  table["ThinkNode_ConditionalExitTimedOut"] = [](ThinkNodeFields& f,
+                                                  ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+    return conditional(f, [](World& w, AiContext&, Pawn& p, const Conditional&) {
+      return p.ai.mind.exit_map_after_tick >= 0 && w.tick() > p.ai.mind.exit_map_after_tick;
+    });
+  };
 }
 
 void add_structure(Table& table) {
@@ -737,7 +743,7 @@ constexpr std::string_view kUnmodeledClasses[] = {
     "ThinkNode_ConditionalAnimalShouldForage", "ThinkNode_ConditionalAnimalWrongSeason",
     "ThinkNode_ConditionalAnyEnemyInHostileMap", "ThinkNode_ConditionalBodySize",
     "ThinkNode_ConditionalCanReachMapEdge", "ThinkNode_ConditionalCannotReachMapEdge",
-    "ThinkNode_ConditionalDangerousTemperature", "ThinkNode_ConditionalExitTimedOut",
+    "ThinkNode_ConditionalDangerousTemperature",
     "ThinkNode_ConditionalForcedGoto", "ThinkNode_ConditionalHasFaction", "ThinkNode_ConditionalHerdAnimal",
     "ThinkNode_ConditionalNoLord", "ThinkNode_ConditionalNonPlayerNonHostileFaction",
     "ThinkNode_ConditionalOutdoorTemperature", "ThinkNode_ConditionalRequireCapacities",

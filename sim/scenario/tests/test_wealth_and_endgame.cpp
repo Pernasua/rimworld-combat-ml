@@ -11,6 +11,8 @@
 #include "rwsim/scenario/scenario.hpp"
 #include "rwsim/scenario/scenario_spec.hpp"
 #include "rwsim/scenario/wealth.hpp"
+#include "rwsim/world/lister_things.hpp"
+#include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/stat_source.hpp"
 #include "rwsim/world/thing_lifecycle.hpp"
@@ -147,6 +149,35 @@ TEST_CASE("wealth: end-game small colony faces wealth-calculated Mechanoid and C
   CHECK(ce_built.instance.threat_points->total_points >= 4000.0f);
   CHECK(ce_built.instance.teams[1].squads[0].pawns.size() >= 20);
   ce_built.sim->run(60);
+}
+
+TEST_CASE("scenarios: manhunter shelter and CE heavy emplacements load, round-trip, and run cleanly") {
+  const auto vanilla = scenario_test::vanilla_pack();
+  const ScenarioSpec mh_spec = load_scenario_file(data_dir() / "scenarios/raid_manhunter_shelter.json", *vanilla);
+  CHECK(ScenarioSpec::from_json(mh_spec.to_json(), *vanilla) == mh_spec);
+  REQUIRE(mh_spec.teams[1].squads[0].manhunter_exit_ticks.has_value());
+  CHECK_EQ(*mh_spec.teams[1].squads[0].manhunter_exit_ticks, 7200);
+  BuiltScenario mh_built = make_simulation(vanilla, mh_spec, 404, data_dir());
+  mh_built.sim->run(120);
+
+  const auto ce = scenario_test::ce_pack();
+  const ScenarioSpec ce_mh_spec = load_scenario_file(data_dir() / "scenarios/ce_raid_manhunter_shelter.json", *ce);
+  CHECK(ScenarioSpec::from_json(ce_mh_spec.to_json(), *ce) == ce_mh_spec);
+  BuiltScenario ce_mh_built = make_simulation(ce, ce_mh_spec, 505, data_dir());
+  ce_mh_built.sim->run(120);
+
+  const ScenarioSpec heavy_spec = load_scenario_file(data_dir() / "scenarios/ce_raid_heavy_emplacements.json", *ce);
+  CHECK(ScenarioSpec::from_json(heavy_spec.to_json(), *ce) == heavy_spec);
+  BuiltScenario heavy_built = make_simulation(ce, heavy_spec, 606, data_dir());
+  int heavy_mannables = 0;
+  for (const Building* b : heavy_built.sim->world().map().lister_things().mannable_turrets()) {
+    if (b->def->def_name == "Turret_KPV" || b->def->def_name == "Turret_AGSThirty" ||
+        b->def->def_name == "Turret_Flak") {
+      ++heavy_mannables;
+    }
+  }
+  CHECK_EQ(heavy_mannables, 3);
+  heavy_built.sim->run(120);
 }
 
 }  // namespace

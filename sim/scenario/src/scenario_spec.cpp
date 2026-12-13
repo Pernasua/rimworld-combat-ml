@@ -408,7 +408,7 @@ PawnSpec parse_pawn(const Field& field, const DataPack& pack) {
 SquadSpec parse_squad(const Field& field, const DataPack& pack, const FactionDef* faction, const MapSpec& map) {
   field.expect_object({"pawns", "points", "points_from_wealth", "wealth_min_points", "wealth_max_points", "lord",
                        "stage_cell", "control", "drafted", "hostility_response", "manhunter", "manhunter_kind",
-                       "manhunter_max_count"});
+                       "manhunter_max_count", "manhunter_exit_ticks"});
   SquadSpec squad;
   if (field.has("manhunter")) squad.manhunter = field.at("manhunter").boolean();
   if (field.has("points_from_wealth")) squad.points_from_wealth = field.at("points_from_wealth").boolean();
@@ -460,6 +460,13 @@ SquadSpec parse_squad(const Field& field, const DataPack& pack, const FactionDef
     squad.manhunter_max_count = field.at("manhunter_max_count").integer();
     if (*squad.manhunter_max_count < 2 || *squad.manhunter_max_count > 100) {
       field.at("manhunter_max_count").fail("manhunter_max_count is 2 to 100");
+    }
+  }
+  if (field.has("manhunter_exit_ticks")) {
+    if (!squad.manhunter) field.at("manhunter_exit_ticks").fail("manhunter_exit_ticks needs manhunter: true");
+    squad.manhunter_exit_ticks = field.at("manhunter_exit_ticks").integer();
+    if (*squad.manhunter_exit_ticks < 60) {
+      field.at("manhunter_exit_ticks").fail("manhunter_exit_ticks must be at least 60");
     }
   }
   squad.lord = parse_name(field.at("lord"), kLords, "lord");
@@ -798,6 +805,7 @@ Json squad_json(const SquadSpec& squad) {
   if (squad.manhunter) out.set("manhunter", true);
   if (!squad.manhunter_kind.empty()) out.set("manhunter_kind", squad.manhunter_kind);
   if (squad.manhunter_max_count.has_value()) out.set("manhunter_max_count", *squad.manhunter_max_count);
+  if (squad.manhunter_exit_ticks.has_value()) out.set("manhunter_exit_ticks", *squad.manhunter_exit_ticks);
   return out;
 }
 
