@@ -88,6 +88,7 @@ enum class HediffCompClass : std::uint8_t {
   Disorientation,
   SeverityFromHemogen,
   VacuumExposure,
+  SeverityFromGasDensityDirect,
   // Combat Extended's (CE 1.6.7.4.0, Source/CombatExtended/CombatExtended/Comps).
   Stabilize,
   InfecterCE,
@@ -293,6 +294,26 @@ struct HediffCompProperties_SeverityFromEntropy final : HediffCompProperties {
   static constexpr std::string_view kClassName = "HediffCompProperties_SeverityFromEntropy";
 
   HediffCompProperties_SeverityFromEntropy() { comp_class = "HediffComp_SeverityFromEntropy"; }
+};
+
+// Verse.HediffCompProperties_SeverityFromGasDensityDirect (Biotech's
+// ToxGasExposure): maps gas density percent to discrete severity stages.
+struct HediffCompProperties_SeverityFromGasDensityDirect final : HediffCompProperties {
+  static constexpr std::string_view kClassName = "HediffCompProperties_SeverityFromGasDensityDirect";
+
+  GasType gas_type = GasType::BlindSmoke;
+  int interval_ticks = 60;
+  std::vector<float> density_stages;
+
+  HediffCompProperties_SeverityFromGasDensityDirect() { comp_class = "HediffComp_SeverityFromGasDensityDirect"; }
+
+  template <class B>
+  void bind(B& b) {
+    HediffCompProperties::bind(b);
+    b.field("gasType", gas_type);
+    b.field("intervalTicks", interval_ticks);
+    b.field("densityStages", density_stages);
+  }
 };
 
 // Verse.HediffCompProperties_VacuumExposure.
@@ -630,7 +651,7 @@ struct PolyClasses<HediffCompProperties> {
                         HediffCompProperties_GiveHediff, HediffCompProperties_DrugEffectFactor,
                         HediffCompProperties_SeverityFromEntropy, HediffCompProperties_Invisibility,
                         HediffCompProperties_Disorientation, HediffCompProperties_SeverityFromHemogen,
-                        HediffCompProperties_VacuumExposure,
+                        HediffCompProperties_VacuumExposure, HediffCompProperties_SeverityFromGasDensityDirect,
                         // Combat Extended's.
                         HediffCompProperties_Stabilize, HediffCompProperties_InfecterCE,
                         HediffCompProperties_Beanbag, HediffCompProperties_Venom, HediffCompProperties_FleshOnly,

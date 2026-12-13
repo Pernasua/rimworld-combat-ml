@@ -652,6 +652,38 @@ class JobGiver_TakeCombatEnhancingDrug final : public ThinkNode_JobGiver {
 
 // ---- Going for the colony ------------------------------------------------------------
 
+// RimWorld.JobGiver_AIGotoTarget: walk toward pawn.mindState.enemyTarget if
+// valid, reachable and not already adjacent (used by HunterDroneConstant).
+class JobGiver_AIGotoTarget final : public ThinkNode_JobGiver {
+ public:
+  int override_expiry_interval = -1;
+
+  std::optional<Job> try_give_job(World& world, AiContext& ctx, Pawn& pawn) const override {
+    Thing* target = pawn.ai.mind.enemy_target;
+    if (target == nullptr) return std::nullopt;
+    if (target->position_held() == pawn.position_held() ||
+        pawn_can_reach_immediate(pawn, LocalTarget(target), PathEndMode::Touch)) {
+      return std::nullopt;
+    }
+    const Pawn* target_pawn = as_pawn(*target);
+    const bool valid = !(target_pawn != nullptr && threat_disabled(world, *target, &pawn)) &&
+                       pawn_can_reach(pawn, LocalTarget(target), PathEndMode::Touch, Danger::Deadly);
+    if (!valid) {
+      pawn.ai.mind.enemy_target = nullptr;
+      return std::nullopt;
+    }
+    Job job = make_job(ctx, job_def(world, "Goto"), LocalTarget(target));
+    if (override_expiry_interval > 0) {
+      job.expiry_interval = override_expiry_interval;
+    } else {
+      job.interval_scaling_target = TargetIndex::A;
+    }
+    job.check_override_on_expire = true;
+    job.collide_with_pawns = true;
+    return job;
+  }
+};
+
 // RimWorld.JobGiver_AIGotoNearestHostile: walk toward the nearest reachable
 // hostile target, checking again as the walk scales its expiry.
 class JobGiver_AIGotoNearestHostile final : public ThinkNode_JobGiver {
@@ -883,6 +915,12 @@ void add_fight_job_giver_factories(Table& table) {
     take_report_text(f);
     auto node = std::make_unique<JobGiver_TakeCombatEnhancingDrug>();
     node->only_if_in_danger = f.boolean("onlyIfInDanger", false);
+    return node;
+  };
+  table["JobGiver_AIGotoTarget"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+    take_report_text(f);
+    auto node = std::make_unique<JobGiver_AIGotoTarget>();
+    node->override_expiry_interval = f.integer("overrideExpiryInterval", -1);
     return node;
   };
   table["JobGiver_AIGotoNearestHostile"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {

@@ -14,8 +14,10 @@
 #include "rwsim/combat/apparel_verbs.hpp"
 #include "rwsim/combat/pawn_flyer.hpp"
 #include "rwsim/data/pawn_kind_defs.hpp"
+#include "rwsim/health/health.hpp"
 #include "rwsim/test/test.hpp"
 #include "rwsim/world/attack_targets_cache.hpp"
+#include "rwsim/world/gas_grid.hpp"
 #include "rwsim/world/map_pawns.hpp"
 #include "rwsim/world/terrain_grid.hpp"
 
@@ -226,4 +228,155 @@ TEST_CASE("a raider of an assault lord jumps mid-fight: its lord keeps it in fli
   CHECK(jumper.spawned || jumper.dead());
   CHECK_EQ(combat::remaining_charges(pack), 4);
   CHECK(lord_of(fight.sim.ai(), jumper) == lord || jumper.dead() || jumper.downed());
+}
+
+TEST_CASE("Apparel_PackHunter deploys Drone_Hunter which hunts hostiles, lights its wick and detonates") {
+  Fight fight({36, 20}, 29);
+  Pawn& deployer = fight.spawn_human(fight.colony, {6, 10});
+  fight.equip(deployer, "Gun_Revolver");
+  Thing& pack = fight.wear(deployer, "Apparel_PackHunter");
+  Pawn& target = fight.spawn_human(fight.pirates, {22, 10});
+  fight.sim.start();
+
+  const VerbRef verb = only_pack_verb(fight, deployer);
+  const std::optional<combat::PackInfo> info = combat::pack_info(fight.world, deployer, verb);
+  REQUIRE(info.has_value());
+  CHECK_EQ(info->effect, combat::PackEffect::SpawnDrone);
+  CHECK_NEAR(info->effect_radius, 2.9f, 1e-4f);
+
+  const Cell drop_cell{16, 10};
+  REQUIRE(use_pack(fight.world, fight.sim.ai(), deployer, verb, LocalTarget(drop_cell)) == PackRefusal::None);
+
+  Pawn* drone = nullptr;
+  for (int i = 0; i < 200 && drone == nullptr; ++i) {
+    fight.sim.tick();
+    for (Pawn* p : fight.map->map_pawns().all_pawns_spawned()) {
+      if (p->def->def_name == "Drone_Hunter") drone = p;
+    }
+  }
+  REQUIRE(drone != nullptr);
+  CHECK(pack.destroyed);
+  CHECK_EQ(drone->faction, deployer.faction);
+  CHECK(drone->hunter_drone.has_value());
+
+  bool wick_started = false;
+  bool detonated = false;
+  for (int i = 0; i < 900 && !detonated; ++i) {
+    fight.sim.tick();
+    if (drone->hunter_drone->wick_started) wick_started = true;
+    if (drone->hunter_drone->detonated) detonated = true;
+  }
+  CHECK(wick_started);
+  CHECK(detonated);
+  CHECK(drone->destroyed);
+  CHECK(!target.health.hediffs.empty() || target.dead());
+}
+
+TEST_CASE("Apparel_DisruptorFlarePack launches DisruptorFlare that flashes and stuns sensitive hostiles") {
+  Fight fight({36, 20}, 31);
+  Pawn& caster = fight.spawn_human(fight.colony, {6, 10});
+  Thing& pack = fight.wear(caster, "Apparel_DisruptorFlarePack");
+  Pawn& target = fight.spawn_human(fight.pirates, {18, 10});
+  fight.sim.start();
+
+  const VerbRef verb = only_pack_verb(fight, caster);
+  const std::optional<combat::PackInfo> info = combat::pack_info(fight.world, caster, verb);
+  REQUIRE(info.has_value());
+  CHECK_EQ(info->effect, combat::PackEffect::DisruptorFlare);
+  CHECK_NEAR(info->effect_radius, 7.9f, 1e-4f);
+  CHECK_EQ(info->charges_left, 6);
+
+  REQUIRE(use_pack(fight.world, fight.sim.ai(), caster, verb, LocalTarget(Cell{17, 10})) == PackRefusal::None);
+  bool flared = false;
+  for (int i = 0; i < 120 && !flared; ++i) {
+    fight.sim.tick();
+    for (const Thing* thing : fight.map->lister_things().all_things()) {
+      if (thing->spawned && thing->def->def_name == "DisruptorFlare") flared = true;
+    }
+  }
+  CHECK(flared);
+  CHECK_EQ(combat::remaining_charges(pack), 5);
+  CHECK(health::has_hediff(target, fight.pack->get<HediffDef>("DisruptorFlash")));
+  CHECK(target.combat.stunner.stun_ticks_left > 0);
+}
+
+TEST_CASE("Apparel_PackTox deploys tox gas over time and harms nearby unmasked hostiles") {
+  Fight fight({30, 20}, 37);
+  Pawn& wearer = fight.spawn_human(fight.colony, {12, 10});
+  Thing& pack = fight.wear(wearer, "Apparel_PackTox");
+  Pawn& victim = fight.spawn_human(fight.pirates, {13, 10});
+  fight.sim.start();
+  set_drafted(fight.world, fight.sim.ai(), wearer, true);
+
+  const VerbRef verb = only_pack_verb(fight, wearer);
+  const std::optional<combat::PackInfo> info = combat::pack_info(fight.world, wearer, verb);
+  REQUIRE(info.has_value());
+  CHECK_EQ(info->effect, combat::PackEffect::ToxGas);
+  CHECK_EQ(info->target_mode, combat::PackTargetMode::Self);
+  CHECK(info->effect_radius > 3.5f);
+
+  REQUIRE(use_pack(fight.world, fight.sim.ai(), wearer, verb, LocalTarget(&wearer)) == PackRefusal::None);
+  CHECK_EQ(combat::remaining_charges(pack), 0);
+  REQUIRE(pack.release_gas.has_value());
+  CHECK(pack.release_gas->started);
+
+  bool saw_exposure = false;
+  for (int i = 0; i < 120; ++i) {
+    fight.sim.tick();
+    if (health::has_hediff(victim, fight.pack->get<HediffDef>("ToxGasExposure"))) saw_exposure = true;
+  }
+  CHECK(fight.map->gas_grid().any_gas(wearer.position, GasType::ToxGas));
+  CHECK(saw_exposure);
+  CHECK(health::has_hediff(victim, fight.pack->get<HediffDef>("ToxicBuildup")));
+}
+
+TEST_CASE("Combat Extended hunter drone and disruptor flare packs deploy and act end to end") {
+  Fight fight(game_test::ce_pack(), {36, 20}, 41);
+  Pawn& deployer = fight.spawn_human(fight.colony, {6, 10});
+  Thing& hunter_pack = fight.wear(deployer, "Apparel_PackHunter");
+  Pawn& flare_user = fight.spawn_human(fight.colony, {6, 12});
+  Thing& flare_pack = fight.wear(flare_user, "Apparel_DisruptorFlarePack");
+  Pawn& target = fight.spawn_human(fight.pirates, {18, 10});
+  fight.sim.start();
+  set_drafted(fight.world, fight.sim.ai(), deployer, true);
+  set_drafted(fight.world, fight.sim.ai(), flare_user, true);
+
+  const VerbRef flare_verb = only_pack_verb(fight, flare_user);
+  const std::optional<combat::PackInfo> flare_info = combat::pack_info(fight.world, flare_user, flare_verb);
+  REQUIRE(flare_info.has_value());
+  CHECK_EQ(flare_info->effect, combat::PackEffect::DisruptorFlare);
+  CHECK_NEAR(flare_info->effect_radius, 7.9f, 1e-4f);
+  REQUIRE(use_pack(fight.world, fight.sim.ai(), flare_user, flare_verb, LocalTarget(Cell{17, 10})) ==
+          PackRefusal::None);
+
+  const VerbRef hunter_verb = only_pack_verb(fight, deployer);
+  const std::optional<combat::PackInfo> hunter_info = combat::pack_info(fight.world, deployer, hunter_verb);
+  REQUIRE(hunter_info.has_value());
+  CHECK_EQ(hunter_info->effect, combat::PackEffect::SpawnDrone);
+  REQUIRE(use_pack(fight.world, fight.sim.ai(), deployer, hunter_verb, LocalTarget(Cell{15, 10})) ==
+          PackRefusal::None);
+
+  bool flared = false;
+  Pawn* drone = nullptr;
+  bool detonated = false;
+  for (int i = 0; i < 900 && !(flared && detonated); ++i) {
+    fight.sim.tick();
+    if (!flared) {
+      for (const Thing* thing : fight.map->lister_things().all_things()) {
+        if (thing->spawned && thing->def->def_name == "DisruptorFlare") flared = true;
+      }
+    }
+    if (drone == nullptr) {
+      for (Pawn* p : fight.map->map_pawns().all_pawns_spawned()) {
+        if (p->def->def_name == "Drone_Hunter") drone = p;
+      }
+    }
+    if (drone != nullptr && drone->hunter_drone.has_value() && drone->hunter_drone->detonated) detonated = true;
+  }
+  CHECK(flared);
+  CHECK_EQ(combat::remaining_charges(flare_pack), 5);
+  CHECK(hunter_pack.destroyed);
+  CHECK(drone != nullptr);
+  CHECK(detonated);
+  CHECK(!target.health.hediffs.empty() || target.dead());
 }

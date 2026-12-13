@@ -174,6 +174,7 @@ void spawn_setup(World& world, Map& map, Thing& thing) {
   if (thing.mech_power_cell.has_value()) {
     thing.mech_power_cell->power_ticks_left = thing.def->comp_properties<CompProperties_MechPowerCell>()->total_power_ticks;
   }
+  if (world.listener != nullptr) world.listener->thing_post_spawn_setup(world, thing);
   if (world.ruleset() == Ruleset::CombatExtended && world.listener != nullptr) {
     world.listener->ce_thing_spawn_setup(world, thing);
   }
@@ -292,6 +293,10 @@ Thing& make_thing(World& world, const ThingDef* def, const ThingDef* stuff, Thin
     }
     if (def->comp_properties<CompProperties_DestroyAfterDelay>() != nullptr) thing.destroy_after_delay_spawn_tick = 0;
     if (def->comp_properties<CompProperties_MechPowerCell>() != nullptr) thing.mech_power_cell.emplace();
+    if (def->comp_properties<CompProperties_HunterDrone>() != nullptr) thing.hunter_drone.emplace();
+    if (const auto* release_gas = def->comp_properties<CompProperties_ReleaseGas>()) {
+      thing.release_gas = ReleaseGasState{mathf::ceil_to_int(release_gas->cells_to_fill * 255.0f), false};
+    }
   }
   // CompProjectileInterceptor.PostPostMake: a charge cycle starts at a random
   // tick within the interval, a shield with hit points starts full (or empty

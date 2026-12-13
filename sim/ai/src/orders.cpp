@@ -173,6 +173,7 @@ std::optional<Job> force_target_job(World& world, AiContext& ctx, Pawn& pawn, Ve
     return job;
   }
   if (props.verb_class == "Verb_LaunchProjectileStatic" || props.verb_class == "Verb_LaunchProjectileStaticOneUse" ||
+      props.verb_class == "Verb_LaunchProjectileStaticPsychic" ||
       props.verb_class == "Verb_LaunchProjectileStaticCE" || props.verb_class == "Verb_ShootCEOneUseStatic") {
     // Verb_LaunchProjectileStatic.OrderForceTarget (UseVerbOnThingStatic) and
     // the OneUse override (UseVerbOnThingStaticReserve), as Combat Extended's

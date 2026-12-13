@@ -70,7 +70,7 @@
                 "Coagulator",
                 "HealingEnhancer"
               ],
-              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_PackTurret"],
+              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_PackHunter"],
               "medicine": [{"def": "MedicineUltratech", "count": 4}],
               "drugs": [{"def": "GoJuice", "count": 2}]
             },

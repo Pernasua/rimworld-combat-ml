@@ -143,6 +143,7 @@ enum class CompKind : std::uint8_t {
   Disorientation,
   SeverityFromHemogen,
   VacuumExposure,
+  SeverityFromGasDensityDirect,
   // Combat Extended's.
   Stabilize,
   Beanbag,
@@ -171,6 +172,7 @@ inline std::optional<CompKind> modelled_comp_kind(const HediffCompProperties& pr
     case HediffCompClass::Disorientation: return CompKind::Disorientation;
     case HediffCompClass::SeverityFromHemogen: return CompKind::SeverityFromHemogen;
     case HediffCompClass::VacuumExposure: return CompKind::VacuumExposure;
+    case HediffCompClass::SeverityFromGasDensityDirect: return CompKind::SeverityFromGasDensityDirect;
     case HediffCompClass::Stabilize: return CompKind::Stabilize;
     case HediffCompClass::Beanbag: return CompKind::Beanbag;
     case HediffCompClass::Venom: return CompKind::Venom;

@@ -208,7 +208,8 @@ void require_supported_cast(const VerbDefinition& definition) {
     return;
   }
   if (verb_class == "Verb_Shoot" || verb_class == "Verb_ShootOneUse" || verb_class == "Verb_LaunchProjectile" ||
-      verb_class == "Verb_LaunchProjectileStatic" || verb_class == "Verb_LaunchProjectileStaticOneUse") {
+      verb_class == "Verb_LaunchProjectileStatic" || verb_class == "Verb_LaunchProjectileStaticOneUse" ||
+      verb_class == "Verb_LaunchProjectileStaticPsychic") {
     if (properties.forced_miss_even_dispersal) {
       throw std::logic_error(
           "Verb_LaunchProjectile.GenerateEvenDispersalForcedMissTargets is deferred with the rocketswarm launcher");
@@ -471,6 +472,13 @@ void comps_tick(World& world, Thing& thing) {
       case ThingCompClass::DisruptorFlare:
         disruptor_flare_comp_tick(world, thing);
         break;
+      case ThingCompClass::HunterDrone:
+        detail::hunter_drone_comp_tick(world, thing);
+        if (thing.destroyed) return;
+        break;
+      case ThingCompClass::ReleaseGas:
+        detail::release_gas_comp_tick(world, thing);
+        break;
       case ThingCompClass::DestroyAfterDelay:
         destroy_after_delay_comp_tick(world, thing);
         break;
@@ -581,7 +589,8 @@ void comps_tick_interval(World& world, Thing& thing, int delta) {
   Pawn* pawn = as_pawn(thing);
   const bool suppressable = pawn != nullptr && pawn->combat.ce.suppressable.has_value();
   const bool tactics = pawn != nullptr && pawn->ai.ce_tactics.has_value();
-  if (!thing.armor_durability.has_value() && !suppressable && !tactics) return;
+  const bool hunter_drone = pawn != nullptr && pawn->hunter_drone.has_value();
+  if (!thing.armor_durability.has_value() && !suppressable && !tactics && !hunter_drone) return;
   for (const Poly<CompProperties>& comp : thing.def->comps) {
     if (comp == nullptr) continue;
     if (const auto* durability = comp->as<CompProperties_ArmorDurability>()) {
@@ -590,6 +599,8 @@ void comps_tick_interval(World& world, Thing& thing, int delta) {
       ce::suppressable_tick_interval(world, *pawn, delta);
     } else if (tactics && comp->as<CompProperties_TacticalManager>() != nullptr) {
       tactical_manager_tick_interval(world, *pawn, delta);
+    } else if (hunter_drone && comp->comp == ThingCompClass::HunterDrone) {
+      detail::hunter_drone_comp_tick_interval(world, *pawn, delta);
     }
   }
 }

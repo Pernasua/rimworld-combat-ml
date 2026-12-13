@@ -731,6 +731,64 @@ struct CompProperties_AIUSablePack : CompProperties {
   }
 };
 
+// RimWorld.CompProperties_DisruptorFlarePack: Anomaly's flare pack comp
+// (CompDisruptorFlarePack, a CompAIUsablePack whose ChanceToUse returns 0).
+struct CompProperties_DisruptorFlarePack final : CompProperties_AIUSablePack {
+  static constexpr std::string_view kClassName = "CompProperties_DisruptorFlarePack";
+
+  float field_radius = 8.9f;
+  float duration_seconds = 30.0f;
+
+  CompProperties_DisruptorFlarePack() { comp_class = "CompDisruptorFlarePack"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties_AIUSablePack::bind(b);
+    b.field("fieldRadius", field_radius);
+    b.field("durationSeconds", duration_seconds);
+  }
+};
+
+// RimWorld.CompProperties_HunterDrone: Odyssey's hunter drone detonation comp.
+struct CompProperties_HunterDrone final : CompProperties {
+  static constexpr std::string_view kClassName = "CompProperties_HunterDrone";
+
+  float explosion_radius = 2.9f;
+  const DamageDef* explosion_damage_type = nullptr;
+  int explosion_damage_amount = 40;
+
+  CompProperties_HunterDrone() { comp_class = "CompHunterDrone"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties::bind(b);
+    b.field("explosionRadius", explosion_radius);
+    b.field("explosionDamageType", explosion_damage_type);
+    b.field("explosionDamageAmount", explosion_damage_amount);
+  }
+};
+
+// RimWorld.CompProperties_ReleaseGas: Biotech/Anomaly gas releasing comp
+// (Apparel_PackTox and gas shells). The releasing effecter is presentation.
+struct CompProperties_ReleaseGas final : CompProperties {
+  static constexpr std::string_view kClassName = "CompProperties_ReleaseGas";
+
+  GasType gas_type = GasType::ToxGas;
+  float cells_to_fill = 0.0f;
+  float duration_seconds = 1.0f;
+
+  CompProperties_ReleaseGas() { comp_class = "CompReleaseGas"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties::bind(b);
+    b.field("gasType", gas_type);
+    b.field("cellsToFill", cells_to_fill);
+    b.field("durationSeconds", duration_seconds);
+    b.ignore({"effecterReleasing"});
+  }
+};
+
 // RimWorld.CompProperties_MechPowerCell (world/mech_power_cell.hpp holds the
 // rules): a battery that runs down after totalPowerTicks. The gizmo label and
 // tooltip are UI.
@@ -811,7 +869,8 @@ struct PolyClasses<CompProperties> {
                         CompProperties_Drug, CompProperties_ProjectileInterceptor, CompProperties_TurretGun,
                         CompProperties_DestroyAfterDelay, CompProperties_ApparelVerbOwner,
                         CompProperties_ApparelVerbOwnerCharged, CompProperties_ApparelReloadable,
-                        CompProperties_AIUSablePack, CompProperties_MechPowerCell,
+                        CompProperties_AIUSablePack, CompProperties_DisruptorFlarePack,
+                        CompProperties_HunterDrone, CompProperties_ReleaseGas, CompProperties_MechPowerCell,
                         CompProperties_EquippableAbility, CompProperties_EquippableAbilityReloadable,
                         // Combat Extended's (data/ce_comp_properties.hpp).
                         CompProperties_AmmoUser, CompProperties_FireModes, CompProperties_Fragments,

@@ -1,5 +1,6 @@
 #include "rwsim/combat/combat.hpp"
 #include "internal.hpp"
+#include "rwsim/combat/apparel_verbs.hpp"
 
 #include <stdexcept>
 
@@ -60,6 +61,9 @@ bool try_cast_shot_launch_projectile(World& world, Thing& caster, VerbRef ref) {
   ShootLine line;
   const bool has_line = try_find_shoot_line(world, caster, definition, caster.position, target, line);
   if (properties.stop_burst_without_los && !has_line) return false;
+  if (definition.equipment != nullptr && definition.equipment->apparel_charges.has_value()) {
+    apparel_used_once(world, *definition.equipment);
+  }
   verb_instance(world, caster, ref).last_shot_tick = world.tick();
   // The caster launches with the verb's EquipmentSource (a pawn's weapon, a
   // turret's gun); a manned caster (CompMannable.ManningPawn) launches as its

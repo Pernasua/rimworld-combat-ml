@@ -54,6 +54,7 @@ void HediffCompProperties::post_load() {
       {"HediffComp_Disorientation", HediffCompClass::Disorientation},
       {"HediffComp_SeverityFromHemogen", HediffCompClass::SeverityFromHemogen},
       {"HediffComp_VacuumExposure", HediffCompClass::VacuumExposure},
+      {"HediffComp_SeverityFromGasDensityDirect", HediffCompClass::SeverityFromGasDensityDirect},
       {"HediffComp_Stabilize", HediffCompClass::Stabilize},
       {"HediffComp_InfecterCE", HediffCompClass::InfecterCE},
       {"HediffComp_Beanbag", HediffCompClass::Beanbag},

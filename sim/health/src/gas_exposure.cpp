@@ -3,6 +3,7 @@
 #include <stdexcept>
 
 #include "rwsim/core/gen_hash.hpp"
+#include "rwsim/core/rng.hpp"
 #include "rwsim/core/unity_math.hpp"
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/misc_defs.hpp"
@@ -57,16 +58,25 @@ void pawn_gas_effects_tick_interval(World& world, Pawn& pawn, int delta) {
     if (world.ruleset() == Ruleset::CombatExtended && race.humanlike() && world.listener != nullptr) {
       world.listener->ce_notify_should_equip_gas_mask(world, pawn, false);
     }
-    const bool exposure = is_affected_by_gas_exposure(pawn) &&
-                          !has_hediff(pawn, world.pack().get<HediffDef>("ToxGasExposure"));
-    // ToxicUtility.DoPawnToxicDamage acts unless a resistance reaches 1; the
-    // density and buildup factors only scale a nonzero amount.
-    const float buildup = kToxicDamagePerCheck * mathf::max(1.0f - stat_value(world, pawn, "ToxicResistance"), 0.0f) *
-                          mathf::max(1.0f - stat_value(world, pawn, "ToxicEnvironmentResistance"), 0.0f);
-    if (exposure || buildup != 0.0f) {
-      throw std::logic_error("tox gas on " + describe(pawn) +
-                             " harms it (GasUtility.PawnGasEffectsTickInterval, ToxicUtility.DoPawnToxicDamage), "
-                             "which is deferred");
+    float factor = static_cast<float>(toxic) / 255.0f;
+    const HediffDef& toxic_buildup_def = world.pack().get<HediffDef>("ToxicBuildup");
+    if (const HediffRecord* existing = first_hediff_of_def(pawn, toxic_buildup_def)) {
+      if (!toxic_buildup_def.stages.empty() &&
+          hediff_stage_index(*existing) == static_cast<int>(toxic_buildup_def.stages.size()) - 1) {
+        factor *= 0.25f;
+      }
+    }
+    if (is_affected_by_gas_exposure(pawn) && !has_hediff(pawn, world.pack().get<HediffDef>("ToxGasExposure"))) {
+      static_cast<void>(add_hediff(world, pawn, world.pack().get<HediffDef>("ToxGasExposure")));
+    }
+    // ToxicUtility.DoPawnToxicDamage acts unless a resistance reaches 1.
+    float buildup = kToxicDamagePerCheck * mathf::max(1.0f - stat_value(world, pawn, "ToxicResistance"), 0.0f) *
+                    mathf::max(1.0f - stat_value(world, pawn, "ToxicEnvironmentResistance"), 0.0f) * factor;
+    if (buildup != 0.0f) {
+      const float seed_factor =
+          mathf::lerp(0.85f, 1.15f, rand_value_seeded(static_cast<std::int32_t>(pawn.id) ^ 0x46EDC5D));
+      buildup *= seed_factor;
+      adjust_severity(world, pawn, toxic_buildup_def, buildup);
     }
   }
 }

@@ -28,8 +28,10 @@
 #include "rwsim/health/psychic_entropy.hpp"
 #include "rwsim/world/damage_info.hpp"
 #include "rwsim/world/game_null_reference.hpp"
+#include "rwsim/world/gas_grid.hpp"
 #include "rwsim/world/invisibility.hpp"
 #include "rwsim/world/listener.hpp"
+#include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/vacuum_grid.hpp"
 #include "rwsim/world/world.hpp"
@@ -618,6 +620,17 @@ void post_add(World& world, Pawn& pawn, Rand& rand, int load_id, const DamageInf
       } else if (kind == CompKind::FleshOnly) {
         // CombatExtended.HediffComp_FleshOnly.CompPostPostAdd.
         if (!race(pawn).is_flesh()) self.set_severity(world, rand, 0.0f);
+      } else if (kind == CompKind::SeverityFromGasDensityDirect) {
+        const auto& gas_props = props_as<HediffCompProperties_SeverityFromGasDensityDirect>(*props);
+        if (pawn.spawned && pawn.map != nullptr) {
+          const float density = pawn.map->gas_grid().density_percent_at(pawn.position, gas_props.gas_type);
+          for (std::size_t i = 0; i < gas_props.density_stages.size(); ++i) {
+            if (density <= gas_props.density_stages[i]) {
+              self.set_severity(world, rand, static_cast<float>(i + 1));
+              break;
+            }
+          }
+        }
       }
     }
   }
@@ -753,6 +766,20 @@ void post_tick(World& world, Pawn& pawn, Rand& rand, int load_id, std::size_t in
                         2500.0f;
         }
         break;
+      case CompKind::SeverityFromGasDensityDirect: {
+        const auto& gas_props = props_as<HediffCompProperties_SeverityFromGasDensityDirect>(*props);
+        if (pawn.spawned && pawn.map != nullptr &&
+            gen::is_hash_interval_tick(world.tick(), pawn.id, gas_props.interval_ticks)) {
+          const float density = pawn.map->gas_grid().density_percent_at(pawn.position, gas_props.gas_type);
+          for (std::size_t i = 0; i < gas_props.density_stages.size(); ++i) {
+            if (density <= gas_props.density_stages[i]) {
+              self.set_severity(world, rand, static_cast<float>(i + 1));
+              break;
+            }
+          }
+        }
+        break;
+      }
       default:
         break;
     }
@@ -815,6 +842,11 @@ bool should_remove(const World& world, const Pawn& pawn, const HediffRecord& hed
       } else if (kind == CompKind::SeverityFromHemogen) {
         // HediffComp_SeverityFromHemogen.CompShouldRemove: no hemogen gene.
         if (hemogen_gene(pawn) == nullptr) return true;
+      } else if (kind == CompKind::SeverityFromGasDensityDirect) {
+        const auto& gas_props = props_as<HediffCompProperties_SeverityFromGasDensityDirect>(*props);
+        if (pawn.dead() || (!pawn.spawned && pawn.holder == nullptr) || !world.has_map()) return true;
+        const Cell pos = pawn.position_held();
+        if (!pos.in_bounds(world.map().size()) || !world.map().gas_grid().any_gas(pos, gas_props.gas_type)) return true;
       }
     }
   }

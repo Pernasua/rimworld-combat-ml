@@ -407,6 +407,12 @@ struct WorldListener {
   // (Harmony_ApparelTracker) removes the apparel's ApparelHediffExtension
   // hediff.
   virtual void ce_apparel_removed(World&, Pawn&, Thing& apparel) {}
+  // ThingWithComps.SpawnSetup after its base, for comps whose PostSpawnSetup
+  // reaches combat or health under any ruleset (CompDisruptorFlare).
+  virtual void thing_post_spawn_setup(World&, Thing&) {}
+  // CompMechPowerCell.KillPowerProcessor when a pawn's battery runs dry with
+  // killWhenDepleted set: removes BloodPumpingSource parts and kills the pawn.
+  virtual void mech_power_cell_kill(World&, Pawn&) {}
   // A spawning thing under the Combat Extended ruleset, after its comps'
   // PostSpawnSetup: CompInventory.PostSpawnSetup (UpdateInventory) of a pawn
   // with the comp, and Building_TurretGunCE.SpawnSetup's steps after its base

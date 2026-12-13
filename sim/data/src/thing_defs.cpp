@@ -18,6 +18,8 @@ void CompProperties::post_load() {
       {"CompToxPack", ThingCompClass::ToxPack},
       {"CompDisruptorFlarePack", ThingCompClass::DisruptorFlarePack},
       {"CompDisruptorFlare", ThingCompClass::DisruptorFlare},
+      {"CompHunterDrone", ThingCompClass::HunterDrone},
+      {"CompReleaseGas", ThingCompClass::ReleaseGas},
       {"CompMechPowerCell", ThingCompClass::MechPowerCell},
       {"CompProjectileInterceptor", ThingCompClass::ProjectileInterceptor},
       {"CompDestroyAfterDelay", ThingCompClass::DestroyAfterDelay},

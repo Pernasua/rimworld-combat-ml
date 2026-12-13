@@ -315,6 +315,14 @@ void hash_thing(Fnv1a64& h, const Thing& thing) {
     h.i32(thing.mech_power_cell->power_ticks_left);
     h.boolean(thing.mech_power_cell->depleted);
   }
+  if (thing.hunter_drone.has_value()) {
+    h.boolean(thing.hunter_drone->wick_started);
+    h.i32(thing.hunter_drone->wick_ticks);
+  }
+  if (thing.release_gas.has_value()) {
+    h.i32(thing.release_gas->remaining_gas);
+    h.boolean(thing.release_gas->started);
+  }
   if (thing.equippable_ability.has_value()) {
     const AbilityState& ability = *thing.equippable_ability;
     h.i32(ability.id);
@@ -667,6 +675,7 @@ void Simulation::pawn_tick(Pawn& pawn) {
   // Pawn.Tick. base.Tick: ThingWithComps.Tick, the comps' CompTick
   // (CompAttachBase moves the attached fires, CompExplosive burns a wick).
   combat::comps_tick(world_, pawn);
+  if (pawn.destroyed) return;
   if (pawn.def->comp_properties<CompProperties_Shield>() != nullptr) combat::gear_tick(world_, pawn);
   // On IsHashIntervalTick(250), Pawn.TickRare: ThingWithComps.TickRare runs
   // the comps' CompTickRare, of which only Combat Extended's

@@ -912,3 +912,80 @@ TEST_CASE("usable: Coagulate casts whole but has no family in schemas v2 and v3_
   // comps are outside the sim.
   for (const char* other : {"Bloodfeed", "ReimplantXenogerm"}) CHECK(!ability_cast_ported(pack.get<AbilityDef>(other)));
 }
+
+TEST_CASE("usable: hunter drone, disruptor flare and tox packs expose legal rows and execute cleanly") {
+  // 1. Hunter drone pack spawns a hostile Drone_Hunter observed by the opponent.
+  {
+    Fight fight(arena(kRevolver, "Gun_Revolver"));
+    fight.place(fight.me(), Cell(10, 20));
+    fight.place(fight.enemy(), Cell(24, 20));
+    wear(fight.world(), fight.me(), "Apparel_PackHunter");
+    fight.next_decision();
+    const int row = fight.row_with(EffectFamily::SpawnTurret);
+    REQUIRE(row >= 0);
+    CHECK_EQ(fight.feature("ability", row, "effects", static_cast<int>(EffectFamily::Damage)), 1.0f);
+    CHECK_EQ(fight.feature("ability", row, "target_mode", static_cast<int>(TargetMode::Cell)), 1.0f);
+    int target_cell = -1;
+    for (const int t : fight.targets1(row)) {
+      if (t >= kAbilityTargetCellBase) {
+        target_cell = t;
+        break;
+      }
+    }
+    REQUIRE(target_cell >= kAbilityTargetCellBase);
+    fight.act(use(row, target_cell));
+    bool spawned_drone = false;
+    for (int i = 0; i < 200 && !spawned_drone; ++i) {
+      fight.run(1);
+      for (const Pawn* p : fight.world().map().map_pawns().all_pawns_spawned()) {
+        if (p->def->def_name == "Drone_Hunter") spawned_drone = true;
+      }
+    }
+    CHECK(spawned_drone);
+  }
+  // 2. Disruptor flare pack exposes Stun | Debuff cell target and flashes on impact.
+  {
+    Fight fight(arena(kRevolver, "Gun_Revolver"));
+    fight.place(fight.me(), Cell(10, 20));
+    fight.place(fight.enemy(), Cell(24, 20));
+    wear(fight.world(), fight.me(), "Apparel_DisruptorFlarePack");
+    fight.next_decision();
+    const int row = fight.row_with(EffectFamily::Stun);
+    REQUIRE(row >= 0);
+    CHECK_EQ(fight.feature("ability", row, "effects", static_cast<int>(EffectFamily::Debuff)), 1.0f);
+    CHECK_EQ(fight.feature("ability", row, "target_mode", static_cast<int>(TargetMode::Cell)), 1.0f);
+    int target_cell = -1;
+    for (const int t : fight.targets1(row)) {
+      if (t >= kAbilityTargetCellBase) {
+        target_cell = t;
+        break;
+      }
+    }
+    REQUIRE(target_cell >= kAbilityTargetCellBase);
+    fight.act(use(row, target_cell));
+    bool flared = false;
+    for (int i = 0; i < 160 && !flared; ++i) {
+      fight.run(1);
+      for (const Thing* t : fight.world().map().lister_things().all_things()) {
+        if (t->spawned && t->def->def_name == "DisruptorFlare") flared = true;
+      }
+    }
+    CHECK(flared);
+  }
+  // 3. Tox pack exposes Self Damage | Debuff and releases ToxGas on use.
+  {
+    Fight fight(arena(kRevolver, "Gun_Revolver"));
+    fight.place(fight.me(), Cell(14, 20));
+    fight.place(fight.enemy(), Cell(16, 20));
+    wear(fight.world(), fight.me(), "Apparel_PackTox");
+    fight.next_decision();
+    const int row = fight.row_with(EffectFamily::Debuff);
+    REQUIRE(row >= 0);
+    CHECK_EQ(fight.feature("ability", row, "effects", static_cast<int>(EffectFamily::Damage)), 1.0f);
+    CHECK_EQ(fight.feature("ability", row, "target_mode", static_cast<int>(TargetMode::Self)), 1.0f);
+    CHECK(fight.targets1(row) == std::vector<int>{kAbilityTargetSelf});
+    fight.act(use(row, kAbilityTargetSelf));
+    fight.run(90);
+    CHECK(fight.world().map().gas_grid().any_gas(fight.me().position, GasType::ToxGas));
+  }
+}

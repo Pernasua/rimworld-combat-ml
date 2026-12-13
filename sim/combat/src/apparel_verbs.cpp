@@ -4,6 +4,7 @@
 #include <string>
 
 #include "internal.hpp"
+#include "rwsim/combat/ce_explosion.hpp"
 #include "rwsim/combat/ce_projectile.hpp"
 #include "rwsim/combat/combat.hpp"
 #include "rwsim/combat/explosion.hpp"
@@ -14,21 +15,27 @@
 #include "rwsim/combat/rng_purposes.hpp"
 #include "rwsim/core/gen_hash.hpp"
 #include "rwsim/core/ticks.hpp"
+#include "rwsim/core/unity_math.hpp"
 #include "rwsim/data/damage_defs.hpp"
 #include "rwsim/data/data_pack.hpp"
+#include "rwsim/data/pawn_kind_defs.hpp"
 #include "rwsim/data/stat_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
+#include "rwsim/health/health.hpp"
 #include "rwsim/stats/stat_def_of.hpp"
 #include "rwsim/world/gas_grid.hpp"
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/gen_radial.hpp"
 #include "rwsim/world/hostility.hpp"
+#include "rwsim/world/invisibility.hpp"
 #include "rwsim/world/listener.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/region_traverser.hpp"
 #include "rwsim/world/stat_source.hpp"
 #include "rwsim/world/thing_class.hpp"
 #include "rwsim/world/thing_lifecycle.hpp"
+#include "rwsim/world/traverse_parms.hpp"
 #include "rwsim/world/world.hpp"
 
 namespace rwsim::combat {
@@ -84,6 +91,32 @@ const ThingDef* spawned_turret_def(const VerbProperties& props) {
   const bool turret =
       is_a(spawned->thing_class, "Building_TurretGun") || is_a(spawned->thing_class, "Building_TurretGunCE");
   return turret ? spawned : nullptr;
+}
+
+// The hunter drone PawnKindDef a launch verb's Projectile_SpawnsPawn* spawns.
+const PawnKindDef* spawned_drone_kind(const VerbProperties& props) {
+  const ThingDef* projectile = props.default_projectile;
+  if (projectile == nullptr || !projectile->projectile.has_value() ||
+      (!is_a(projectile->thing_class, "Projectile_SpawnsPawnZeroAge") &&
+       !is_a(projectile->thing_class, "Projectile_SpawnsPawn"))) {
+    return nullptr;
+  }
+  const PawnKindDef* kind = projectile->projectile->spawns_pawn_kind;
+  if (kind == nullptr || kind->race == nullptr) return nullptr;
+  return kind->race->comp_properties<CompProperties_HunterDrone>() != nullptr ? kind : nullptr;
+}
+
+// The disruptor flare ThingDef a launch verb's Projectile_SpawnsThing* spawns.
+const ThingDef* spawned_disruptor_flare_def(const VerbProperties& props) {
+  const ThingDef* projectile = props.default_projectile;
+  if (projectile == nullptr || !projectile->projectile.has_value() ||
+      (!is_a(projectile->thing_class, "Projectile_SpawnsThing") &&
+       !is_a(projectile->thing_class, "ProjectileCE_SpawnsThing"))) {
+    return nullptr;
+  }
+  const ThingDef* spawned = projectile->projectile->spawns_thing_def;
+  if (spawned == nullptr) return nullptr;
+  return spawned->comp_properties<CompProperties_DisruptorFlare>() != nullptr ? spawned : nullptr;
 }
 
 // Combat Extended's apparel launch verbs (Verb_LaunchProjectileStaticCE and
@@ -167,6 +200,51 @@ float firefoam_chance_to_use(const World& world, const Pawn& wearer) {
     }
   }
   return 0.0f;
+}
+
+// CompToxPack.ChanceToUse: sum of BodySize of visible hostile pawns susceptible
+// to tox gas within 1.9 cells of the wearer, capped once >= 1.
+float tox_chance_to_use(const World& world, const Pawn& wearer) {
+  const Map& map = world.map();
+  const int count = gen_radial::num_cells_in_radius(kFirefoamFireSearchRadius);
+  float total = 0.0f;
+  for (int i = 0; i < count; ++i) {
+    const Cell c = wearer.position + gen_radial::radial_pattern()[static_cast<std::size_t>(i)];
+    if (!c.in_bounds(map.size())) continue;
+    for (const Thing* thing : gen_grid::get_thing_list(c, map)) {
+      const Pawn* other = as_pawn(*thing);
+      if (other == nullptr || other == &wearer || !hostile_to(world, *other, wearer)) continue;
+      if (!health::is_affected_by_gas_exposure(*other) || is_psychologically_invisible(world, *other)) continue;
+      total += body_size(*other);
+      if (total >= 1.0f) break;
+    }
+  }
+  return total;
+}
+
+// PawnUtility.EnemiesAreNearby(pawn, regionsToScan=9, passDoors=true, maxDistance=1.5f).
+bool enemies_are_nearby(const World& world, const Pawn& pawn, int regions_to_scan, bool pass_doors,
+                        float max_distance) {
+  const Map& map = *pawn.map;
+  const TraverseParms tp =
+      pass_doors ? TraverseParms::for_mode(TraverseMode::PassDoors) : TraverseParms::for_pawn(world, pawn);
+  int found = 0;
+  breadth_first_traverse(
+      pawn.position, map, [&](const Region&, const Region& to) { return to.allows(tp, false); },
+      [&](const Region& region) {
+        const std::vector<Thing*>& list = region.lister_things().things_in_group(ThingRequestGroup::AttackTarget);
+        for (const Thing* thing : list) {
+          if (max_distance > 0.0f && !thing->position.in_hor_dist_of(pawn.position, max_distance)) continue;
+          if (!hostile_to(world, *thing, pawn)) continue;
+          if (const Pawn* other = as_pawn(*thing); other != nullptr && is_psychologically_invisible(world, *other)) {
+            continue;
+          }
+          ++found;
+        }
+        return found >= 1;
+      },
+      regions_to_scan);
+  return found >= 1;
 }
 
 }  // namespace
@@ -282,6 +360,46 @@ bool firefoam_pop(World& world, Thing& caster, Thing& apparel) {
   return true;
 }
 
+bool deploy_tox_pack(World& world, Thing& apparel) {
+  if (apparel.def->comp_properties<CompProperties_ApparelReloadable>() == nullptr ||
+      !apparel.release_gas.has_value() || !apparel_can_be_used(apparel)) {
+    return false;
+  }
+  apparel_used_once(world, apparel);
+  apparel.release_gas->started = true;
+  return true;
+}
+
+void release_gas_notify_wearer_died(Thing& apparel) {
+  if (!apparel.release_gas.has_value()) return;
+  const auto* props = apparel.def->comp_properties<CompProperties_ReleaseGas>();
+  apparel.release_gas->started = false;
+  if (props != nullptr) apparel.release_gas->remaining_gas = mathf::ceil_to_int(props->cells_to_fill * 255.0f);
+}
+
+void hunter_drone_detonate(World& world, Pawn& drone) {
+  if (!drone.hunter_drone.has_value() || drone.hunter_drone->detonated) return;
+  const auto* props = drone.def->comp_properties<CompProperties_HunterDrone>();
+  if (props == nullptr) return;
+  drone.hunter_drone->detonated = true;
+  drone.hunter_drone->wick_started = false;
+  const Cell pos = drone.position_held();
+  if (!drone.destroyed) destroy(world, drone);
+  if (!world.has_map() || !pos.in_bounds(world.map().size())) return;
+  ExplosionParams params;
+  params.center = pos;
+  params.radius = props->explosion_radius;
+  params.dam_type =
+      props->explosion_damage_type != nullptr ? props->explosion_damage_type : &world.pack().get<DamageDef>("Bomb");
+  params.instigator = &drone;
+  params.dam_amount = props->explosion_damage_amount;
+  if (world.ruleset() == Ruleset::CombatExtended) {
+    ce::detonate_explosion(world, drone, params, false);
+    return;
+  }
+  do_explosion(world, params);
+}
+
 // ---- The vanilla AI's uses ---------------------------------------------------------
 
 namespace {
@@ -336,7 +454,11 @@ void apparel_reloadable_comp_tick(Thing& apparel) {
 }
 
 void ai_usable_pack_comp_tick(World& world, Thing& apparel, const CompProperties_AIUSablePack& props) {
-  if (props.comp != ThingCompClass::FirefoamPack) {
+  if (props.comp == ThingCompClass::DisruptorFlarePack) {
+    // CompDisruptorFlarePack.ChanceToUse always returns 0.
+    return;
+  }
+  if (props.comp != ThingCompClass::FirefoamPack && props.comp != ThingCompClass::ToxPack) {
     throw std::logic_error(describe(apparel) + ": the AI-usable pack " + props.comp_class + " is not ported");
   }
   // CompAIUsablePack.CanOpportunisticallyUseNow.
@@ -346,10 +468,51 @@ void ai_usable_pack_comp_tick(World& world, Thing& apparel, const CompProperties
   if (wearer->downed() || !awake(world, *wearer)) return;
   if (is_colonist_player_controlled(world, *wearer)) return;
   if (wearer->mental_state_def() != nullptr) return;
+  const float chance = props.comp == ThingCompClass::FirefoamPack ? firefoam_chance_to_use(world, *wearer)
+                                                                  : tox_chance_to_use(world, *wearer);
   Rand rand = open_stream(world, apparel, rng::kAiUsablePack);
-  if (!(rand.value() < firefoam_chance_to_use(world, *wearer))) return;
-  // CompFirefoamPack.UsePack.
-  static_cast<void>(firefoam_pop(world, *wearer, apparel));
+  if (!(rand.value() < chance)) return;
+  if (props.comp == ThingCompClass::FirefoamPack) {
+    static_cast<void>(firefoam_pop(world, *wearer, apparel));
+  } else {
+    static_cast<void>(deploy_tox_pack(world, apparel));
+  }
+}
+
+void release_gas_comp_tick(World& world, Thing& thing) {
+  if (!thing.release_gas.has_value() || !thing.release_gas->started || !thing.spawned_or_any_parent_spawned()) return;
+  const auto* props = thing.def->comp_properties<CompProperties_ReleaseGas>();
+  if (props == nullptr || props->duration_seconds <= 0.0f) return;
+  ReleaseGasState& state = *thing.release_gas;
+  if (state.remaining_gas > 0 && gen::is_hash_interval_tick(world.tick(), thing.id, 30)) {
+    const int total_gas = mathf::ceil_to_int(props->cells_to_fill * 255.0f);
+    const float gas_per_tick = static_cast<float>(total_gas) / props->duration_seconds / 60.0f;
+    const int amount = std::min(state.remaining_gas, mathf::round_to_int(gas_per_tick * 30.0f));
+    const Cell pos = thing.position_held();
+    if (world.has_map() && pos.in_bounds(world.map().size())) {
+      world.map().gas_grid().add_gas(pos, props->gas_type, amount);
+    }
+    state.remaining_gas -= amount;
+    if (state.remaining_gas <= 0) {
+      state.started = false;
+      state.remaining_gas = total_gas;
+    }
+  }
+}
+
+void hunter_drone_comp_tick_interval(World& world, Pawn& pawn, int delta) {
+  if (!pawn.hunter_drone.has_value() || pawn.hunter_drone->wick_started || pawn.hunter_drone->detonated) return;
+  if (!pawn.spawned || pawn.downed() || !gen::is_hash_interval_tick(world.tick(), pawn.id, 30, delta)) return;
+  if (enemies_are_nearby(world, pawn, 9, true, 1.5f)) {
+    pawn.hunter_drone->wick_started = true;
+    pawn.hunter_drone->wick_ticks = 120;
+  }
+}
+
+void hunter_drone_comp_tick(World& world, Thing& thing) {
+  Pawn* drone = as_pawn(thing);
+  if (drone == nullptr || !drone->hunter_drone.has_value() || !drone->hunter_drone->wick_started) return;
+  if (--drone->hunter_drone->wick_ticks <= 0) hunter_drone_detonate(world, *drone);
 }
 
 std::optional<bool> try_cast_shot_apparel(World& world, Thing& caster, const VerbDefinition& definition) {
@@ -371,6 +534,9 @@ std::optional<bool> try_cast_shot_apparel(World& world, Thing& caster, const Ver
     // Verb_FirefoamPop reads its EquipmentSource's comps.
     return apparel != nullptr && firefoam_pop(world, caster, *apparel);
   }
+  if (props.verb_class == "Verb_DeployToxPack") {
+    return apparel != nullptr && deploy_tox_pack(world, *apparel);
+  }
   if (props.verb_class == "Verb_Jump") {
     Pawn* pawn = as_pawn(caster);
     if (pawn == nullptr) throw std::logic_error("Verb_Jump needs a pawn caster, not " + describe(caster));
@@ -381,7 +547,8 @@ std::optional<bool> try_cast_shot_apparel(World& world, Thing& caster, const Ver
 
 bool is_apparel_cast_verb(const VerbProperties& props) {
   return is_smoke_pop(props) || props.verb_class == "Verb_DeployBroadshield" ||
-         props.verb_class == "Verb_FirefoamPop" || props.verb_class == "Verb_Jump";
+         props.verb_class == "Verb_FirefoamPop" || props.verb_class == "Verb_DeployToxPack" ||
+         props.verb_class == "Verb_Jump";
 }
 
 }  // namespace detail
@@ -392,15 +559,19 @@ std::optional<PackEffect> pack_effect(const VerbProperties& props) {
   if (is_smoke_pop(props)) return PackEffect::Smoke;
   if (props.verb_class == "Verb_DeployBroadshield") return PackEffect::ShieldBubble;
   if (props.verb_class == "Verb_FirefoamPop") return PackEffect::Firefoam;
+  if (props.verb_class == "Verb_DeployToxPack") return PackEffect::ToxGas;
   if (props.verb_class == "Verb_Jump") return PackEffect::Jump;
-  // The vanilla launchers. Combat Extended's launch a round, whose cast must
-  // be ported: the turret pack's capsule, or the armors' grenades.
-  if (props.verb_class == "Verb_LaunchProjectileStatic" || props.verb_class == "Verb_LaunchProjectileStaticOneUse") {
+  // The vanilla launchers: turret pack, hunter drone pack, disruptor flare pack.
+  if (props.verb_class == "Verb_LaunchProjectileStatic" || props.verb_class == "Verb_LaunchProjectileStaticOneUse" ||
+      props.verb_class == "Verb_LaunchProjectileStaticPsychic") {
     if (spawned_turret_def(props) != nullptr) return PackEffect::SpawnTurret;
+    if (spawned_drone_kind(props) != nullptr) return PackEffect::SpawnDrone;
+    if (spawned_disruptor_flare_def(props) != nullptr) return PackEffect::DisruptorFlare;
     return std::nullopt;
   }
   if (is_ce_static_launch(props) && pack_refusal_reason(props).empty()) {
     if (spawned_turret_def(props) != nullptr) return PackEffect::SpawnTurret;
+    if (spawned_disruptor_flare_def(props) != nullptr) return PackEffect::DisruptorFlare;
     if (props.default_projectile->projectile->damage_def != nullptr) return PackEffect::Launch;
   }
   return std::nullopt;
@@ -470,6 +641,21 @@ std::optional<PackInfo> pack_info(World& world, const Pawn& pawn, VerbRef verb) 
       // Verb_LaunchProjectileCE.HighlightFieldRadiusAroundTarget: the round's
       // explosionRadius.
       info.effect_radius = props.default_projectile->projectile->explosion_radius;
+      break;
+    case PackEffect::SpawnDrone:
+      if (const PawnKindDef* kind = spawned_drone_kind(props)) {
+        info.effect_radius = kind->race->comp_properties<CompProperties_HunterDrone>()->explosion_radius;
+      }
+      break;
+    case PackEffect::DisruptorFlare:
+      if (const ThingDef* flare = spawned_disruptor_flare_def(props)) {
+        info.effect_radius = flare->comp_properties<CompProperties_DisruptorFlare>()->radius;
+      }
+      break;
+    case PackEffect::ToxGas:
+      if (const auto* rg = apparel->def->comp_properties<CompProperties_ReleaseGas>()) {
+        info.effect_radius = mathf::sqrt(rg->cells_to_fill / 3.14159265f);
+      }
       break;
     case PackEffect::Jump:
       break;

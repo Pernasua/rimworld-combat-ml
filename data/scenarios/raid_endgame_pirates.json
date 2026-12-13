@@ -79,7 +79,7 @@
                 "Coagulator",
                 "HealingEnhancer"
               ],
-              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_PackTurret"],
+              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_PackHunter"],
               "medicine": [{"def": "MedicineUltratech", "count": 4}],
               "drugs": [{"def": "GoJuice", "count": 2}]
             },
@@ -119,7 +119,7 @@
                 "Coagulator",
                 "HealingEnhancer"
               ],
-              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_SmokepopBelt"],
+              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_DisruptorFlarePack"],
               "medicine": [{"def": "MedicineUltratech", "count": 3}],
               "drugs": [{"def": "GoJuice", "count": 2}]
             },
@@ -140,7 +140,7 @@
                 "Coagulator",
                 "HealingEnhancer"
               ],
-              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_PackJump"],
+              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_PackTox"],
               "medicine": [{"def": "MedicineUltratech", "count": 3}],
               "drugs": [{"def": "GoJuice", "count": 2}]
             },

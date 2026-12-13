@@ -30,6 +30,9 @@ enum class ThingCompClass : std::uint8_t {
   DisruptorFlarePack,
   // RimWorld.CompDisruptorFlare, the burning disruptor flare.
   DisruptorFlare,
+  // RimWorld.CompHunterDrone and RimWorld.CompReleaseGas.
+  HunterDrone,
+  ReleaseGas,
   MechPowerCell,
   ProjectileInterceptor,
   DestroyAfterDelay,

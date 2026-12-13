@@ -85,6 +85,14 @@ bool deploy_broadshield(World& world, Thing& apparel);
 // the pack's next CompTick, at its wearer's cell) with the caster as the
 // instigator, then spends a charge.
 bool firefoam_pop(World& world, Thing& caster, Thing& apparel);
+// Verb_DeployToxPack.TryDeploy: a pack that can be used spends a charge and
+// starts its CompReleaseGas releasing tox gas over its duration.
+bool deploy_tox_pack(World& world, Thing& apparel);
+// CompReleaseGas.Notify_WearerDied: stops releasing gas and resets remainingGas.
+void release_gas_notify_wearer_died(Thing& apparel);
+// CompHunterDrone.Detonate: destroys the drone and explodes (plus CE fragments
+// under Combat Extended). Safe to call once per drone.
+void hunter_drone_detonate(World& world, Pawn& drone);
 
 // ---- The vanilla AI's uses ---------------------------------------------------------
 
@@ -127,7 +135,17 @@ enum class PackTargetMode : std::uint8_t { Self, Cell, Pawn };
 // Pawn.TryGetAttackVerb. Combat Extended's deadlife pack launches a round
 // whose cast is refused (ce::projectile_refusal: the deadlife releaser), so
 // it is no pack either.
-enum class PackEffect : std::uint8_t { Smoke, ShieldBubble, Jump, SpawnTurret, Firefoam, Launch };
+enum class PackEffect : std::uint8_t {
+  Smoke,
+  ShieldBubble,
+  Jump,
+  SpawnTurret,
+  Firefoam,
+  Launch,
+  SpawnDrone,
+  DisruptorFlare,
+  ToxGas,
+};
 
 // The pack family of an apparel verb whose cast is ported, by its verb class
 // (and, for a launch, the Building_TurretGun its Projectile_SpawnsThing

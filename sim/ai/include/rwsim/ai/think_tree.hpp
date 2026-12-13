@@ -139,7 +139,8 @@ struct ThinkTreeInsert {
 inline constexpr std::string_view kMechControlTag = "Mechanoid_PostMentalState";
 
 struct ThinkTreeBuildOptions {
-  std::vector<std::string> trees{"Humanlike", "HumanlikeConstant", "Mechanoid", "MechConstant", "Animal", "AnimalConstant"};
+  std::vector<std::string> trees{"Humanlike", "HumanlikeConstant", "Mechanoid", "MechConstant",
+                                 "Animal",    "AnimalConstant",    "Drone",     "HunterDroneConstant"};
   std::vector<std::string> duties{"AssaultColony",         "Defend",          "DefendBase",
                                   "Escort",                "Follow",          "HuntEnemiesIndividual",
                                   "HuntDownColonists",     "ExitMapBest",     "ExitMapRandom",

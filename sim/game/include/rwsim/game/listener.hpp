@@ -110,6 +110,8 @@ class GameListener final : public WorldListener {
   void ce_start_equip_from_inventory_job(World& world, Pawn& pawn, Thing& weapon) override;
   void ce_suspend_current_job(World& world, Pawn& pawn) override;
   void ce_pawn_holdings_changed(World& world, Pawn& pawn) override;
+  void thing_post_spawn_setup(World& world, Thing& thing) override;
+  void mech_power_cell_kill(World& world, Pawn& pawn) override;
   void ce_thing_spawn_setup(World& world, Thing& thing) override;
   bool ce_try_start_cast_checks(World& world, Pawn& pawn, const VerbRef& verb, const LocalTarget& cast_target,
                                 const LocalTarget& destination) override;

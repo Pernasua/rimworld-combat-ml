@@ -824,6 +824,19 @@ struct DangerTrackerState {
   std::vector<int> danger_array;
 };
 
+// RimWorld.CompHunterDrone's runtime fuse state on a Drone_Hunter pawn.
+struct HunterDroneState {
+  bool wick_started = false;
+  int wick_ticks = 0;
+  bool detonated = false;
+};
+
+// RimWorld.CompReleaseGas's runtime release state (Apparel_PackTox).
+struct ReleaseGasState {
+  int remaining_gas = 0;
+  bool started = false;
+};
+
 // The combat random streams opened for one thing on one tick: each stream
 // combat opens with the thing as its entity takes the next sub, so two
 // actions of the same thing in one tick (two hits on one victim) draw

@@ -276,8 +276,11 @@ TEST_CASE("loadout: a bad override is refused at load with its path and the reas
           "Steel cannot make Apparel_Duster");
   refuses(R"({"apparel": [{"def": "Apparel_PackJump", "stuff": "Steel"}]})", ".apparel[0].stuff",
           "Apparel_PackJump is not made from stuff");
-  refuses(R"({"apparel": ["Apparel_PackTox"]})", ".apparel[0]",
-          "Apparel_PackTox's Verb_DeployToxPack is not a utility pack's verb");
+  refuses(R"({"apparel": ["Apparel_PsychicShockLance"]})", ".apparel[0]",
+          "Apparel_PsychicShockLance's Verb_CastTargetEffectLances is not a utility pack's verb");
+  (void)parse(duel_with_pawn(Json::parse(R"({"apparel": ["Apparel_PackTox"]})")));
+  (void)parse(duel_with_pawn(Json::parse(R"({"apparel": ["Apparel_PackHunter"]})")));
+  (void)parse(duel_with_pawn(Json::parse(R"({"apparel": ["Apparel_DisruptorFlarePack"]})")));
   refuses(R"({"apparel": []})", ".apparel", "list at least one apparel");
   refuses(R"({"apparel": ["Apparel_CerebrexNode"]})", ".apparel[0]", "Apparel_CerebrexNode gives abilities");
   refuses(R"({"psycasts": {"abilities": ["Stun"]}})", ".psycasts.psylink_level", "missing");

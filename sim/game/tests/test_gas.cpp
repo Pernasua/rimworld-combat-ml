@@ -49,18 +49,20 @@ TEST_CASE("the state hash reads the gas grid once the fight has had gas, and lea
   CHECK(plain.sim.state_hash() != cleared.sim.state_hash());
 }
 
-TEST_CASE("a pawn standing in tox gas reaches the deferred tox gas exposure at its 50-tick gas check") {
+TEST_CASE("a pawn standing in tox gas gains ToxGasExposure and ToxicBuildup at its 50-tick gas check") {
   Fight fight({20, 20});
   Pawn& pawn = fight.spawn_human(fight.colony, {10, 10});
   fight.sim.start();
   // 81 cells' worth floods the cells around, so the pawn is in tox gas wherever it wanders by then.
   fight.map->gas_grid().add_gas({10, 10}, GasType::ToxGas, 81 * 255);
-  // GasUtility.PawnGasEffectsTickInterval runs on Thing.IsHashIntervalTick(50, delta): a humanlike with no
-  // immune apparel or gene would gain ToxGasExposure and toxic buildup there.
+  // GasUtility.PawnGasEffectsTickInterval runs on Thing.IsHashIntervalTick(50, delta).
   int check = fight.world.tick() + 1;
   while (!gen::is_hash_interval_tick(check, static_cast<int>(pawn.id), 50, 1)) ++check;
   fight.sim.run(check - fight.world.tick() - 1);
-  CHECK_THROWS_AS(fight.sim.tick(), std::logic_error);
+  CHECK(!health::has_hediff(pawn, fight.pack->get<HediffDef>("ToxGasExposure")));
+  fight.sim.tick();
+  CHECK(health::has_hediff(pawn, fight.pack->get<HediffDef>("ToxGasExposure")));
+  CHECK(health::has_hediff(pawn, fight.pack->get<HediffDef>("ToxicBuildup")));
 }
 
 TEST_CASE("a pawn in blind smoke takes no gas effect, and a low-shield ticks and burns out through the tick list") {
@@ -93,7 +95,9 @@ TEST_CASE("a mechanoid in tox gas is never harmed by it, and a gas mask spares a
   health::pawn_gas_effects_tick_interval(fight.world, lancer, 50);
   CHECK(!health::is_affected_by_gas_exposure(lancer));
   CHECK(lancer.health.hediffs.empty());
-  CHECK_THROWS_AS(health::pawn_gas_effects_tick_interval(fight.world, human, 50), std::logic_error);
+  health::pawn_gas_effects_tick_interval(fight.world, human, 50);
+  CHECK(health::has_hediff(human, fight.pack->get<HediffDef>("ToxGasExposure")));
+  CHECK(health::has_hediff(human, fight.pack->get<HediffDef>("ToxicBuildup")));
   // Blind smoke alone does nothing to the human.
   Pawn& smoked = fight.spawn_human(fight.colony, {15, 10});
   fight.map->gas_grid().add_gas({15, 10}, GasType::BlindSmoke, 255);

@@ -213,6 +213,9 @@ void try_spread_to(World& world, Fire& fire, Cell c, bool adjacent, Rand& rand);
 // CompAIUsablePack.CompTick with CompFirefoamPack (apparel_verbs.cpp).
 void apparel_reloadable_comp_tick(Thing& apparel);
 void ai_usable_pack_comp_tick(World& world, Thing& apparel, const CompProperties_AIUSablePack& props);
+void release_gas_comp_tick(World& world, Thing& thing);
+void hunter_drone_comp_tick(World& world, Thing& thing);
+void hunter_drone_comp_tick_interval(World& world, Pawn& pawn, int delta);
 // The TryCastShot of the pack verbs that launch nothing (Verb_SmokePop,
 // Verb_DeployBroadshield, Verb_FirefoamPop, Verb_Jump), empty for any other
 // verb class (apparel_verbs.cpp).

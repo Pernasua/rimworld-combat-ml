@@ -130,6 +130,12 @@ struct Thing {
   // when the def has the comp: make_thing makes it, spawning fills it
   // (PostSpawnSetup).
   std::optional<MechPowerCellState> mech_power_cell;
+  // RimWorld.CompHunterDrone's fuse state (combat/combat_state.hpp), present
+  // when the def has CompProperties_HunterDrone.
+  std::optional<HunterDroneState> hunter_drone;
+  // RimWorld.CompReleaseGas's gas release state (combat/combat_state.hpp),
+  // present when the def has CompProperties_ReleaseGas.
+  std::optional<ReleaseGasState> release_gas;
   // CombatExtended.CompArmorDurability's state (combat/combat_state.hpp),
   // present when the def has CompProperties_ArmorDurability: make_thing makes
   // it full (PostPostMake) and combat writes it.

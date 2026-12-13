@@ -8,7 +8,9 @@
 #include <vector>
 
 #include "internal.hpp"
+#include "rwsim/combat/ability.hpp"
 #include "rwsim/combat/apparel_verbs.hpp"
+#include "rwsim/data/pawn_kind_defs.hpp"
 #include "rwsim/combat/combat.hpp"
 #include "rwsim/combat/explosion.hpp"
 #include "rwsim/combat/fire.hpp"
@@ -313,6 +315,36 @@ void spawns_thing_impact(World& world, Projectile& projectile) {
   }
 }
 
+// Projectile_SpawnsPawn and Projectile_SpawnsPawnZeroAge (Odyssey's
+// Grenade_HunterPack): spawns a zero-age pawn of spawnsPawnKind on the impact
+// cell (or first standable adjacent cell without a building) belonging to the
+// launcher's faction.
+void spawns_pawn_impact(World& world, Projectile& projectile) {
+  const ProjectileState state = projectile.projectile;
+  const ProjectileProperties& props = projectile_props(projectile);
+  base_impact(world, projectile);
+  const Map& map = world.map();
+  Cell loc = projectile.position;
+  if (props.try_adjacent_free_spaces && gen_grid::get_first_building(loc, map) != nullptr) {
+    for (const Cell offset : gen_adj::kAdjacentCells) {
+      const Cell c = loc + offset;
+      if (!c.in_bounds(map.size())) continue;
+      if (gen_grid::get_first_building(c, map) == nullptr && gen_grid::standable(c, map)) {
+        loc = c;
+        break;
+      }
+    }
+  }
+  const PawnKindDef& kind = *props.spawns_pawn_kind;
+  Pawn& pawn = *as_pawn(make_thing(world, kind.race));
+  pawn.kind_def = &kind;
+  pawn.faction = state.launcher != nullptr ? state.launcher->faction : kNoFaction;
+  pawn.gender = Gender::None;
+  pawn.age_biological_ticks = 0;
+  for (const AbilityDef* ability : kind.abilities) gain_ability(pawn, *ability);
+  spawn(world, pawn, loc);
+}
+
 // Projectile_Liquid.DoImpact on one cell (the projectile still on the map):
 // with filth, its chance and count are drawn (the filth itself is deferred
 // with filth) for a cell that is not filled; then every thing of the cell
@@ -366,6 +398,8 @@ void liquid_impact(World& world, Projectile& projectile, Thing* hit_thing, Rand&
 void impact(World& world, Projectile& projectile, Thing* hit_thing, Rand& rand, bool blocked_by_shield = false) {
   if (is_a(projectile, "Projectile_Liquid")) {
     liquid_impact(world, projectile, hit_thing, rand);
+  } else if (is_a(projectile, "Projectile_SpawnsPawnZeroAge") || is_a(projectile, "Projectile_SpawnsPawn")) {
+    spawns_pawn_impact(world, projectile);
   } else if (is_a(projectile, "Projectile_SpawnsThing")) {
     spawns_thing_impact(world, projectile);
   } else if (is_a(projectile, "Projectile_Explosive")) {
@@ -731,19 +765,27 @@ std::optional<std::string> unsupported_projectile(const ThingDef& projectile_def
   const std::string& thing_class = projectile_def.thing_class;
   const bool spark = is_a(thing_class, "Spark");
   const bool spawns_thing = is_a(thing_class, "Projectile_SpawnsThing");
+  const bool spawns_pawn = is_a(thing_class, "Projectile_SpawnsPawnZeroAge") || is_a(thing_class, "Projectile_SpawnsPawn");
   const bool liquid = is_a(thing_class, "Projectile_Liquid");
   if (!is_a(thing_class, "Bullet") && !is_a(thing_class, "Projectile_Explosive") &&
       !is_a(thing_class, "Projectile_DoomsdayRocket") && !spark && !is_a(thing_class, "FireArrow") &&
-      !spawns_thing && !liquid) {
+      !spawns_thing && !spawns_pawn && !liquid) {
     return "the impact of " + thing_class + " (" + projectile_def.def_name +
            ") is deferred (docs/ARCHITECTURE.md, Deferred (combat))";
   }
   const ProjectileProperties& props = *projectile_def.projectile;
+  if (spawns_pawn) {
+    if (props.spawns_pawn_kind == nullptr || props.spawns_pawn_kind->race == nullptr) {
+      return projectile_def.def_name + ": a Projectile_SpawnsPawn without spawnsPawnKind is unsupported";
+    }
+    return std::nullopt;
+  }
   if (spawns_thing) {
-    // The capsules that spawn something other than a building (Anomaly's
-    // disruptor flare, CompDisruptorFlare) are not ported.
-    if (props.spawns_thing_def == nullptr || props.spawns_thing_def->category != ThingCategory::Building) {
-      return projectile_def.def_name + ": a Projectile_SpawnsThing that spawns no building is deferred";
+    const bool building = props.spawns_thing_def != nullptr && props.spawns_thing_def->category == ThingCategory::Building;
+    const bool flare = props.spawns_thing_def != nullptr &&
+                       props.spawns_thing_def->comp_properties<CompProperties_DisruptorFlare>() != nullptr;
+    if (!building && !flare) {
+      return projectile_def.def_name + ": a Projectile_SpawnsThing that spawns no building or disruptor flare is deferred";
     }
     return std::nullopt;
   }

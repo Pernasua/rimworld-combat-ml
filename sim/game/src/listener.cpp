@@ -15,6 +15,7 @@
 #include "rwsim/ai/pawn_util.hpp"
 #include "rwsim/ai/suppression.hpp"
 #include "rwsim/combat/ability.hpp"
+#include "rwsim/combat/apparel_verbs.hpp"
 #include "rwsim/combat/ce_ammo.hpp"
 #include "rwsim/combat/ce_bipod.hpp"
 #include "rwsim/combat/ce_fire.hpp"
@@ -240,6 +241,9 @@ void GameListener::pawn_pre_death(World& world, Pawn& pawn, const DamageInfo* di
   // pawn's apparel); the relations and connections trackers lie outside a
   // fight.
   combat::clear_cur_melee_verb(world, pawn);
+  for (Thing* apparel : pawn.apparel) {
+    if (apparel->release_gas.has_value()) combat::release_gas_notify_wearer_died(*apparel);
+  }
   // Pawn.DropBeforeDying: a pawn in a carrier's hands drops at the carrier's
   // cell, Near (its ThingOwner.TryDrop), and dies on the map; then the death's
   // thoughts (PawnDiedOrDownedThoughtsUtility.TryGiveThoughts; the lost and
@@ -305,6 +309,9 @@ void GameListener::pawn_post_death(World& world, Pawn& pawn, const DamageInfo* d
       combat::do_explosion(world, params);
     }
   }
+  if (was_spawned && dinfo != nullptr && pawn.hunter_drone.has_value()) {
+    combat::hunter_drone_detonate(world, pawn);
+  }
   if (tap_ != nullptr) tap_->pawn_post_death(world, pawn, dinfo, was_spawned);
 }
 
@@ -355,6 +362,9 @@ void GameListener::pawn_despawned(World& world, Pawn& pawn) {
   ai_on_pawn_despawned(world, ai_, pawn);
   notify_situational_thoughts_dirty(pawn);
   combat::clear_cur_melee_verb(world, pawn);
+  for (Thing* apparel : pawn.apparel) {
+    if (apparel->release_gas.has_value()) combat::release_gas_notify_wearer_died(*apparel);
+  }
   if (tap_ != nullptr) tap_->pawn_despawned(world, pawn);
 }
 
@@ -620,6 +630,31 @@ void GameListener::ce_pawn_holdings_changed(World& world, Pawn& pawn) {
   if (tap_ != nullptr) tap_->ce_pawn_holdings_changed(world, pawn);
 }
 
+void GameListener::thing_post_spawn_setup(World& world, Thing& thing) {
+  // CompDisruptorFlare.PostSpawnSetup: runs in both Vanilla and Combat Extended.
+  if (thing.def->comp_properties<CompProperties_DisruptorFlare>() != nullptr) {
+    combat::disruptor_flare_post_spawn_setup(world, thing);
+  }
+  if (tap_ != nullptr) tap_->thing_post_spawn_setup(world, thing);
+}
+
+void GameListener::mech_power_cell_kill(World& world, Pawn& pawn) {
+  // CompMechPowerCell.KillPowerProcessor: destroy BloodPumpingSource parts,
+  // then kill the pawn if still alive.
+  const BodyPartTagDef* pumping = world.pack().find<BodyPartTagDef>("BloodPumpingSource");
+  const HediffDef& missing = world.pack().get<HediffDef>("MissingBodyPart");
+  if (pumping != nullptr) {
+    const BodyDef& body_def = health::body(pawn);
+    for (const BodyPartRecord* part : body_def.all_parts) {
+      if (part != nullptr && std::ranges::find(part->def->tags, pumping) != part->def->tags.end()) {
+        static_cast<void>(health::add_hediff(world, pawn, missing, part));
+      }
+    }
+  }
+  if (!pawn.dead()) health::kill(world, pawn, nullptr);
+  if (tap_ != nullptr) tap_->mech_power_cell_kill(world, pawn);
+}
+
 void GameListener::ce_thing_spawn_setup(World& world, Thing& thing) {
   // CompInventory.PostSpawnSetup, then Building_TurretGunCE.SpawnSetup's
   // steps after its base.
@@ -631,11 +666,6 @@ void GameListener::ce_thing_spawn_setup(World& world, Thing& thing) {
   }
   // BipodComp.PostSpawnSetup.
   if (thing.bipod.has_value()) combat::ce::bipod_post_spawn_setup(thing);
-  // CompDisruptorFlare.PostSpawnSetup: only Combat Extended's bioferrite flare
-  // round spawns a disruptor flare in a fight.
-  if (thing.def->comp_properties<CompProperties_DisruptorFlare>() != nullptr) {
-    combat::disruptor_flare_post_spawn_setup(world, thing);
-  }
   if (tap_ != nullptr) tap_->ce_thing_spawn_setup(world, thing);
 }
 

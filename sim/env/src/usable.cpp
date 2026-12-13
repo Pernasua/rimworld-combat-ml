@@ -151,6 +151,12 @@ std::uint16_t pack_effects(combat::PackEffect effect) {
     case combat::PackEffect::SpawnTurret: return effect_bit(EffectFamily::SpawnTurret);
     case combat::PackEffect::Firefoam: return effect_bit(EffectFamily::Firefoam);
     case combat::PackEffect::Launch: return effect_bit(EffectFamily::Damage);
+    case combat::PackEffect::SpawnDrone:
+      return effect_bit(EffectFamily::SpawnTurret) | effect_bit(EffectFamily::Damage);
+    case combat::PackEffect::DisruptorFlare:
+      return effect_bit(EffectFamily::Stun) | effect_bit(EffectFamily::Debuff);
+    case combat::PackEffect::ToxGas:
+      return effect_bit(EffectFamily::Damage) | effect_bit(EffectFamily::Debuff);
   }
   throw std::logic_error("unknown pack effect");
 }
