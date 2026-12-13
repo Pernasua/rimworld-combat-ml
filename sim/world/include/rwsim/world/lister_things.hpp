@@ -17,6 +17,7 @@
 
 namespace rwsim {
 
+struct Building;
 struct Thing;
 
 // Verse.ListerThingsUse.
@@ -55,6 +56,15 @@ class ListerThings {
   }
   const std::vector<Thing*>& things_matching(const ThingRequest& request) const;
 
+  // Global-lister fast indices maintained in exact all_things() insertion order
+  // so env builders skip full-map scans over thousands of walls, floors, and items.
+  bool has_blocking_edifice() const { return blocking_edifice_count_ > 0; }
+  const std::vector<Thing*>& combat_structure_candidates() const { return combat_structure_candidates_; }
+  const std::vector<Thing*>& hazard_candidates() const { return hazard_candidates_; }
+  const std::vector<const Thing*>& lifespan_impassable_buildings() const { return lifespan_impassable_buildings_; }
+  const std::vector<Building*>& mannable_turrets() const { return mannable_turrets_; }
+  const std::vector<Building*>& outfit_stands() const { return outfit_stands_; }
+
  private:
   const std::vector<Thing*>& group_list(ThingRequestGroup group) const {
     return lists_by_group_[static_cast<std::size_t>(group)];
@@ -68,6 +78,12 @@ class ListerThings {
   std::unordered_map<const ThingDef*, std::vector<Thing*>> lists_by_def_;
   std::array<std::vector<Thing*>, kThingRequestGroupCount> lists_by_group_;
   std::vector<Thing*> empty_;
+  int blocking_edifice_count_ = 0;
+  std::vector<Thing*> combat_structure_candidates_;
+  std::vector<Thing*> hazard_candidates_;
+  std::vector<const Thing*> lifespan_impassable_buildings_;
+  std::vector<Building*> mannable_turrets_;
+  std::vector<Building*> outfit_stands_;
 };
 
 }  // namespace rwsim

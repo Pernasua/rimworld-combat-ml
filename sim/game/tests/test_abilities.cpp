@@ -19,6 +19,7 @@
 #include "ability_fixture.hpp"
 #include "rwsim/ai/abilities.hpp"
 #include "rwsim/combat/ability.hpp"
+#include "rwsim/combat/equipment.hpp"
 #include "rwsim/core/gen_hash.hpp"
 #include "rwsim/core/ticks.hpp"
 #include "rwsim/data/ability_defs.hpp"
@@ -443,4 +444,31 @@ TEST_CASE("abilities: the controller's UseAbility command casts through the lega
   CHECK(apply_command(scene.fight.world, scene.fight.sim.ai(), scene.caster, command));
   CHECK(casting_job(scene.caster, stun));
   CHECK(scene.caster.ai.cur_job->player_forced);
+}
+
+TEST_CASE("abilities: dropping an equippable-ability weapon mid-cast fails cleanly without throwing") {
+  Fight fight({30, 21}, 23);
+  Pawn& caster = fight.defender(Cell(10, 10), "Gun_HellcatRifle");
+  Pawn& enemy = fight.raider(Cell(16, 10), "Gun_Autopistol");
+  fight.sim.start();
+  Thing* rifle = primary(caster);
+  REQUIRE(rifle != nullptr);
+  REQUIRE(rifle->equippable_ability.has_value());
+  const int burst_id = rifle->equippable_ability->id;
+
+  // Start casting the Hellcat Rifle's FireBurst ability, enter warmup, then drop
+  // the weapon before the shot fires.
+  Command command;
+  command.kind = CommandKind::UseAbility;
+  command.ability = burst_id;
+  command.target = LocalTarget(&enemy);
+  REQUIRE(apply_command(fight.world, fight.sim.ai(), caster, command));
+  REQUIRE(casting_job(caster, burst_id));
+  fight.sim.tick();
+  Thing* dropped = nullptr;
+  REQUIRE(combat::try_drop_equipment(fight.world, caster, *rifle, caster.position, &dropped));
+  CHECK(combat::find_ability(caster, burst_id) == nullptr);
+  CHECK(caster.combat.stance.kind != StanceKind::Warmup);
+  for (int i = 0; i < 30; ++i) fight.sim.tick();
+  CHECK(!casting_job(caster, burst_id));
 }

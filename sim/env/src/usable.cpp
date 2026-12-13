@@ -404,9 +404,8 @@ void weapon_order_usables(const World& world, const Pawn& pawn, std::vector<Usab
 void gear_order_usables(const World& world, std::vector<Usable>& out) {
   const ListerThings& lister = world.map().lister_things();
   if (!lister.things_in_group(ThingRequestGroup::Apparel).empty()) out.push_back(Usable{.kind = UsableKind::WearApparel});
-  const std::vector<Thing*>& buildings = lister.things_in_group(ThingRequestGroup::BuildingArtificial);
-  if (std::ranges::any_of(buildings, [](const Thing* thing) {
-        const Building* stand = as_building(*thing);
+  const std::vector<Building*>& stands = lister.outfit_stands();
+  if (std::ranges::any_of(stands, [](const Building* stand) {
         return stand != nullptr && stand->outfit_stand.has_value() && !stand->outfit_stand->held.empty();
       })) {
     out.push_back(Usable{.kind = UsableKind::UseOutfitStand});

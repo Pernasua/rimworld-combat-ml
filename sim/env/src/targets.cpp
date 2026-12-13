@@ -49,14 +49,7 @@ bool next_to_participant(const DecisionContext& ctx, const Building& building) {
 // Whether the map holds an edifice that first_blocking_building can name: an
 // impassable one, a door or a fence (a pass-through edifice is named only
 // before one of those).
-bool any_blocking_edifice(const Map& map) {
-  return std::ranges::any_of(map.lister_things().all_things(), [](const Thing* thing) {
-    const Building* building = as_building(*thing);
-    if (building == nullptr || !building->spawned || !building->def->is_edifice()) return false;
-    return building->door.has_value() || building->def->passability == Traversability::Impassable ||
-           building->def->building->is_fence;
-  });
-}
+bool any_blocking_edifice(const Map& map) { return map.lister_things().has_blocking_edifice(); }
 
 std::vector<Building*> path_blockers(const DecisionContext& ctx) {
   std::vector<Building*> blockers;
@@ -112,10 +105,12 @@ const BuildingDefFlags& building_def_flags(const World& world, const ThingDef& d
 void collect_structures(const DecisionContext& ctx, std::vector<StructureInfo>& out) {
   out.clear();
   const World& world = *ctx.world;
+  const Map& map = ctx.map();
   const std::vector<Building*> blockers = path_blockers(ctx);
   std::vector<std::pair<const PowerNet*, int>> defenses_by_net;
-  for (Thing* thing : ctx.map().lister_things().all_things()) {
-    if (thing == nullptr || !thing->spawned || thing->destroyed || thing->def == nullptr) continue;
+
+  const auto consider = [&](Thing* thing) {
+    if (thing == nullptr || !thing->spawned || thing->destroyed || thing->def == nullptr || thing->map != &map) return;
     Building* building = as_building(*thing);
     if (building == nullptr) {
       // Spawned shootable explosive items on the ground (Chemfuel, mortar
@@ -130,11 +125,11 @@ void collect_structures(const DecisionContext& ctx, std::vector<StructureInfo>& 
         info.flammable = combat::flammable_now(world, *thing);
         out.push_back(info);
       }
-      continue;
+      return;
     }
     const ThingDef& def = *building->def;
     const BuildingDefFlags& flags = building_def_flags(world, def);
-    if (flags.untargetable_power) continue;
+    if (flags.untargetable_power) return;
     StructureInfo info;
     info.thing = building;
     info.turret = flags.turret;
@@ -147,10 +142,10 @@ void collect_structures(const DecisionContext& ctx, std::vector<StructureInfo>& 
     info.path_blocker = std::ranges::find(blockers, building) != blockers.end();
     const bool ordinary = info.turret || info.door || info.cover || info.power_or_explosive ||
                           info.high_value || info.path_blocker;
-    if (!ordinary && !flags.exposed_power) continue;
+    if (!ordinary && !flags.exposed_power) return;
     info.relation = relation_of(ctx, *building);
     if (flags.exposed_power && info.relation == Relation::Hostile) {
-      if (const PowerNet* net = ctx.map().power_grid().net_for(*building)) {
+      if (const PowerNet* net = map.power_grid().net_for(*building)) {
         auto found = std::ranges::find(defenses_by_net, net, &std::pair<const PowerNet*, int>::first);
         if (found == defenses_by_net.end()) {
           const int defenses = static_cast<int>(std::ranges::count_if(net->consumers(), [&](const Building* consumer) {
@@ -168,9 +163,21 @@ void collect_structures(const DecisionContext& ctx, std::vector<StructureInfo>& 
         }
       }
     }
-    if (!ordinary && info.powered_defenses == 0) continue;
+    if (!ordinary && info.powered_defenses == 0) return;
     info.flammable = combat::flammable_now(world, *building);
     out.push_back(info);
+  };
+
+  for (Thing* thing : map.lister_things().combat_structure_candidates()) consider(thing);
+  const auto already_added = [&](const Thing* thing) {
+    return std::ranges::any_of(out, [&](const StructureInfo& info) { return info.thing == thing; });
+  };
+  for (Building* blocker : blockers) {
+    if (blocker != nullptr && !already_added(blocker)) consider(blocker);
+  }
+  for (const ThingId id : ctx.episode->high_value_things) {
+    Thing* thing = ctx.world->find(id);
+    if (thing != nullptr && as_building(*thing) != nullptr && !already_added(thing)) consider(thing);
   }
   const Cell origin = ctx.pawn->position;
   const auto priority = [](const StructureInfo& info) {

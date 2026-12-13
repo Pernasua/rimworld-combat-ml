@@ -117,9 +117,8 @@ std::optional<BotChoice> defend_with_turret(World& world, Pawn& pawn, const Part
   Building* nearest = nullptr;
   int best_distance = 50 * 50;
   const Usable order{.kind = UsableKind::ManTurret};
-  for (Thing* thing : pawn.map->lister_things().things_in_group(ThingRequestGroup::BuildingArtificial)) {
-    Building* turret = as_building(*thing);
-    if (turret == nullptr || turret->faction != pawn.faction || !turret->mannable || !turret->turret) continue;
+  for (Building* turret : pawn.map->lister_things().mannable_turrets()) {
+    if (turret == nullptr || turret->faction != pawn.faction) continue;
     const Cell seat = interaction_cell(*turret);
     const int distance = pawn.position.distance_to_squared(seat);
     if (distance >= best_distance || (participant.allowed_area && !participant.allowed_area->contains(seat)) ||

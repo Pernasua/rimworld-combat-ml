@@ -409,7 +409,7 @@ bool is_touch_ability_verb(const VerbProperties& properties) {
 
 bool try_cast_shot_ability(World& world, Pawn& caster, VerbRef ref) {
   AbilityState* ability = ability_of_verb(caster, ref);
-  if (ability == nullptr) throw std::logic_error(describe(caster) + " casts an ability it lacks");
+  if (ability == nullptr) return false;
   const LocalTarget target = ability->verb.current_target;
   const LocalTarget destination = ability->verb.current_destination;
   const bool jump = is_jump_ability_verb(verb_props(*ability));
@@ -805,8 +805,10 @@ bool activate(World& world, Pawn& pawn, AbilityState& ability, LocalTarget targe
     if (def.is_psycast() && !can_apply_psycast_to(world, *self, affected)) continue;
     for (const Poly<AbilityCompProperties>& comp : def.comps) {
       self = find_ability(pawn, id);
+      if (self == nullptr) break;
       detail::effect_apply(world, pawn, *self, *comp, affected, destination, rand);
     }
+    if (self == nullptr) break;
   }
   // CompAbilityEffect.PostApplied: only comps outside the suite override it
   // (AnimalRoar, EffecterOnCaster, ResurrectMech).
@@ -816,7 +818,7 @@ bool activate(World& world, Pawn& pawn, AbilityState& ability, LocalTarget targe
 
 void ability_started_casting(Pawn& pawn, int ability_id) {
   AbilityState* ability = find_ability(pawn, ability_id);
-  if (ability == nullptr) throw std::logic_error(describe(pawn) + " starts casting an ability it lacks");
+  if (ability == nullptr) return;
   for (std::size_t i = 0; i < ability->def->comps.size(); ++i) {
     if (const std::optional<int> ticks = detail::effect_pre_cast_ticks(*ability->def->comps[i])) {
       ability->pre_cast_actions.push_back(AbilityPreCast{static_cast<int>(i), *ticks});

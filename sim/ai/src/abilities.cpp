@@ -106,7 +106,7 @@ std::vector<std::unique_ptr<Toil>> JobDriver_CastAbility::make_new_toils() {
   // FailOn: the ability can no longer cast and is not casting.
   add_fail_condition([this] {
     const AbilityState* ability = combat::find_ability(pawn(), job().ability);
-    if (ability == nullptr) throw std::logic_error(describe(pawn()) + " casts an ability it lacks");
+    if (ability == nullptr) return true;
     return !combat::can_cast(world(), pawn(), *ability) && !combat::casting(pawn(), *ability);
   });
   // The finish action of a job def that is ability casting starts the
@@ -144,7 +144,7 @@ std::vector<std::unique_ptr<Toil>> JobDriver_CastAbilityMelee::make_new_toils() 
   // FailOn: the ability can no longer cast and is not casting.
   add_fail_condition([this] {
     const AbilityState* ability = combat::find_ability(pawn(), job().ability);
-    if (ability == nullptr) throw std::logic_error(describe(pawn()) + " casts an ability it lacks");
+    if (ability == nullptr) return true;
     return !combat::can_cast(world(), pawn(), *ability) && !combat::casting(pawn(), *ability);
   });
   std::vector<std::unique_ptr<Toil>> toils;
@@ -153,7 +153,7 @@ std::vector<std::unique_ptr<Toil>> JobDriver_CastAbilityMelee::make_new_toils() 
   auto go = toils::goto_thing(*this, TargetIndex::A, PathEndMode::Touch);
   go->add_fail_condition([this] {
     const AbilityState* ability = combat::find_ability(pawn(), job().ability);
-    if (ability == nullptr) throw std::logic_error(describe(pawn()) + " casts an ability it lacks");
+    if (ability == nullptr) return true;
     return !combat::can_apply_on(world(), pawn(), *ability, job().target_a);
   });
   toils.push_back(std::move(go));

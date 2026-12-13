@@ -88,9 +88,12 @@ void GasGrid::recalculate_ever_had_gas() {
 
 void GasGrid::set_direct(int index, std::uint8_t smoke, std::uint8_t toxic, std::uint8_t rot_stink,
                          std::uint8_t deadlife) {
-  density_[static_cast<std::size_t>(index)] =
-      (static_cast<std::uint32_t>(rot_stink) << 16) | (static_cast<std::uint32_t>(toxic) << 8) |
-      static_cast<std::uint32_t>(smoke) | (static_cast<std::uint32_t>(deadlife) << 24);
+  const std::size_t at = static_cast<std::size_t>(index);
+  const bool had_smoke = (density_[at] & 0xFFu) != 0u;
+  const bool has_smoke = smoke != 0u;
+  if (had_smoke != has_smoke) blind_smoke_cells_ += has_smoke ? 1 : -1;
+  density_[at] = (static_cast<std::uint32_t>(rot_stink) << 16) | (static_cast<std::uint32_t>(toxic) << 8) |
+                 static_cast<std::uint32_t>(smoke) | (static_cast<std::uint32_t>(deadlife) << 24);
 }
 
 void GasGrid::tick() {
@@ -192,7 +195,7 @@ bool GasGrid::gas_can_move_to(Cell c) const {
 void GasGrid::notify_thing_spawned(const Thing& thing) {
   if (!thing.spawned || thing.def->fillage() != FillCategory::Full) return;
   for (const Cell c : gen_adj::occupied_rect(thing)) {
-    if (any_gas_at(c)) density_[static_cast<std::size_t>(index(c))] = 0u;
+    if (any_gas_at(c)) set_direct(index(c), 0, 0, 0, 0);
   }
 }
 

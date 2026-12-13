@@ -408,9 +408,8 @@ void CellGeneration::mannable() {
   const auto& area = ctx_.self->allowed_area;
   if (const Building* own = crewed_turret(me_)) add(G::Mannable, own->position);
   std::vector<std::tuple<bool, int, Cell>> found;
-  for (Thing* thing : map_.lister_things().things_in_group(ThingRequestGroup::BuildingArtificial)) {
-    Building* turret = as_building(*thing);
-    if (turret == nullptr || !turret->mannable || !turret->turret || turret->faction != me_.faction) continue;
+  for (Building* turret : map_.lister_things().mannable_turrets()) {
+    if (turret == nullptr || turret->faction != me_.faction) continue;
     const Cell seat = interaction_cell(*turret);
     if ((area && !area->contains(seat)) ||
         (ctx_.travel_ticks(seat) < 0 && !can_man_turret(world_, me_, *turret))) continue;
@@ -432,8 +431,7 @@ void CellGeneration::gear() {
     const GearDescription gear = describe_gear(world_, me_, thing->position);
     found.emplace_back(!gear.upgrade, thing->position.distance_to_squared(me_.position), thing->position);
   }
-  for (const Thing* thing : map_.lister_things().things_in_group(ThingRequestGroup::BuildingArtificial)) {
-    const Building* stand = as_building(*thing);
+  for (const Building* stand : map_.lister_things().outfit_stands()) {
     if (stand == nullptr || !stand->outfit_stand.has_value() || stand->outfit_stand->held.empty()) continue;
     const Cell seat = interaction_cell(*stand);
     if (ctx_.travel_ticks(seat) < 0) continue;

@@ -90,6 +90,7 @@ class GasGrid {
   int cycle_index_dissipation() const { return cycle_index_dissipation_; }
   const std::array<Cell, 4>& cardinal_directions() const { return cardinal_directions_; }
   bool gas_added_this_fight() const { return gas_added_this_fight_; }
+  int blind_smoke_cell_count() const { return blind_smoke_cells_; }
   const std::vector<std::uint32_t>& packed_densities() const { return density_; }
 
  private:
@@ -121,6 +122,7 @@ class GasGrid {
   std::array<Cell, 4> cardinal_directions_;
   bool any_gas_ever_added_ = false;
   bool gas_added_this_fight_ = false;
+  int blind_smoke_cells_ = 0;
   // FloodFiller's traversal grid for Overflow: visited cells, reset after each fill.
   std::vector<std::uint8_t> flood_visited_;
 };

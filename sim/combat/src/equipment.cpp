@@ -100,7 +100,7 @@ void notify_equipment_added(World&, Pawn& pawn, Thing& equipment) {
   notify_equipped(pawn, equipment);
 }
 
-void notify_equipment_removed(World& world, Pawn&, Thing& equipment, bool by_spawn) {
+void notify_equipment_removed(World& world, Pawn& pawn, Thing& equipment, bool by_spawn) {
   // ThingWithComps.Notify_Unequipped: the comps in the def's order.
   for (const Poly<CompProperties>& comp : equipment.def->comps) {
     if (comp == nullptr) continue;
@@ -108,7 +108,18 @@ void notify_equipment_removed(World& world, Pawn&, Thing& equipment, bool by_spa
       // CompEquippableAbility.Notify_Unequipped overrides CompEquippable's
       // without calling it: Pawn_AbilityTracker.Notify_TemporaryAbilitiesChanged
       // only, and the ability left with the primary
-      // (all_abilities_for_reading reads the equipment).
+      // (all_abilities_for_reading reads the equipment). Cancel any warmup or
+      // burst still referencing the removed ability so stance/verb ticks do not
+      // resolve a missing VerbSource::Ability after the weapon is dropped.
+      if (equipment.equippable_ability.has_value()) {
+        const VerbRef ability_verb = ability_verb_ref(pawn, *equipment.equippable_ability);
+        if (pawn.combat.stance.kind == StanceKind::Warmup && pawn.combat.stance.verb == ability_verb) {
+          cancel_busy_stance(world, pawn, BusyCancelMode::Soft);
+        }
+        if (equipment.equippable_ability->verb.state == VerbState::Bursting) {
+          detail::reset_verb(equipment.equippable_ability->verb);
+        }
+      }
       continue;
     }
     if (comp->comp_class == "CompEquippable") {

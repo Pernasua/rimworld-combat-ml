@@ -1684,17 +1684,20 @@ void shield_rows(const DecisionContext& ctx, std::vector<HazardRow>& out) {
 void smoke_rows(const DecisionContext& ctx, std::vector<HazardRow>& out) {
   const Map& map = ctx.map();
   const GasGrid& gas = map.gas_grid();
-  if (!gas.calculate_gas_effects()) return;
+  const int total_smoke = gas.blind_smoke_cell_count();
+  if (!gas.calculate_gas_effects() || total_smoke == 0) return;
   const Pawn& pawn = *ctx.pawn;
   const IntVec2 size = map.size();
   const int area = size.x * size.z;
   const int per_tick = mathf::ceil_to_int(static_cast<float>(area) * (1.0f / 64.0f));
   const int period = (area + per_tick - 1) / per_tick;
+  const std::uint32_t* packed = gas.packed_densities().data();
   std::vector<std::uint8_t> seen(static_cast<std::size_t>(area), 0);
   std::vector<Cell> stack;
-  for (int index = 0; index < area; ++index) {
+  int found_smoke = 0;
+  for (int index = 0; index < area && found_smoke < total_smoke; ++index) {
+    if ((packed[index] & 0xFFu) == 0u || seen[static_cast<std::size_t>(index)] != 0) continue;
     const Cell start = map.cell_indices().index_to_cell(index);
-    if (seen[static_cast<std::size_t>(index)] != 0 || !gas.any_gas(start, GasType::BlindSmoke)) continue;
     seen[static_cast<std::size_t>(index)] = 1;
     stack.assign(1, start);
     int cells = 0;
@@ -1707,10 +1710,11 @@ void smoke_rows(const DecisionContext& ctx, std::vector<HazardRow>& out) {
       const Cell c = stack.back();
       stack.pop_back();
       ++cells;
+      ++found_smoke;
       sum_x += c.x;
       sum_z += c.z;
       inside = inside || c == pawn.position;
-      const int density = gas.density_at(c, GasType::BlindSmoke);
+      const int density = static_cast<int>(packed[map.cell_indices().cell_to_index(c)] & 0xFFu);
       if (density > densest) {
         densest = density;
         densest_cell = c;
@@ -1718,9 +1722,9 @@ void smoke_rows(const DecisionContext& ctx, std::vector<HazardRow>& out) {
       for (const Cell offset : gen_adj::kAdjacentCells) {
         const Cell next = c + offset;
         if (!next.in_bounds(size)) continue;
-        const std::size_t at = static_cast<std::size_t>(map.cell_indices().cell_to_index(next));
-        if (seen[at] != 0 || !gas.any_gas(next, GasType::BlindSmoke)) continue;
-        seen[at] = 1;
+        const int next_idx = map.cell_indices().cell_to_index(next);
+        if (seen[static_cast<std::size_t>(next_idx)] != 0 || (packed[next_idx] & 0xFFu) == 0u) continue;
+        seen[static_cast<std::size_t>(next_idx)] = 1;
         stack.push_back(next);
       }
     }
@@ -1744,15 +1748,15 @@ void smoke_rows(const DecisionContext& ctx, std::vector<HazardRow>& out) {
 // time on rare ticks).
 void wall_rows(const DecisionContext& ctx, std::vector<HazardRow>& out) {
   const Map& map = ctx.map();
+  const std::vector<const Thing*>& candidates = map.lister_things().lifespan_impassable_buildings();
+  if (candidates.empty()) return;
   const Pawn& pawn = *ctx.pawn;
   std::vector<const Thing*> rocks;
-  for (const Thing* thing : map.lister_things().all_things()) {
-    if (thing->spawned && !thing->destroyed && thing->kind == ThingKind::Building &&
-        thing->def->passability == Traversability::Impassable &&
-        thing->def->comp_properties<CompProperties_Lifespan>() != nullptr) {
-      rocks.push_back(thing);
-    }
+  rocks.reserve(candidates.size());
+  for (const Thing* thing : candidates) {
+    if (thing->spawned && !thing->destroyed) rocks.push_back(thing);
   }
+  if (rocks.empty()) return;
   std::vector<bool> taken(rocks.size(), false);
   for (std::size_t first = 0; first < rocks.size(); ++first) {
     if (taken[first]) continue;
@@ -1789,7 +1793,7 @@ void hazard_rows(const DecisionContext& ctx, std::vector<HazardRow>& out) {
   out.clear();
   const World& world = *ctx.world;
   const Pawn& pawn = *ctx.pawn;
-  for (const Thing* thing : ctx.map().lister_things().all_things()) {
+  for (const Thing* thing : ctx.map().lister_things().hazard_candidates()) {
     if (!thing->spawned || thing->destroyed) continue;
     HazardRow row;
     if (const Projectile* projectile = as_projectile(*thing)) {
