@@ -16,6 +16,7 @@
 #include "rwsim/env/limits.hpp"
 #include "rwsim/env/observation_cache.hpp"
 #include "rwsim/env/usable.hpp"
+#include "rwsim/world/path_finder.hpp"
 
 namespace rwsim::env {
 
@@ -60,8 +61,14 @@ struct DecisionContext {
   const TierSettings& tier() const { return self->tactical_tier ? *self->tactical_tier : team->tier; }
   bool can_act = false;
   // The team's other participants on the map, nearest first (ties by id), at
-  // most kMaxTeammates.
+  // most kMaxTeammates. teammate_participants holds the parallel Participant
+  // pointer for each entry in teammates so hot loops avoid linear scans.
   std::vector<Pawn*> teammates;
+  std::vector<const Participant*> teammate_participants;
+  const Participant* teammate_participant(std::size_t index) const {
+    if (index < teammate_participants.size()) return teammate_participants[index];
+    return episode != nullptr && index < teammates.size() ? episode->participant(teammates[index]->id) : nullptr;
+  }
   // The spawned pawns hostile to the pawn (GenHostility.HostileTo) that
   // their invisibility does not hide from it (world's
   // hidden_by_invisibility), standing ones nearest first, then downed ones
@@ -87,8 +94,11 @@ struct DecisionContext {
   UsableSet usables = UsableSet::Base;
   // world's path_cost_flood from the pawn's cell with its Goto traverse
   // parameters (Danger.Deadly, no door or fence bashing), up to
-  // kTravelFloodMaxCost; -1 where unreached.
+  // kTravelFloodMaxCost; -1 where unreached. travel_box bounds the cells
+  // reached by the latest flood on travel_map so callers skip untouched cells.
   std::vector<int> travel;
+  CellBox travel_box{};
+  const Map* travel_map = nullptr;
   // The env's observation cache the builders read shared work through, or
   // null to compute everything for this pawn (observation_cache.hpp).
   ObservationCache* cache = nullptr;

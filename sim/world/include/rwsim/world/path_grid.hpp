@@ -38,6 +38,7 @@ class PathGrid {
   bool walkable_fast(int index) const { return grid_.at(static_cast<std::size_t>(index)) < kImpassableCost; }
   // PathGrid.Cost: the stored perceived path cost of the cell.
   int cost(Cell c) const;
+  const int* data() const noexcept { return grid_.data(); }
 
   // PathGrid.CalculatedCostAt: the cost of stepping into c from prev_cell
   // (Cell::invalid() for none). ImpassableCost for impassable terrain, an

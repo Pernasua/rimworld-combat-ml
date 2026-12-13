@@ -19,41 +19,51 @@ namespace detail {
 
 namespace {
 
-// The sight tables kept hold about this many cells (five bytes each), within
-// the table bounds: 40 tables, 1.3 MB, on an 80 by 80 map. Every source of a
-// tick's observations fits; a build that needs more grows past the bound.
-constexpr std::size_t kSightTableCells = 1u << 18;
-constexpr std::size_t kMinSightTables = 8;
+// The sight tables kept hold about this many cells, within the table bounds.
+// 1M cells holds 16 tables on 250x250 maps without thrashing across 16 enemies.
+constexpr std::size_t kSightTableCells = 1u << 20;
+constexpr std::size_t kMinSightTables = 16;
 constexpr std::size_t kMaxSightTables = 64;
 
 }  // namespace
 
 void SightTable::reset(Cell source, std::size_t cells) {
   source_ = source;
-  state_.assign(cells, 0);
-  cover_.assign(cells, 0.0f);
+  if (state_.size() != cells) {
+    state_.assign(cells, 0u);
+    cover_.resize(cells);
+    gen_ = 8u;
+    return;
+  }
+  gen_ += 8u;
+  if (gen_ == 0u) [[unlikely]] {
+    std::ranges::fill(state_, 0u);
+    gen_ = 8u;
+  }
 }
 
 bool SightTable::sees(const Map& map, Cell to, ObservationCache::Counters& counters) {
   if (!to.in_bounds(map.size())) return shoot_lean::cell_can_see_cell(source_, to, map);
-  std::uint8_t& state = state_[static_cast<std::size_t>(map.cell_indices().cell_to_index(to))];
-  if ((state & kSeesKnown) == 0) {
+  std::uint32_t& entry = state_[static_cast<std::size_t>(map.cell_indices().cell_to_index(to))];
+  if ((entry & kGenMask) != gen_) entry = gen_;
+  if ((entry & kSeesKnown) == 0u) {
     ++counters.sight_misses;
     const bool sees = shoot_lean::cell_can_see_cell(source_, to, map);
-    state = static_cast<std::uint8_t>(state | kSeesKnown | (sees ? kSees : 0));
+    entry |= kSeesKnown | (sees ? kSees : 0u);
   } else {
     ++counters.sight_hits;
   }
-  return (state & kSees) != 0;
+  return (entry & kSees) != 0u;
 }
 
 float SightTable::cover_at(const Map& map, Cell to, ObservationCache::Counters& counters) {
   if (!to.in_bounds(map.size())) return calculate_overall_block_chance(LocalTarget(to), source_, map);
   const std::size_t index = static_cast<std::size_t>(map.cell_indices().cell_to_index(to));
-  std::uint8_t& state = state_[index];
-  if ((state & kCoverKnown) == 0) {
+  std::uint32_t& entry = state_[index];
+  if ((entry & kGenMask) != gen_) entry = gen_;
+  if ((entry & kCoverKnown) == 0u) {
     ++counters.sight_misses;
-    state = static_cast<std::uint8_t>(state | kCoverKnown);
+    entry |= kCoverKnown;
     cover_[index] = calculate_overall_block_chance(LocalTarget(to), source_, map);
   } else {
     ++counters.sight_hits;

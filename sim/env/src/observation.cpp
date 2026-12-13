@@ -33,6 +33,7 @@
 #include "rwsim/health/drugs.hpp"
 #include "rwsim/health/hemogen.hpp"
 #include "rwsim/sight/cover.hpp"
+#include "rwsim/stats/stat_def_of.hpp"
 #include "rwsim/sight/gen_sight.hpp"
 #include "rwsim/sight/shoot_line.hpp"
 #include "rwsim/sight/shot_report.hpp"
@@ -1231,7 +1232,7 @@ SelfRow self_row(const DecisionContext& ctx, const Armor& armor, bool v4) {
   const Pawn& pawn = *ctx.pawn;
   SelfRow row;
   row.health = detail::health_summary(world, pawn);
-  row.pain_shock_margin = detail::stat_value(world, pawn, "PainShockThreshold") - row.health.pain;
+  row.pain_shock_margin = detail::stat_value(world, pawn, stats::StatDefOf::of(world.pack()).pain_shock_threshold) - row.health.pain;
   row.stance = stance_row(pawn);
   row.shield = detail::shield_fraction(world, pawn);
   row.has_shield = pawn.combat.shield.has_value();
@@ -1406,8 +1407,8 @@ bool can_melee_at(const ActionMask& mask, int target_slot) {
   return mask.attack[static_cast<std::size_t>(attack_option(target_slot, mask.verb_slots - 1, mask.verb_slots))] != 0;
 }
 
-TeammateRow teammate_row(const DecisionContext& ctx, Pawn& mate, const detail::WeaponSummary& my_weapon,
-                         const Armor& my_armor, bool v4) {
+TeammateRow teammate_row(const DecisionContext& ctx, std::size_t mate_index, Pawn& mate,
+                         const detail::WeaponSummary& my_weapon, const Armor& my_armor, bool v4) {
   World& world = *ctx.world;
   const Pawn& pawn = *ctx.pawn;
   TeammateRow row;
@@ -1425,7 +1426,7 @@ TeammateRow teammate_row(const DecisionContext& ctx, Pawn& mate, const detail::W
     row.cover = calculate_overall_block_chance(LocalTarget(&mate), enemy->position, ctx.map());
     break;
   }
-  const Participant* participant = ctx.episode->participant(mate.id);
+  const Participant* participant = ctx.teammate_participant(mate_index);
   if (participant != nullptr) {
     row.vip_value = participant->vip_value;
     row.carrying_objective = participant->is_carrying_objective;
@@ -1562,8 +1563,15 @@ EnemyRow enemy_row(const DecisionContext& ctx, const ActionMask& mask, int index
   row.can_melee_now = can_melee_at(mask, index);
   row.sees_me = can_see(world, enemy, pawn);
   row.aiming_at_me = detail::aim_target(enemy) == &pawn;
-  for (const Pawn* mate : ctx.teammates) {
-    if (detail::teammate_target(ctx, *mate) == &enemy) ++row.teammates_targeting;
+  for (std::size_t i = 0; i < ctx.teammates.size(); ++i) {
+    const Pawn& mate = *ctx.teammates[i];
+    if (mate.downed()) continue;
+    const Thing* target = detail::aim_target(mate);
+    if (target == nullptr && mate.ai.intent.kind == IntentKind::Attack &&
+        detail::intent_visible(ctx, ctx.teammate_participant(i))) {
+      target = mate.ai.intent.target.thing;
+    }
+    if (target == &enemy) ++row.teammates_targeting;
   }
   return row;
 }
@@ -1576,7 +1584,7 @@ StructureRow structure_row(const DecisionContext& ctx, const ActionMask& mask, c
   row.dx = building.position.x - pawn.position.x;
   row.dz = building.position.z - pawn.position.z;
   row.relation = static_cast<int>(info.relation);
-  row.max_hp = detail::stat_value(world, building, "MaxHitPoints");
+  row.max_hp = detail::stat_value(world, building, stats::StatDefOf::of(world.pack()).max_hit_points);
   row.hp_fraction = row.max_hp > 0.0f ? mathf::clamp01(static_cast<float>(building.hit_points) / row.max_hp) : 0.0f;
   row.turret = info.turret;
   row.door = info.door;
@@ -2279,8 +2287,10 @@ void ObservationBuilder::build(World& world, const EpisodeView& episode, Pawn& p
   }
 
   std::vector<TeammateRow> teammates;
-  for (Pawn* mate : ctx_.teammates) {
-    teammates.push_back(teammate_row(ctx_, *mate, my_weapon, my_armor, v4));
+  teammates.reserve(ctx_.teammates.size());
+  for (std::size_t i = 0; i < ctx_.teammates.size(); ++i) {
+    Pawn* mate = ctx_.teammates[i];
+    teammates.push_back(teammate_row(ctx_, i, *mate, my_weapon, my_armor, v4));
     if (vacuum != nullptr) teammates.back().space = space_pawn_row(*mate, *vacuum);
   }
   write_rows(versions, s.family("teammate"), out, teammates,

@@ -104,6 +104,15 @@ struct Node {
 struct FloodQueued {
   int index;
   int next;
+  std::int16_t x;
+  std::int16_t z;
+};
+
+struct FloodCell {
+  int enter;
+  int reached;
+  std::uint8_t corner;
+  std::uint8_t evaluated;
 };
 
 // Per-thread reusable generation-stamped scratch buffers for A* and Dial's flood.
@@ -125,9 +134,7 @@ struct PathFinderScratch {
 
   std::vector<int> heads;
   std::vector<FloodQueued> queued;
-  std::vector<int> reached;
-  std::vector<std::uint32_t> reached_stamp;
-  std::uint32_t reached_gen = 0;
+  std::vector<FloodCell> flood_cells;
 
   static std::uint32_t next_gen(std::uint32_t& gen, std::vector<std::uint32_t>& stamps, std::size_t needed) {
     if (stamps.size() < needed) stamps.resize(needed, 0);
@@ -249,6 +256,9 @@ class PawnBlocks {
   bool blocked(Cell c) const {
     return has_blockers_ && block_stamp_[static_cast<std::size_t>(indices_.cell_to_index(c))] == block_gen_;
   }
+  bool blocked_raw(int raw_index) const {
+    return has_blockers_ && block_stamp_[static_cast<std::size_t>(raw_index)] == block_gen_;
+  }
 
  private:
   const CellIndices& indices_;
@@ -272,8 +282,15 @@ class SearchGrid {
       : map_(map),
         parms_(parms),
         path_grid_(map.pathing().for_traverse_parms(parms).path_grid),
-        use_avoid_grid_(search_uses_avoid_grid(map, parms)),
+        edifices_(map.edifice_grid().data()),
+        path_costs_(path_grid_.data()),
+        avoids_(search_uses_avoid_grid(map, parms) ? map.avoid_grid().raw_data() : nullptr),
+        use_avoid_grid_(avoids_ != nullptr),
+        reject_water_(parms.mode == TraverseMode::NoPassClosedDoorsOrWater ||
+                      parms.mode == TraverseMode::PassAllDestroyableThingsNotWater),
+        check_fence_(parms.fence_blocked && !parms.can_bash_fences),
         pawn_blocks_(map, parms.pawn, start, dest, scratch),
+        map_sx_(map.size().x),
         width_(map.size().x + 2),
         height_(map.size().z + 2),
         size_(static_cast<std::size_t>(width_) * static_cast<std::size_t>(height_)) {
@@ -321,15 +338,15 @@ class SearchGrid {
 
   // The cost of stepping into the cell when the search may enter it, else
   // kNoEntry.
-  int enter_cost(int index) {
+  int enter_cost(int index, int cx, int cz) {
     const auto u = static_cast<std::size_t>(index);
-    if (enter_stamp_[u] != enter_gen_) evaluate(index);
+    if (enter_stamp_[u] != enter_gen_) evaluate(index, cx, cz);
     return enter_[u];
   }
   // Whether a diagonal step may pass beside the cell.
-  bool corner_open(int index) {
+  bool corner_open(int index, int cx, int cz) {
     const auto u = static_cast<std::size_t>(index);
-    if (enter_stamp_[u] != enter_gen_) evaluate(index);
+    if (enter_stamp_[u] != enter_gen_) evaluate(index, cx, cz);
     return corner_[u] != 0;
   }
 
@@ -346,22 +363,37 @@ class SearchGrid {
     return result;
   }
 
-  void evaluate(int index) {
-    const Cell c = cell(index);
+  void evaluate(int index, int cx, int cz) {
+    const int raw = cz * map_sx_ + cx;
+    const Building* edifice = edifices_[raw];
+    const auto u = static_cast<std::size_t>(index);
+    const int base = path_costs_[raw];
+    // Fast path for open cells without edifices or water/fence filters:
+    // base < kImpassableCost already guarantees walkable terrain and no
+    // impassable thing, and every door is an edifice.
+    if (edifice == nullptr && base < PathGrid::kImpassableCost && !reject_water_ && !check_fence_) {
+      int cost = base;
+      if (avoids_ != nullptr) cost += static_cast<int>(avoids_[raw]) * 8;
+      if (cost < PathGrid::kImpassableCost && pawn_blocks_.blocked_raw(raw)) cost += 175;
+      if (cost >= PathGrid::kImpassableCost) cost = kNoEntry;
+      enter_stamp_[u] = enter_gen_;
+      enter_[u] = cost;
+      corner_[u] = cost != kNoEntry ? 1 : 0;
+      return;
+    }
+    const Cell c{cx, cz};
     const bool traversable = can_traverse_cell(map_, c, parms_);
     int cost = kNoEntry;
     if (traversable) {
       cost = cell_path_cost(map_, path_grid_, c, parms_, use_avoid_grid_);
-      if (cost < PathGrid::kImpassableCost && pawn_blocks_.blocked(c)) cost += 175;
+      if (cost < PathGrid::kImpassableCost && pawn_blocks_.blocked_raw(raw)) cost += 175;
       if (cost >= PathGrid::kImpassableCost) cost = kNoEntry;
     }
-    const auto u = static_cast<std::size_t>(index);
     enter_stamp_[u] = enter_gen_;
     enter_[u] = cost;
     // Verse.PathFinderJob.Execute tests the side cell's cost and the bits
     // from BuildingSource.SetBuildingData and FenceSource. Partial cover
     // can be on a side cell without blocking the diagonal.
-    const Building* edifice = map_.edifice_grid()[c];
     const bool blocked_side = edifice != nullptr && (edifice->def->fillage() == FillCategory::Full ||
         (edifice->def->is_fence() && !parms_.can_bash_fences));
     corner_[u] = cost != kNoEntry && !blocked_side ? 1 : 0;
@@ -370,8 +402,14 @@ class SearchGrid {
   const Map& map_;
   const TraverseParms& parms_;
   const PathGrid& path_grid_;
+  Building* const* edifices_;
+  const int* path_costs_;
+  const std::uint8_t* avoids_;
   bool use_avoid_grid_;
+  bool reject_water_;
+  bool check_fence_;
   PawnBlocks pawn_blocks_;
+  int map_sx_;
   int width_;
   int height_;
   std::size_t size_;
@@ -461,11 +499,15 @@ std::optional<PawnPath> compute_path(const Map& map, Cell start, LocalTarget des
 
     const Cell current{entry.x, entry.z};
     for (std::size_t k = 0; k < kPathConnections.size(); ++k) {
+      const Cell offset = kPathConnections[k];
+      const int nx = current.x + offset.x;
+      const int nz = current.z + offset.z;
       const int next_index = entry.index + steps[k];
-      const int step_cost = grid.enter_cost(next_index);
+      const int step_cost = grid.enter_cost(next_index, nx, nz);
       if (step_cost == SearchGrid::kNoEntry) continue;
       const bool diagonal = k >= kCardinalSteps;
-      if (diagonal && (!grid.corner_open(entry.index + sides_x[k]) || !grid.corner_open(entry.index + sides_z[k]))) {
+      if (diagonal && (!grid.corner_open(entry.index + sides_x[k], nx, current.z) ||
+                       !grid.corner_open(entry.index + sides_z[k], current.x, nz))) {
         continue;
       }
       const int next_cost = current_node.cost + step_cost + (diagonal ? move_ticks_diagonal : move_ticks_cardinal);
@@ -476,7 +518,7 @@ std::optional<PawnPath> compute_path(const Map& map, Cell start, LocalTarget des
       } else {
         node_stamp[u_next] = node_gen;
       }
-      const Cell next_cell = current + kPathConnections[k];
+      const Cell next_cell{nx, nz};
       next_node.cost = next_cost;
       next_node.parent = entry.index;
       const float score = std::max(
@@ -509,24 +551,119 @@ std::optional<PawnPath> compute_path(const Map& map, Cell start, LocalTarget des
 // cost in its own bucket. The cheapest cost to a cell does not depend on the
 // order in which cells of equal cost are expanded, so the costs are those of
 // any Dijkstra search over the same steps.
-void path_cost_flood(const Map& map, Cell start, const TraverseParms& parms, int max_cost, std::vector<int>& costs) {
+void run_cost_flood_impl(const Map& map, Cell start, const TraverseParms& parms, int max_cost,
+                         std::vector<int>& costs, CellBox* reuse_box) {
   parms.validate();
   const CellIndices& indices = map.cell_indices();
+  const int sx = indices.size_x();
+  const int sz = indices.size_z();
   const auto num_cells = static_cast<std::size_t>(indices.num_grid_cells());
-  if (!start.in_bounds(map.size())) {
-    costs.assign(num_cells, -1);
+
+  const auto clear_prev_box = [&] {
+    if (reuse_box != nullptr && costs.size() == num_cells) {
+      if (!reuse_box->empty()) {
+        int* out = costs.data();
+        const int x0 = std::max(0, reuse_box->min_x);
+        const int x1 = std::min(sx - 1, reuse_box->max_x);
+        const int z0 = std::max(0, reuse_box->min_z);
+        const int z1 = std::min(sz - 1, reuse_box->max_z);
+        for (int z = z0; z <= z1; ++z) {
+          std::fill_n(out + z * sx + x0, static_cast<std::size_t>(x1 - x0 + 1), -1);
+        }
+      }
+    } else {
+      costs.assign(num_cells, -1);
+    }
+  };
+
+  if (!start.in_bounds(map.size()) || max_cost < 0) {
+    clear_prev_box();
+    if (reuse_box != nullptr) *reuse_box = CellBox{};
     return;
   }
-  costs.resize(num_cells);
+  clear_prev_box();
+
   const int move_ticks_cardinal = move_ticks(map, parms, false);
   const int move_ticks_diagonal = move_ticks(map, parms, true);
+  const int min_step_ticks = std::max(1, std::min(move_ticks_cardinal, move_ticks_diagonal));
+  // Every step increases Chebyshev distance by at most 1 and adds at least
+  // min_step_ticks, so no cell outside [start - radius, start + radius] is
+  // reachable within max_cost. Restricting the flood grid to this local window
+  // keeps working state small and cache-resident on large maps.
+  const int radius = std::min(std::max(sx, sz), max_cost / min_step_ticks);
+  const int win_x0 = std::max(0, start.x - radius);
+  const int win_x1 = std::min(sx - 1, start.x + radius);
+  const int win_z0 = std::max(0, start.z - radius);
+  const int win_z1 = std::min(sz - 1, start.z + radius);
+  const int win_w = (win_x1 - win_x0 + 1) + 2;
+  const int win_h = (win_z1 - win_z0 + 1) + 2;
+  const auto win_sz = static_cast<std::size_t>(win_w) * static_cast<std::size_t>(win_h);
+
+  PathFinderScratch& scratch = thread_scratch();
+  const PathGrid& path_grid = map.pathing().for_traverse_parms(parms).path_grid;
+  Building* const* edifices = map.edifice_grid().data();
+  const int* path_costs = path_grid.data();
+  const bool use_avoid_grid = search_uses_avoid_grid(map, parms);
+  const std::uint8_t* avoids = use_avoid_grid ? map.avoid_grid().raw_data() : nullptr;
+  const bool reject_water = parms.mode == TraverseMode::NoPassClosedDoorsOrWater ||
+                            parms.mode == TraverseMode::PassAllDestroyableThingsNotWater;
+  const bool check_fence = parms.fence_blocked && !parms.can_bash_fences;
   // The flood has no destination, so a pawn blocks as in a search to the
   // start's own cell: within 32 cells of the start (CanBlockEver).
-  PathFinderScratch& scratch = thread_scratch();
-  SearchGrid grid(map, parms, start, start, scratch);
-  const std::array<int, 8> steps = grid.steps();
-  const std::array<int, 8> sides_x = grid.sides_x();
-  const std::array<int, 8> sides_z = grid.sides_z();
+  PawnBlocks pawn_blocks(map, parms.pawn, start, start, scratch);
+
+  constexpr int kUnreached = std::numeric_limits<int>::max();
+  if (scratch.flood_cells.size() < win_sz) scratch.flood_cells.resize(win_sz);
+  FloodCell* cells = scratch.flood_cells.data();
+  std::fill_n(cells, win_sz, FloodCell{SearchGrid::kNoEntry, kUnreached, 0, 0});
+  const std::size_t top_row = static_cast<std::size_t>(win_h - 1) * static_cast<std::size_t>(win_w);
+  for (int x = 0; x < win_w; ++x) {
+    cells[static_cast<std::size_t>(x)].evaluated = 1;
+    cells[top_row + static_cast<std::size_t>(x)].evaluated = 1;
+  }
+  for (int z = 1; z < win_h - 1; ++z) {
+    const auto left = static_cast<std::size_t>(z) * static_cast<std::size_t>(win_w);
+    cells[left].evaluated = 1;
+    cells[left + static_cast<std::size_t>(win_w - 1)].evaluated = 1;
+  }
+
+  const auto eval_local = [&](FloodCell& fc, int cx, int cz) {
+    const int raw = cz * sx + cx;
+    const Building* edifice = edifices[raw];
+    const int base = path_costs[raw];
+    if (edifice == nullptr && base < PathGrid::kImpassableCost && !reject_water && !check_fence) {
+      int cost = base;
+      if (avoids != nullptr) cost += static_cast<int>(avoids[raw]) * 8;
+      if (cost < PathGrid::kImpassableCost && pawn_blocks.blocked_raw(raw)) cost += 175;
+      if (cost >= PathGrid::kImpassableCost) cost = SearchGrid::kNoEntry;
+      fc.enter = cost;
+      fc.corner = cost != SearchGrid::kNoEntry ? 1 : 0;
+      fc.evaluated = 1;
+      return;
+    }
+    const Cell c{cx, cz};
+    int cost = SearchGrid::kNoEntry;
+    if (can_traverse_cell(map, c, parms)) {
+      cost = cell_path_cost(map, path_grid, c, parms, use_avoid_grid);
+      if (cost < PathGrid::kImpassableCost && pawn_blocks.blocked_raw(raw)) cost += 175;
+      if (cost >= PathGrid::kImpassableCost) cost = SearchGrid::kNoEntry;
+    }
+    fc.enter = cost;
+    const bool blocked_side = edifice != nullptr && (edifice->def->fillage() == FillCategory::Full ||
+        (edifice->def->is_fence() && !parms.can_bash_fences));
+    fc.corner = cost != SearchGrid::kNoEntry && !blocked_side ? 1 : 0;
+    fc.evaluated = 1;
+  };
+
+  std::array<int, 8> steps{};
+  std::array<int, 8> sides_x{};
+  std::array<int, 8> sides_z{};
+  for (std::size_t k = 0; k < kPathConnections.size(); ++k) {
+    const Cell o = kPathConnections[k];
+    steps[k] = o.z * win_w + o.x;
+    sides_x[k] = o.x;
+    sides_z[k] = o.z * win_w;
+  }
 
   const int longest_step = PathGrid::kImpassableCost - 1 + std::max(move_ticks_cardinal, move_ticks_diagonal);
   const std::size_t buckets = std::bit_ceil(static_cast<std::size_t>(std::clamp(max_cost, 0, longest_step)) + 1);
@@ -537,25 +674,22 @@ void path_cost_flood(const Map& map, Cell start, const TraverseParms& parms, int
 
   auto& queued = scratch.queued;
   queued.clear();
-  if (queued.capacity() < num_cells * 2) queued.reserve(num_cells * 2);
+  if (queued.capacity() < win_sz * 2) queued.reserve(win_sz * 2);
 
-  const auto grid_sz = static_cast<std::size_t>(grid.size());
-  if (scratch.reached.size() < grid_sz) scratch.reached.resize(grid_sz);
-  const std::uint32_t reached_gen =
-      PathFinderScratch::next_gen(scratch.reached_gen, scratch.reached_stamp, grid_sz);
-  int* reached = scratch.reached.data();
-  std::uint32_t* reached_stamp = scratch.reached_stamp.data();
-
-  const auto enqueue = [&](int index, int cost) {
+  const auto enqueue = [&](int index, int cost, int x, int z) {
     int& head = heads[static_cast<std::size_t>(cost) & bucket_mask];
-    queued.push_back({index, head});
+    queued.push_back({index, head, static_cast<std::int16_t>(x), static_cast<std::int16_t>(z)});
     head = static_cast<int>(queued.size()) - 1;
   };
 
-  const int start_index = grid.index(start);
-  reached_stamp[static_cast<std::size_t>(start_index)] = reached_gen;
-  reached[static_cast<std::size_t>(start_index)] = 0;
-  enqueue(start_index, 0);
+  int min_x = start.x;
+  int max_x = start.x;
+  int min_z = start.z;
+  int max_z = start.z;
+
+  const int start_index = (start.z - win_z0 + 1) * win_w + (start.x - win_x0 + 1);
+  cells[static_cast<std::size_t>(start_index)].reached = 0;
+  enqueue(start_index, 0, start.x, start.z);
   std::size_t dequeued = 0;
   for (int cost = 0; dequeued < queued.size(); ++cost) {
     int& head = heads[static_cast<std::size_t>(cost) & bucket_mask];
@@ -564,38 +698,63 @@ void path_cost_flood(const Map& map, Cell start, const TraverseParms& parms, int
       head = entry.next;
       ++dequeued;
       // A stale entry: the cell was reached more cheaply after it was queued.
-      if (reached[static_cast<std::size_t>(entry.index)] != cost) continue;
-      for (std::size_t k = 0; k < kPathConnections.size(); ++k) {
+      if (cells[static_cast<std::size_t>(entry.index)].reached != cost) continue;
+      if (cost + min_step_ticks > max_cost) continue;
+      const int ex = static_cast<int>(entry.x);
+      const int ez = static_cast<int>(entry.z);
+      const bool allow_diag = cost + move_ticks_diagonal <= max_cost;
+      const std::size_t limit = allow_diag ? kPathConnections.size() : static_cast<std::size_t>(kCardinalSteps);
+      for (std::size_t k = 0; k < limit; ++k) {
         const int next_index = entry.index + steps[k];
-        const int step_cost = grid.enter_cost(next_index);
+        FloodCell& next_fc = cells[static_cast<std::size_t>(next_index)];
+        const int nx = ex + kPathConnections[k].x;
+        const int nz = ez + kPathConnections[k].z;
+        if (!next_fc.evaluated) eval_local(next_fc, nx, nz);
+        const int step_cost = next_fc.enter;
         if (step_cost == SearchGrid::kNoEntry) continue;
         const bool diagonal = k >= kCardinalSteps;
-        if (diagonal && (!grid.corner_open(entry.index + sides_x[k]) || !grid.corner_open(entry.index + sides_z[k]))) {
-          continue;
-        }
         const int next_cost = cost + step_cost + (diagonal ? move_ticks_diagonal : move_ticks_cardinal);
         if (next_cost > max_cost) continue;
-        const auto u_next = static_cast<std::size_t>(next_index);
-        if (reached_stamp[u_next] == reached_gen && reached[u_next] <= next_cost) continue;
-        reached_stamp[u_next] = reached_gen;
-        reached[u_next] = next_cost;
-        enqueue(next_index, next_cost);
+        if (next_fc.reached <= next_cost) continue;
+        if (diagonal) {
+          FloodCell& sx_fc = cells[static_cast<std::size_t>(entry.index + sides_x[k])];
+          if (!sx_fc.evaluated) eval_local(sx_fc, nx, ez);
+          if (!sx_fc.corner) continue;
+          FloodCell& sz_fc = cells[static_cast<std::size_t>(entry.index + sides_z[k])];
+          if (!sz_fc.evaluated) eval_local(sz_fc, ex, nz);
+          if (!sz_fc.corner) continue;
+        }
+        if (next_fc.reached == kUnreached) {
+          if (nx < min_x) min_x = nx;
+          if (nx > max_x) max_x = nx;
+          if (nz < min_z) min_z = nz;
+          if (nz > max_z) max_z = nz;
+        }
+        next_fc.reached = next_cost;
+        enqueue(next_index, next_cost, nx, nz);
       }
     }
   }
 
-  const int sx = indices.size_x();
-  const int sz = indices.size_z();
-  const int pw = grid.width();
   int* out = costs.data();
-  for (int z = 0; z < sz; ++z) {
-    const int src_row = (z + 1) * pw + 1;
+  for (int z = min_z; z <= max_z; ++z) {
+    const int src_row = (z - win_z0 + 1) * win_w + (1 - win_x0);
     const int dst_row = z * sx;
-    for (int x = 0; x < sx; ++x) {
-      const auto p = static_cast<std::size_t>(src_row + x);
-      out[dst_row + x] = (reached_stamp[p] == reached_gen) ? reached[p] : -1;
+    for (int x = min_x; x <= max_x; ++x) {
+      const int r = cells[static_cast<std::size_t>(src_row + x)].reached;
+      if (r != kUnreached) out[dst_row + x] = r;
     }
   }
+  if (reuse_box != nullptr) *reuse_box = CellBox{min_x, max_x, min_z, max_z};
+}
+
+void path_cost_flood(const Map& map, Cell start, const TraverseParms& parms, int max_cost, std::vector<int>& costs) {
+  run_cost_flood_impl(map, start, parms, max_cost, costs, nullptr);
+}
+
+void path_cost_flood_boxed(const Map& map, Cell start, const TraverseParms& parms, int max_cost,
+                           std::vector<int>& costs, CellBox& box) {
+  run_cost_flood_impl(map, start, parms, max_cost, costs, &box);
 }
 
 std::optional<PawnPath> find_path_now(const Map& map, Cell start, LocalTarget dest, PathEndMode end_mode,

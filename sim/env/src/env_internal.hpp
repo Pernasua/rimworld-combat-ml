@@ -16,6 +16,7 @@
 
 namespace rwsim::env::detail {
 
+float stat_value(const World& world, const Thing& thing, const StatDef& stat);
 float stat_value(const World& world, const Thing& thing, std::string_view stat);
 
 struct HealthSummary {

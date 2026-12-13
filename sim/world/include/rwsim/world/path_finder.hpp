@@ -30,6 +30,18 @@ std::optional<PawnPath> find_path_now(const Map& map, Cell start, LocalTarget de
 // when there is one; null when nothing blocks.
 Building* first_blocking_building(const Map& map, const PawnPath& path, const Pawn& pawn);
 
+// Inclusive cell bounding box [min_x..max_x] x [min_z..max_z] written by a
+// bounded path_cost_flood. Empty when min_x > max_x or min_z > max_z.
+struct CellBox {
+  int min_x = 0;
+  int max_x = -1;
+  int min_z = 0;
+  int max_z = -1;
+
+  bool empty() const { return min_x > max_x || min_z > max_z; }
+  bool contains(Cell c) const { return c.x >= min_x && c.x <= max_x && c.z >= min_z && c.z <= max_z; }
+};
+
 // The path finder's step costs flooded from start without a heuristic: the
 // moves and costs of FindPathNow (move ticks of a cardinal or diagonal step for
 // the parameters' pawn, the entered cell's path cost with doors, fences and the
@@ -40,6 +52,12 @@ Building* first_blocking_building(const Map& map, const PawnPath& path, const Pa
 // map's cells and holds -1 where the flood did not reach within max_cost. The
 // env reads it as travel ticks to its candidate cells (env/candidates.hpp).
 void path_cost_flood(const Map& map, Cell start, const TraverseParms& parms, int max_cost, std::vector<int>& costs);
+
+// Same Dijkstra flood, reusing costs across calls on the same map by clearing
+// only the previously populated box and writing only the newly reached box.
+// Returns the newly reached bounding box in box.
+void path_cost_flood_boxed(const Map& map, Cell start, const TraverseParms& parms, int max_cost,
+                           std::vector<int>& costs, CellBox& box);
 
 // PathFinder.PathFinderTick. A request created on tick T is computed at the
 // first map pre-tick after T and made ready at the following map pre-tick.

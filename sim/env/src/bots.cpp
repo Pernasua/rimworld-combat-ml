@@ -8,6 +8,7 @@
 
 #include "bot_moves.hpp"
 #include "env_internal.hpp"
+#include "shared_work.hpp"
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/data/verb_properties.hpp"
 #include "rwsim/env/mask.hpp"
@@ -431,8 +432,10 @@ class DeathballFocusBot final : public Bot {
         return mate->position.in_hor_dist_of(enemy->position, reach);
       });
       const float threat = threat_of(world, *enemy) * (reaches ? 1.0f : kOutOfReachThreat);
-      const float health = health::summary_health_percent(*enemy) *
-                           (1.0f + detail::overall_armor(world, *enemy, "ArmorRating_Sharp"));
+      const float sharp_armor = world.ruleset() != Ruleset::CombatExtended
+                                    ? detail::armor_of(s.context(), *enemy).sharp
+                                    : detail::overall_armor(world, *enemy, "ArmorRating_Sharp");
+      const float health = health::summary_health_percent(*enemy) * (1.0f + sharp_armor);
       scores.emplace_back(fire > 0.0f ? threat * fire / std::max(health, 0.01f) : 0.0f, enemy->id);
       float gap = 0.0f;
       for (const Pawn* mate : mates) gap += distance(mate->position, enemy->position);

@@ -27,15 +27,20 @@ class SightTable {
 
  private:
   friend class SharedWork;
-  static constexpr std::uint8_t kSeesKnown = 1;
-  static constexpr std::uint8_t kSees = 2;
-  static constexpr std::uint8_t kCoverKnown = 4;
+  // Packed generation stamp in upper 29 bits (gen_ increments by 8 on reset),
+  // status flags in low 3 bits: avoids O(W*H) zeroing of state_ and cover_.
+  static constexpr std::uint32_t kFlagMask = 7u;
+  static constexpr std::uint32_t kGenMask = ~kFlagMask;
+  static constexpr std::uint32_t kSeesKnown = 1u;
+  static constexpr std::uint32_t kSees = 2u;
+  static constexpr std::uint32_t kCoverKnown = 4u;
 
   void reset(Cell source, std::size_t cells);
 
   Cell source_ = Cell::invalid();
-  std::vector<std::uint8_t> state_;
+  std::vector<std::uint32_t> state_;
   std::vector<float> cover_;
+  std::uint32_t gen_ = 8u;
   // The build that used the table last: a table a build still uses is never
   // reused for another source.
   std::uint64_t last_build_ = 0;

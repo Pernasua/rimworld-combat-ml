@@ -138,9 +138,36 @@ struct CandidateScratch {
     std::array<float, kCandidateThreats> cover{};
   };
   std::vector<PoolCell> pool;
-  // The pool row of each map cell (CellIndices order), -1 outside the pool.
+  // The pool row of each map cell (CellIndices order), valid only when
+  // pool_stamp[idx] == pool_gen (avoids O(W*H) zeroing per decision).
   std::vector<int> pool_index;
+  std::vector<std::uint32_t> pool_stamp;
+  std::uint32_t pool_gen = 0;
   std::vector<std::pair<float, int>> ranked;
+  std::array<std::vector<int>, kCandidateGenerators> ranked_lists;
+  std::vector<Cell> crossfire_refs;
+  std::vector<Cell> objectives;
+
+  void reset_pool_index(std::size_t num_cells) {
+    if (pool_index.size() < num_cells) {
+      pool_index.resize(num_cells, -1);
+      pool_stamp.resize(num_cells, 0);
+    }
+    ++pool_gen;
+    if (pool_gen == 0) [[unlikely]] {
+      std::fill(pool_stamp.begin(), pool_stamp.end(), 0u);
+      pool_gen = 1;
+    }
+  }
+
+  int lookup_pool_index(std::size_t cell_idx) const {
+    return (cell_idx < pool_stamp.size() && pool_stamp[cell_idx] == pool_gen) ? pool_index[cell_idx] : -1;
+  }
+
+  void set_pool_index(std::size_t cell_idx, int row) {
+    pool_stamp[cell_idx] = pool_gen;
+    pool_index[cell_idx] = row;
+  }
 };
 
 // Fills out with the pawn's candidate rows (at most the tier's max_candidates

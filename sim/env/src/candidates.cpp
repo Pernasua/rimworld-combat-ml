@@ -87,8 +87,16 @@ class Generation {
  public:
   Generation(const DecisionContext& ctx, const Targets& targets, CandidateScratch& scratch,
              std::optional<std::span<const Cell>> override_random = std::nullopt)
-      : ctx_(ctx), targets_(targets), scratch_(scratch), world_(*ctx.world), map_(ctx.map()), me_(*ctx.pawn),
-        override_random_(override_random) {}
+      : ctx_(ctx),
+        targets_(targets),
+        scratch_(scratch),
+        world_(*ctx.world),
+        map_(ctx.map()),
+        me_(*ctx.pawn),
+        override_random_(override_random),
+        crossfire_refs_(scratch.crossfire_refs),
+        objectives_(scratch.objectives),
+        ranked_(scratch.ranked_lists) {}
 
   void run(std::vector<Candidate>& out);
 
@@ -146,11 +154,11 @@ class Generation {
   std::vector<Turret> turrets_;
   // The crossfire target and the cells its firing lines come from.
   Pawn* crossfire_target_ = nullptr;
-  std::vector<Cell> crossfire_refs_;
-  std::vector<Cell> objectives_;
+  std::vector<Cell>& crossfire_refs_;
+  std::vector<Cell>& objectives_;
   // Lines of sight from each standing enemy row's cell, in row order.
   std::vector<detail::SightView> enemy_views_;
-  std::array<std::vector<int>, kCandidateGenerators> ranked_;
+  std::array<std::vector<int>, kCandidateGenerators>& ranked_;
 };
 
 void Generation::collect_threats() {
@@ -204,25 +212,25 @@ PoolCell Generation::view_of(Cell c) const {
 
 const PoolCell* Generation::pool_cell(Cell c) const {
   if (!c.in_bounds(map_.size())) return nullptr;
-  const int index = scratch_.pool_index[static_cast<std::size_t>(map_.cell_indices().cell_to_index(c))];
+  const int index = scratch_.lookup_pool_index(static_cast<std::size_t>(map_.cell_indices().cell_to_index(c)));
   return index >= 0 ? &scratch_.pool[static_cast<std::size_t>(index)] : nullptr;
 }
 
 void Generation::build_pool() {
   scratch_.pool.clear();
   const CellIndices& indices = map_.cell_indices();
-  scratch_.pool_index.assign(static_cast<std::size_t>(indices.num_grid_cells()), -1);
+  scratch_.reset_pool_index(static_cast<std::size_t>(indices.num_grid_cells()));
   const std::optional<AllowedArea>& area = ctx_.self->allowed_area;
-  for (int index = 0; index < indices.num_grid_cells(); ++index) {
+
+  const auto visit_index = [&](int index, Cell c) {
     const int travel = ctx_.travel[static_cast<std::size_t>(index)];
-    if (travel < 0) continue;
-    const Cell c = indices.index_to_cell(index);
-    if (!gen_grid::standable(c, map_)) continue;
-    if (area && !area->contains(c)) continue;
+    if (travel < 0) return;
+    if (!gen_grid::standable(c, map_)) return;
+    if (area && !area->contains(c)) return;
     const Pawn* occupant = gen_grid::get_first_pawn(c, map_);
-    if (occupant != nullptr && occupant != &me_ && !occupant->downed()) continue;
+    if (occupant != nullptr && occupant != &me_ && !occupant->downed()) return;
     const float distance = c.distance_to(me_.position);
-    scratch_.pool_index[static_cast<std::size_t>(index)] = static_cast<int>(scratch_.pool.size());
+    scratch_.set_pool_index(static_cast<std::size_t>(index), static_cast<int>(scratch_.pool.size()));
     if (distance <= kCandidateRadius) {
       PoolCell cell = view_of(c);
       cell.near = true;
@@ -233,6 +241,25 @@ void Generation::build_pool() {
       cell.travel = travel;
       cell.distance = distance;
       scratch_.pool.push_back(cell);
+    }
+  };
+
+  if (ctx_.travel_map == &map_) {
+    if (ctx_.travel_box.empty()) return;
+    const int sx = indices.size_x();
+    const int x0 = std::max(0, ctx_.travel_box.min_x);
+    const int x1 = std::min(sx - 1, ctx_.travel_box.max_x);
+    const int z0 = std::max(0, ctx_.travel_box.min_z);
+    const int z1 = std::min(indices.size_z() - 1, ctx_.travel_box.max_z);
+    for (int z = z0; z <= z1; ++z) {
+      const int row = z * sx;
+      for (int x = x0; x <= x1; ++x) {
+        visit_index(row + x, Cell{x, z});
+      }
+    }
+  } else {
+    for (int index = 0; index < indices.num_grid_cells(); ++index) {
+      visit_index(index, indices.index_to_cell(index));
     }
   }
 }
@@ -520,8 +547,9 @@ void Generation::retreat() {
 
 void Generation::guard() {
   std::vector<const Pawn*> guarded;
-  for (const Pawn* ally : ctx_.teammates) {
-    const Participant* participant = ctx_.episode->participant(ally->id);
+  for (std::size_t i = 0; i < ctx_.teammates.size(); ++i) {
+    const Pawn* ally = ctx_.teammates[i];
+    const Participant* participant = ctx_.teammate_participant(i);
     if (participant != nullptr && (participant->vip_value > 0.0f || participant->is_carrying_objective)) {
       guarded.push_back(ally);
     }
@@ -585,7 +613,7 @@ void Generation::random() {
   if (override_random_.has_value()) {
     for (const Cell cell : *override_random_) {
       if (cell == me_.position || !cell.in_bounds(map_.size())) continue;
-      const int idx = scratch_.pool_index[static_cast<std::size_t>(map_.cell_indices().cell_to_index(cell))];
+      const int idx = scratch_.lookup_pool_index(static_cast<std::size_t>(map_.cell_indices().cell_to_index(cell)));
       if (idx >= 0 && std::ranges::find(list, idx) == list.end()) list.push_back(idx);
     }
     rank_list(Generator::Random, std::move(list));
@@ -772,12 +800,13 @@ void Generation::features(Candidate& candidate) const {
     const auto found = std::ranges::find_if(targets_.structures, [&](const StructureInfo& s) { return s.thing == edifice; });
     if (found != targets_.structures.end() && found->path_blocker) candidate.adjacent_to_breach = true;
   }
-  for (const Pawn* ally : ctx_.teammates) {
+  for (std::size_t i = 0; i < ctx_.teammates.size(); ++i) {
+    const Pawn* ally = ctx_.teammates[i];
     const float distance = c.distance_to(ally->position);
     if (candidate.nearest_teammate_distance < 0.0f || distance < candidate.nearest_teammate_distance) {
       candidate.nearest_teammate_distance = distance;
     }
-    const Participant* participant = ctx_.episode->participant(ally->id);
+    const Participant* participant = ctx_.teammate_participant(i);
     if (participant != nullptr && (participant->vip_value > 0.0f || participant->is_carrying_objective) &&
         (candidate.nearest_vip_distance < 0.0f || distance < candidate.nearest_vip_distance)) {
       candidate.nearest_vip_distance = distance;
@@ -837,7 +866,7 @@ void Generation::run(std::vector<Candidate>& out) {
     select(out);
   } else {
     scratch_.pool.clear();
-    scratch_.pool_index.assign(static_cast<std::size_t>(map_.cell_indices().num_grid_cells()), -1);
+    scratch_.reset_pool_index(static_cast<std::size_t>(map_.cell_indices().num_grid_cells()));
     objectives_ = ctx_.objective_cells();
   }
   for (Candidate& candidate : out) features(candidate);

@@ -1,6 +1,7 @@
 #include "rwsim/env/targets.hpp"
 
 #include <algorithm>
+#include <unordered_map>
 #include <utility>
 
 #include "env_internal.hpp"
@@ -76,6 +77,39 @@ std::vector<Building*> path_blockers(const DecisionContext& ctx) {
   return blockers;
 }
 
+struct BuildingDefFlags {
+  bool untargetable_power = false;
+  bool turret = false;
+  bool wall = false;
+  bool cover_candidate = false;
+  bool power_comp = false;
+  bool exposed_power = false;
+  PowerRole role = PowerRole::None;
+};
+
+const BuildingDefFlags& building_def_flags(const World& world, const ThingDef& def) {
+  struct Cache {
+    const DataPack* pack = nullptr;
+    std::unordered_map<const ThingDef*, BuildingDefFlags> map;
+  };
+  thread_local Cache cache;
+  if (cache.pack != &world.pack()) {
+    cache.pack = &world.pack();
+    cache.map.clear();
+  }
+  const auto it = cache.map.find(&def);
+  if (it != cache.map.end()) return it->second;
+  BuildingDefFlags f;
+  f.untargetable_power = is_untargetable_power_infrastructure(def);
+  f.turret = def.building.has_value() && def.building->is_turret();
+  f.wall = def.passability == Traversability::Impassable && def.is_edifice() && !f.turret;
+  f.cover_candidate = def.passability != Traversability::Impassable && def.fill_percent >= kCoverFillPercent;
+  f.power_comp = has_power_trader(def) || has_comp_class(def, "CompPowerBattery");
+  f.exposed_power = is_exposed_power_target(def);
+  f.role = f.exposed_power ? power_role(def) : PowerRole::None;
+  return cache.map.emplace(&def, f).first->second;
+}
+
 void collect_structures(const DecisionContext& ctx, std::vector<StructureInfo>& out) {
   out.clear();
   const World& world = *ctx.world;
@@ -85,25 +119,23 @@ void collect_structures(const DecisionContext& ctx, std::vector<StructureInfo>& 
     Building* building = as_building(*thing);
     if (building == nullptr || !building->spawned || building->destroyed) continue;
     const ThingDef& def = *building->def;
-    if (is_untargetable_power_infrastructure(def)) continue;
+    const BuildingDefFlags& flags = building_def_flags(world, def);
+    if (flags.untargetable_power) continue;
     StructureInfo info;
     info.thing = building;
-    info.turret = def.building.has_value() && def.building->is_turret();
+    info.turret = flags.turret;
     info.door = building->door.has_value();
-    info.wall = def.passability == Traversability::Impassable && def.is_edifice() && !info.turret;
-    info.cover = def.passability != Traversability::Impassable && def.fill_percent >= kCoverFillPercent &&
-                 next_to_participant(ctx, *building);
-    info.power_or_explosive = has_power_trader(def) || has_comp_class(def, "CompPowerBattery") ||
-                              building->explosive.has_value();
+    info.wall = flags.wall;
+    info.cover = flags.cover_candidate && next_to_participant(ctx, *building);
+    info.power_or_explosive = flags.power_comp || building->explosive.has_value();
     info.high_value = std::ranges::find(ctx.episode->high_value_things, building->id) !=
                       ctx.episode->high_value_things.end();
     info.path_blocker = std::ranges::find(blockers, building) != blockers.end();
     const bool ordinary = info.turret || info.door || info.cover || info.power_or_explosive ||
                           info.high_value || info.path_blocker;
-    const bool exposed_power = is_exposed_power_target(def);
-    if (!ordinary && !exposed_power) continue;
+    if (!ordinary && !flags.exposed_power) continue;
     info.relation = relation_of(ctx, *building);
-    if (exposed_power && info.relation == Relation::Hostile) {
+    if (flags.exposed_power && info.relation == Relation::Hostile) {
       if (const PowerNet* net = ctx.map().power_grid().net_for(*building)) {
         auto found = std::ranges::find(defenses_by_net, net, &std::pair<const PowerNet*, int>::first);
         if (found == defenses_by_net.end()) {
@@ -117,7 +149,7 @@ void collect_structures(const DecisionContext& ctx, std::vector<StructureInfo>& 
           info.powered_defenses = found->second;
         }
         if (info.powered_defenses > 0) {
-          info.power_role = power_role(def);
+          info.power_role = flags.role;
           info.power_or_explosive = true;
         }
       }

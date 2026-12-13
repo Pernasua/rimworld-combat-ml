@@ -65,6 +65,7 @@ std::string controller_name(const Participant& participant) {
 
 int DecisionContext::travel_ticks(Cell c) const {
   if (travel.empty() || !c.in_bounds(map().size())) return -1;
+  if (travel_map != nullptr && (travel_box.empty() || !travel_box.contains(c))) return -1;
   return travel[static_cast<std::size_t>(map().cell_indices().cell_to_index(c))];
 }
 
@@ -156,12 +157,17 @@ void build_decision_context(World& world, const EpisodeView& episode, Pawn& pawn
   ctx.self = episode.participant(pawn.id);
   ctx.can_act = pawn.spawned && !pawn.dead() && !pawn.downed();
   ctx.teammates.clear();
+  ctx.teammate_participants.clear();
   ctx.enemies.clear();
   ctx.standing_enemies = 0;
   ctx.standing_teammates = 0;
-  ctx.travel.clear();
 
   const Map& map = world.map();
+  if (ctx.travel_map != &map) {
+    ctx.travel.clear();
+    ctx.travel_box = CellBox{};
+    ctx.travel_map = &map;
+  }
   const Cell origin = pawn.position;
   const auto nearer = [origin](const Pawn* a, const Pawn* b) {
     const int da = a->position.distance_to_squared(origin);
@@ -169,15 +175,31 @@ void build_decision_context(World& world, const EpisodeView& episode, Pawn& pawn
     return da != db ? da < db : a->id < b->id;
   };
 
+  std::vector<std::pair<Pawn*, const Participant*>> mate_pairs;
+  mate_pairs.reserve(ctx.team->participants.size());
   for (const Participant& participant : ctx.team->participants) {
     Thing* thing = world.find(participant.pawn);
     Pawn* mate = thing != nullptr ? as_pawn(*thing) : nullptr;
     if (mate == nullptr || !mate->spawned || mate->dead()) continue;
     if (!mate->downed()) ++ctx.standing_teammates;
-    if (mate != &pawn) ctx.teammates.push_back(mate);
+    if (mate != &pawn) mate_pairs.emplace_back(mate, &participant);
   }
-  std::sort(ctx.teammates.begin(), ctx.teammates.end(), nearer);
-  if (ctx.teammates.size() > static_cast<std::size_t>(kMaxTeammates)) ctx.teammates.resize(kMaxTeammates);
+  const auto nearer_pair = [&](const std::pair<Pawn*, const Participant*>& a,
+                               const std::pair<Pawn*, const Participant*>& b) { return nearer(a.first, b.first); };
+  const std::size_t max_mates = static_cast<std::size_t>(kMaxTeammates);
+  if (mate_pairs.size() > max_mates) {
+    std::partial_sort(mate_pairs.begin(), mate_pairs.begin() + static_cast<std::ptrdiff_t>(max_mates), mate_pairs.end(),
+                      nearer_pair);
+    mate_pairs.resize(max_mates);
+  } else {
+    std::sort(mate_pairs.begin(), mate_pairs.end(), nearer_pair);
+  }
+  ctx.teammates.reserve(mate_pairs.size());
+  ctx.teammate_participants.reserve(mate_pairs.size());
+  for (const auto& [mate, part] : mate_pairs) {
+    ctx.teammates.push_back(mate);
+    ctx.teammate_participants.push_back(part);
+  }
 
   if (pawn.spawned) {
     for (Pawn* other : map.map_pawns().all_pawns_spawned()) {
@@ -189,12 +211,18 @@ void build_decision_context(World& world, const EpisodeView& episode, Pawn& pawn
       ctx.enemies.push_back(other);
     }
   }
-  std::sort(ctx.enemies.begin(), ctx.enemies.end(), [&](const Pawn* a, const Pawn* b) {
+  const auto enemy_less = [&](const Pawn* a, const Pawn* b) {
     if (a->downed() != b->downed()) return !a->downed();
     return nearer(a, b);
-  });
-  const int attention = std::clamp(ctx.tier().max_enemies, 0, kMaxEnemies);
-  if (ctx.enemies.size() > static_cast<std::size_t>(attention)) ctx.enemies.resize(static_cast<std::size_t>(attention));
+  };
+  const auto attention = static_cast<std::size_t>(std::clamp(ctx.tier().max_enemies, 0, kMaxEnemies));
+  if (ctx.enemies.size() > attention) {
+    std::partial_sort(ctx.enemies.begin(), ctx.enemies.begin() + static_cast<std::ptrdiff_t>(attention),
+                      ctx.enemies.end(), enemy_less);
+    ctx.enemies.resize(attention);
+  } else {
+    std::sort(ctx.enemies.begin(), ctx.enemies.end(), enemy_less);
+  }
 
   std::optional<VerbRef> primary_ref = primary_weapon_verb(world, pawn);
   fill_verb_slot(world, pawn, primary_ref, ctx.verbs[kVerbSlotPrimary]);
@@ -207,7 +235,19 @@ void build_decision_context(World& world, const EpisodeView& episode, Pawn& pawn
 
   if (ctx.can_act && travel_flood) {
     const TraverseParms parms = TraverseParms::for_pawn(world, pawn, Danger::Deadly, TraverseMode::ByPawn, false);
-    path_cost_flood(map, origin, parms, kTravelFloodMaxCost, ctx.travel);
+    path_cost_flood_boxed(map, origin, parms, kTravelFloodMaxCost, ctx.travel, ctx.travel_box);
+  } else if (!ctx.travel_box.empty() && !ctx.travel.empty()) {
+    const CellIndices& indices = map.cell_indices();
+    const int sx = indices.size_x();
+    const int sz = indices.size_z();
+    const int x0 = std::max(0, ctx.travel_box.min_x);
+    const int x1 = std::min(sx - 1, ctx.travel_box.max_x);
+    const int z0 = std::max(0, ctx.travel_box.min_z);
+    const int z1 = std::min(sz - 1, ctx.travel_box.max_z);
+    for (int z = z0; z <= z1; ++z) {
+      std::fill_n(ctx.travel.data() + z * sx + x0, static_cast<std::size_t>(x1 - x0 + 1), -1);
+    }
+    ctx.travel_box = CellBox{};
   }
 }
 

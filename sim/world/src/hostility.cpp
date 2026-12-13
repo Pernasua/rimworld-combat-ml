@@ -92,6 +92,7 @@ bool predator_hostile_to(const Pawn& predator, const Faction& faction) {
 
 // The disableHostilityFromAnimalType half is under "Deferred (world)".
 bool traits_disable_hostility_from(const World& world, const Pawn& pawn, const Pawn& other) {
+  if (pawn.traits.empty()) return false;
   const Faction* other_faction = faction_of(world, other.faction);
   if (other_faction == nullptr) return false;
   for (const TraitRecord& trait : pawn.traits) {

@@ -30,6 +30,7 @@ class AvoidGrid {
   const std::vector<std::uint8_t>& grid();
   // AvoidGrid's indexer: the stored weight, without regenerating.
   std::uint8_t operator[](Cell c) const;
+  const std::uint8_t* raw_data() const noexcept { return grid_.data(); }
 
   // AvoidGrid.Regenerate: clears the grid, prints every combat-dangerous
   // Building_TurretGun in ListerBuildings.allBuildingsColonist in list order,

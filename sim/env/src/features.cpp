@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <array>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -30,20 +32,39 @@
 
 namespace rwsim::env::detail {
 
-float stat_value(const World& world, const Thing& thing, std::string_view stat) {
+float stat_value(const World& world, const Thing& thing, const StatDef& stat) {
   if (world.stats == nullptr) throw std::logic_error("env observations require World.stats");
-  return world.stats->stat_value(thing, world.pack().get<StatDef>(stat), true);
+  return world.stats->stat_value(thing, stat, true);
+}
+
+float stat_value(const World& world, const Thing& thing, std::string_view stat) {
+  return stat_value(world, thing, world.pack().get<StatDef>(stat));
 }
 
 HealthSummary health_summary(const World& world, const Pawn& pawn) {
   const DataPack& pack = world.pack();
+  struct CapacityDefs {
+    const DataPack* pack = nullptr;
+    const PawnCapacityDef* consciousness = nullptr;
+    const PawnCapacityDef* moving = nullptr;
+    const PawnCapacityDef* manipulation = nullptr;
+    const PawnCapacityDef* sight = nullptr;
+  };
+  thread_local CapacityDefs caps;
+  if (caps.pack != &pack) {
+    caps.pack = &pack;
+    caps.consciousness = &pack.get<PawnCapacityDef>("Consciousness");
+    caps.moving = &pack.get<PawnCapacityDef>("Moving");
+    caps.manipulation = &pack.get<PawnCapacityDef>("Manipulation");
+    caps.sight = &pack.get<PawnCapacityDef>("Sight");
+  }
   HealthSummary summary;
   summary.summary_health = health::summary_health_percent(pawn);
   summary.pain = health::pain_total(pawn);
-  summary.consciousness = health::capacity_level(world, pawn, pack.get<PawnCapacityDef>("Consciousness"));
-  summary.moving = health::capacity_level(world, pawn, pack.get<PawnCapacityDef>("Moving"));
-  summary.manipulation = health::capacity_level(world, pawn, pack.get<PawnCapacityDef>("Manipulation"));
-  summary.sight = health::capacity_level(world, pawn, pack.get<PawnCapacityDef>("Sight"));
+  summary.consciousness = health::capacity_level(world, pawn, *caps.consciousness);
+  summary.moving = health::capacity_level(world, pawn, *caps.moving);
+  summary.manipulation = health::capacity_level(world, pawn, *caps.manipulation);
+  summary.sight = health::capacity_level(world, pawn, *caps.sight);
   summary.bleed_rate = health::bleed_rate_total(pawn);
   const int ticks = health::ticks_until_death_due_to_blood_loss(pawn);
   summary.ticks_to_death_by_blood_loss = ticks == std::numeric_limits<int>::max() ? -1 : ticks;
@@ -57,22 +78,23 @@ namespace {
 bool apparel_covers(const Thing& apparel, const BodyPartRecord& part) {
   if (apparel.def == nullptr || !apparel.def->apparel) return false;
   for (const BodyPartGroupDef* group : apparel.def->apparel->body_part_groups) {
-    if (group != nullptr && health::part_in_group(part, group->def_name)) return true;
+    if (group != nullptr && std::ranges::find(part.groups, group) != part.groups.end()) return true;
   }
   return false;
 }
 
-}  // namespace
-
-float overall_armor(const World& world, const Pawn& pawn, std::string_view stat) {
-  return overall_armor(world, pawn, pawn.apparel, stat);
-}
-
-float overall_armor(const World& world, const Pawn& pawn, std::span<Thing* const> worn, std::string_view stat) {
+float overall_armor_def(const World& world, const Pawn& pawn, std::span<Thing* const> worn, const StatDef& stat) {
   const float natural = mathf::clamp01(stat_value(world, pawn, stat) / 2.0f);
-  std::vector<float> apparel_ratings;
-  apparel_ratings.reserve(worn.size());
-  for (const Thing* apparel : worn) apparel_ratings.push_back(mathf::clamp01(stat_value(world, *apparel, stat) / 2.0f));
+  std::array<float, 32> stack_ratings{};
+  std::vector<float> heap_ratings;
+  float* apparel_ratings = stack_ratings.data();
+  if (worn.size() > stack_ratings.size()) {
+    heap_ratings.resize(worn.size());
+    apparel_ratings = heap_ratings.data();
+  }
+  for (std::size_t i = 0; i < worn.size(); ++i) {
+    apparel_ratings[i] = mathf::clamp01(stat_value(world, *worn[i], stat) / 2.0f);
+  }
   float total = 0.0f;
   for (const BodyPartRecord* part : health::body(pawn).all_parts) {
     float unblocked = 1.0f - natural;
@@ -82,6 +104,16 @@ float overall_armor(const World& world, const Pawn& pawn, std::span<Thing* const
     total += part->coverage_abs * (1.0f - unblocked);
   }
   return mathf::clamp(total * 2.0f, 0.0f, 2.0f);
+}
+
+}  // namespace
+
+float overall_armor(const World& world, const Pawn& pawn, std::string_view stat) {
+  return overall_armor(world, pawn, pawn.apparel, stat);
+}
+
+float overall_armor(const World& world, const Pawn& pawn, std::span<Thing* const> worn, std::string_view stat) {
+  return overall_armor_def(world, pawn, worn, world.pack().get<StatDef>(stat));
 }
 
 float Armor::of(std::string_view stat) const {
@@ -99,11 +131,12 @@ const std::vector<combat::ce::PartArmor>* Armor::ce_parts(std::string_view stat)
 Armor armor_of(const World& world, const Pawn& pawn) { return armor_of(world, pawn, pawn.apparel); }
 
 Armor armor_of(const World& world, const Pawn& pawn, std::span<Thing* const> worn) {
-  if (world.ruleset() != Ruleset::CombatExtended) {
-    return {overall_armor(world, pawn, worn, "ArmorRating_Sharp"), overall_armor(world, pawn, worn, "ArmorRating_Blunt"),
-            overall_armor(world, pawn, worn, "ArmorRating_Heat"), {}, {}, {}};
-  }
   const stats::StatDefOf& defs = stats::StatDefOf::of(world.pack());
+  if (world.ruleset() != Ruleset::CombatExtended) {
+    return {overall_armor_def(world, pawn, worn, defs.armor_rating_sharp),
+            overall_armor_def(world, pawn, worn, defs.armor_rating_blunt),
+            overall_armor_def(world, pawn, worn, defs.armor_rating_heat), {}, {}, {}};
+  }
   Armor armor;
   combat::ce::part_armor(world, pawn, worn, defs.armor_rating_sharp, armor.ce_sharp);
   combat::ce::part_armor(world, pawn, worn, defs.armor_rating_blunt, armor.ce_blunt);
@@ -187,10 +220,11 @@ void melee_hit(World& world, const Pawn& pawn, const std::optional<combat::VerbI
 
 WeaponSummary weapon_summary(World& world, const Pawn& pawn) {
   const bool combat_extended = world.ruleset() == Ruleset::CombatExtended;
+  const stats::StatDefOf& defs = stats::StatDefOf::of(world.pack());
   WeaponSummary row;
-  row.melee_dps = stat_value(world, pawn, "MeleeDPS");
+  row.melee_dps = stat_value(world, pawn, defs.melee_dps);
   const std::optional<combat::VerbInfo> melee = combat_extended ? melee_slot_verb(world, pawn) : std::nullopt;
-  row.melee_armor_penetration = !combat_extended ? stat_value(world, pawn, "MeleeArmorPenetration")
+  row.melee_armor_penetration = !combat_extended ? stat_value(world, pawn, defs.melee_armor_penetration)
                                 : melee           ? melee->armor_penetration
                                                   : 0.0f;
   const std::optional<VerbRef> ref = primary_weapon_verb(world, pawn);
