@@ -1,11 +1,11 @@
 #include "rwsim/env/targets.hpp"
 
 #include <algorithm>
-#include <unordered_map>
 #include <utility>
 
 #include "env_internal.hpp"
 #include "rwsim/combat/fire.hpp"
+#include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/world/door.hpp"
 #include "rwsim/world/gen_grid.hpp"
@@ -88,26 +88,25 @@ struct BuildingDefFlags {
 };
 
 const BuildingDefFlags& building_def_flags(const World& world, const ThingDef& def) {
-  struct Cache {
-    const DataPack* pack = nullptr;
-    std::unordered_map<const ThingDef*, BuildingDefFlags> map;
+  struct BuildingDefFlagsTable {
+    std::vector<BuildingDefFlags> entries;
+    explicit BuildingDefFlagsTable(const DataPack& pack) {
+      const auto& defs = pack.defs<ThingDef>();
+      entries.resize(defs.size());
+      for (const ThingDef& td : defs) {
+        BuildingDefFlags f;
+        f.untargetable_power = is_untargetable_power_infrastructure(td);
+        f.turret = td.building.has_value() && td.building->is_turret();
+        f.wall = td.passability == Traversability::Impassable && td.is_edifice() && !f.turret;
+        f.cover_candidate = td.passability != Traversability::Impassable && td.fill_percent >= kCoverFillPercent;
+        f.power_comp = has_power_trader(td) || has_comp_class(td, "CompPowerBattery");
+        f.exposed_power = is_exposed_power_target(td);
+        f.role = f.exposed_power ? power_role(td) : PowerRole::None;
+        entries[td.index] = f;
+      }
+    }
   };
-  thread_local Cache cache;
-  if (cache.pack != &world.pack()) {
-    cache.pack = &world.pack();
-    cache.map.clear();
-  }
-  const auto it = cache.map.find(&def);
-  if (it != cache.map.end()) return it->second;
-  BuildingDefFlags f;
-  f.untargetable_power = is_untargetable_power_infrastructure(def);
-  f.turret = def.building.has_value() && def.building->is_turret();
-  f.wall = def.passability == Traversability::Impassable && def.is_edifice() && !f.turret;
-  f.cover_candidate = def.passability != Traversability::Impassable && def.fill_percent >= kCoverFillPercent;
-  f.power_comp = has_power_trader(def) || has_comp_class(def, "CompPowerBattery");
-  f.exposed_power = is_exposed_power_target(def);
-  f.role = f.exposed_power ? power_role(def) : PowerRole::None;
-  return cache.map.emplace(&def, f).first->second;
+  return world.pack().derived<BuildingDefFlagsTable>().entries[def.index];
 }
 
 void collect_structures(const DecisionContext& ctx, std::vector<StructureInfo>& out) {

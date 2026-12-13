@@ -163,7 +163,9 @@ void build_decision_context(World& world, const EpisodeView& episode, Pawn& pawn
   ctx.standing_teammates = 0;
 
   const Map& map = world.map();
-  if (ctx.travel_map != &map) {
+  const auto map_cells =
+      static_cast<std::size_t>(map.cell_indices().size_x()) * static_cast<std::size_t>(map.cell_indices().size_z());
+  if (ctx.travel_map != &map || (!ctx.travel.empty() && ctx.travel.size() != map_cells)) {
     ctx.travel.clear();
     ctx.travel_box = CellBox{};
     ctx.travel_map = &map;

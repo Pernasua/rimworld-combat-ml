@@ -42,29 +42,25 @@ float stat_value(const World& world, const Thing& thing, std::string_view stat) 
 }
 
 HealthSummary health_summary(const World& world, const Pawn& pawn) {
-  const DataPack& pack = world.pack();
   struct CapacityDefs {
-    const DataPack* pack = nullptr;
-    const PawnCapacityDef* consciousness = nullptr;
-    const PawnCapacityDef* moving = nullptr;
-    const PawnCapacityDef* manipulation = nullptr;
-    const PawnCapacityDef* sight = nullptr;
+    const PawnCapacityDef& consciousness;
+    const PawnCapacityDef& moving;
+    const PawnCapacityDef& manipulation;
+    const PawnCapacityDef& sight;
+    explicit CapacityDefs(const DataPack& pack)
+        : consciousness(pack.get<PawnCapacityDef>("Consciousness")),
+          moving(pack.get<PawnCapacityDef>("Moving")),
+          manipulation(pack.get<PawnCapacityDef>("Manipulation")),
+          sight(pack.get<PawnCapacityDef>("Sight")) {}
   };
-  thread_local CapacityDefs caps;
-  if (caps.pack != &pack) {
-    caps.pack = &pack;
-    caps.consciousness = &pack.get<PawnCapacityDef>("Consciousness");
-    caps.moving = &pack.get<PawnCapacityDef>("Moving");
-    caps.manipulation = &pack.get<PawnCapacityDef>("Manipulation");
-    caps.sight = &pack.get<PawnCapacityDef>("Sight");
-  }
+  const CapacityDefs& caps = world.pack().derived<CapacityDefs>();
   HealthSummary summary;
   summary.summary_health = health::summary_health_percent(pawn);
   summary.pain = health::pain_total(pawn);
-  summary.consciousness = health::capacity_level(world, pawn, *caps.consciousness);
-  summary.moving = health::capacity_level(world, pawn, *caps.moving);
-  summary.manipulation = health::capacity_level(world, pawn, *caps.manipulation);
-  summary.sight = health::capacity_level(world, pawn, *caps.sight);
+  summary.consciousness = health::capacity_level(world, pawn, caps.consciousness);
+  summary.moving = health::capacity_level(world, pawn, caps.moving);
+  summary.manipulation = health::capacity_level(world, pawn, caps.manipulation);
+  summary.sight = health::capacity_level(world, pawn, caps.sight);
   summary.bleed_rate = health::bleed_rate_total(pawn);
   const int ticks = health::ticks_until_death_due_to_blood_loss(pawn);
   summary.ticks_to_death_by_blood_loss = ticks == std::numeric_limits<int>::max() ? -1 : ticks;
