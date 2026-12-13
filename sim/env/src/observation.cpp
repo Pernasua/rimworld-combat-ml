@@ -1579,13 +1579,14 @@ EnemyRow enemy_row(const DecisionContext& ctx, const ActionMask& mask, int index
 StructureRow structure_row(const DecisionContext& ctx, const ActionMask& mask, const StructureInfo& info, int index) {
   World& world = *ctx.world;
   Pawn& pawn = *ctx.pawn;
-  Building& building = *info.thing;
+  Thing& target = *info.thing;
+  Building* building = as_building(target);
   StructureRow row;
-  row.dx = building.position.x - pawn.position.x;
-  row.dz = building.position.z - pawn.position.z;
+  row.dx = target.position.x - pawn.position.x;
+  row.dz = target.position.z - pawn.position.z;
   row.relation = static_cast<int>(info.relation);
-  row.max_hp = detail::stat_value(world, building, stats::StatDefOf::of(world.pack()).max_hit_points);
-  row.hp_fraction = row.max_hp > 0.0f ? mathf::clamp01(static_cast<float>(building.hit_points) / row.max_hp) : 0.0f;
+  row.max_hp = detail::stat_value(world, target, stats::StatDefOf::of(world.pack()).max_hit_points);
+  row.hp_fraction = row.max_hp > 0.0f ? mathf::clamp01(static_cast<float>(target.hit_points) / row.max_hp) : 0.0f;
   row.turret = info.turret;
   row.door = info.door;
   row.wall = info.wall;
@@ -1594,25 +1595,25 @@ StructureRow structure_row(const DecisionContext& ctx, const ActionMask& mask, c
   row.flammable = info.flammable;
   row.high_value = info.high_value;
   row.path_blocker = info.path_blocker;
-  row.fill_percent = building.def->fill_percent;
-  row.impassable = building.def->passability == Traversability::Impassable;
-  if (building.door) {
-    row.door_open = building.door->open;
-    row.ticks_to_open = building.door->open ? 0 : ticks_to_open_now(world, building);
-    row.can_open_door = pawn_can_open(world, building, pawn);
-    row.free_passage = free_passage(world, building);
+  row.fill_percent = target.def->fill_percent;
+  row.impassable = target.def->passability == Traversability::Impassable;
+  if (building != nullptr && building->door) {
+    row.door_open = building->door->open;
+    row.ticks_to_open = building->door->open ? 0 : ticks_to_open_now(world, *building);
+    row.can_open_door = pawn_can_open(world, *building, pawn);
+    row.free_passage = free_passage(world, *building);
   }
-  if (info.turret) {
-    row.turret_active = detail::turret_can_fire(world, building);
-    row.turret_range = combat::turret_effective_range(world, building);
-    row.turret_warmup = building.turret->burst_warmup_ticks_left;
-    row.turret_cooldown = building.turret->burst_cooldown_ticks_left;
-    row.turret_can_hit_me = pawn.spawned && combat::can_hit_target_from(world, building, combat::turret_attack_verb(world, building),
-                                                                        building.position, LocalTarget(&pawn));
+  if (info.turret && building != nullptr) {
+    row.turret_active = detail::turret_can_fire(world, *building);
+    row.turret_range = combat::turret_effective_range(world, *building);
+    row.turret_warmup = building->turret->burst_warmup_ticks_left;
+    row.turret_cooldown = building->turret->burst_cooldown_ticks_left;
+    row.turret_can_hit_me = pawn.spawned && combat::can_hit_target_from(world, *building, combat::turret_attack_verb(world, *building),
+                                                                        building->position, LocalTarget(&pawn));
   }
   row.can_shoot_now = can_shoot_at(mask, kStructureSlotBase + index);
   row.can_melee_now = can_melee_at(mask, kStructureSlotBase + index);
-  if (ctx.combat_extended) row.ce = detail::ce_structure_features(ctx, building);
+  if (ctx.combat_extended && building != nullptr) row.ce = detail::ce_structure_features(ctx, *building);
   switch (info.power_role) {
     case PowerRole::Producer: row.power_role = 0; break;
     case PowerRole::Battery: row.power_role = 1; break;
@@ -2308,11 +2309,12 @@ void ObservationBuilder::build(World& world, const EpisodeView& episode, Pawn& p
     const StructureInfo& info = targets_.structures[static_cast<std::size_t>(row)];
     structures.push_back(structure_row(ctx_, mask_, info, row));
     if (vacuum != nullptr) {
+      const Building* b = as_building(*info.thing);
       auto& features = structures.back();
-      features.oxygen_pump = info.thing->def->comp_properties<CompProperties_OxygenPusher>() != nullptr;
-      features.vacuum_barrier = info.thing->def->thing_class == "Building_VacBarrier";
+      features.oxygen_pump = b != nullptr && b->def->comp_properties<CompProperties_OxygenPusher>() != nullptr;
+      features.vacuum_barrier = b != nullptr && b->def->thing_class == "Building_VacBarrier";
       features.life_support_powered =
-          (features.oxygen_pump || features.vacuum_barrier) && info.thing->power_on.value_or(false);
+          b != nullptr && (features.oxygen_pump || features.vacuum_barrier) && b->power_on.value_or(false);
     }
   }
   write_rows(versions, s.family("structure"), out, structures,

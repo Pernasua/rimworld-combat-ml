@@ -22,11 +22,12 @@ enum class Relation : std::uint8_t { Friendly, Hostile, Neutral };
 Relation relation_of(const DecisionContext& ctx, const Thing& thing);
 
 struct StructureInfo {
-  Building* thing = nullptr;
+  Thing* thing = nullptr;
   Relation relation = Relation::Neutral;
   // Building_TurretGun, Building_Door, an impassable edifice (walls), a cover
   // building (fillPercent at least kCoverFillPercent next to a pawn), a
-  // building with power (CompPowerTrader, a battery) or CompExplosive, one
+  // building with power (CompPowerTrader, a battery) or CompExplosive, a
+  // spawned ground item with CompExplosive (Chemfuel, mortar shells), one
   // that can burn now (Thing.FlammableNow), one the scenario tagged
   // high_value.
   bool turret = false;

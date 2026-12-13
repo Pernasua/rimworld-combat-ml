@@ -8,9 +8,12 @@
 #include "rwsim/core/unity_math.hpp"
 #include "rwsim/data/ability_defs.hpp"
 #include "rwsim/data/data_pack.hpp"
+#include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/data/misc_defs.hpp"
 #include "rwsim/data/pawn_kind_defs.hpp"
+#include "rwsim/data/recipe_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
+#include "rwsim/health/health.hpp"
 #include "rwsim/health/psychic_entropy.hpp"
 #include "rwsim/scenario/pawn_request.hpp"
 #include "rwsim/scenario/scenario_spec.hpp"
@@ -125,6 +128,50 @@ void replace_primary(World& world, Pawn& pawn, const ThingDef& weapon, const Thi
   }
 }
 
+const BodyPartRecord* resolve_implant_part(const World& world, const Pawn& pawn, const HediffDef& def,
+                                           const std::string& explicit_part) {
+  const BodyDef& body = health::body(pawn);
+  if (!explicit_part.empty()) return find_body_part(body, explicit_part);
+  const auto pick_free = [&](const BodyPartDef* part_def) -> const BodyPartRecord* {
+    if (part_def == nullptr) return nullptr;
+    const std::vector<const BodyPartRecord*> parts = body.parts_with_def(part_def);
+    for (const BodyPartRecord* part : parts) {
+      if (health::part_is_missing(pawn, *part)) continue;
+      bool already = false;
+      for (const HediffRecord& h : pawn.health.hediffs) {
+        if (h.part_index == part->index && h.def == &def) {
+          already = true;
+          break;
+        }
+      }
+      if (!already) return part;
+    }
+    return parts.empty() ? nullptr : parts.front();
+  };
+  if (def.default_install_part != nullptr) {
+    if (const BodyPartRecord* p = pick_free(def.default_install_part)) return p;
+  }
+  for (const RecipeDef& recipe : world.pack().defs<RecipeDef>()) {
+    if (recipe.adds_hediff != &def || !recipe.targets_body_part) continue;
+    for (const BodyPartDef* part_def : recipe.applied_on_fixed_body_parts) {
+      if (const BodyPartRecord* p = pick_free(part_def)) return p;
+    }
+  }
+  return nullptr;
+}
+
+void apply_implants(World& world, Pawn& pawn, const std::vector<ImplantSpec>& implants) {
+  const DataPack& pack = world.pack();
+  for (const ImplantSpec& imp : implants) {
+    const HediffDef& def = pack.get<HediffDef>(imp.def);
+    const BodyPartRecord* part = resolve_implant_part(world, pawn, def, imp.part);
+    if (health::hediff_class(def) == HediffClass::AddedPart && part != nullptr) {
+      health::restore_part(world, pawn, *part);
+    }
+    health::add_hediff(world, pawn, def, part);
+  }
+}
+
 }  // namespace
 
 void force_genes(const DataPack& pack, const PawnSpec& spec, PawnGenerationRequest& request) {
@@ -135,6 +182,7 @@ void force_genes(const DataPack& pack, const PawnSpec& spec, PawnGenerationReque
 void apply_loadout(World& world, Pawn& pawn, const PawnSpec& spec) {
   const DataPack& pack = world.pack();
   if (spec.psycasts.has_value()) apply_psycasts(world, pawn, *spec.psycasts);
+  if (!spec.implants.empty()) apply_implants(world, pawn, spec.implants);
   for (const ApparelSpec& apparel : spec.apparel) {
     detail::wear(world, pawn, pack.get<ThingDef>(apparel.def), stuff_of(pack, apparel.stuff));
   }

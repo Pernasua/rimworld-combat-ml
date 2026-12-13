@@ -60,6 +60,7 @@ class World {
   // The fight's one map (Find.CurrentMap). A second map, or a World without a
   // pack, throws std::logic_error; map() throws it before the map exists.
   Map& create_map(IntVec2 size);
+  bool has_map() const { return map_ != nullptr; }
   Map& map();
   const Map& map() const;
 

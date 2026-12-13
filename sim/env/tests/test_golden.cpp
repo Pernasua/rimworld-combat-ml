@@ -35,6 +35,10 @@
 // path follower (a Drifter for its third Scavenger, docs/scenario.md
 // "Balance"): its pawns differ from generation on, a change of the fight,
 // not of the rules. A mismatch prints the digests this build gives.
+// The v1 killbox seed 4 observation digests from tick 2000 onward were
+// recorded again when spawned ground explosive items (such as a dropped
+// Weapon_GrenadeFrag) came to appear in the structure rows as targetable
+// power_or_explosive threats; its state hashes did not move.
 // Each observation is also built through an observation cache kept for the
 // whole run (the sight tables across checkpoints, the stat memo installed)
 // and must give the same bytes.
@@ -232,7 +236,7 @@ TEST_CASE("golden: killbox raids keep their state hashes and observation bytes")
                {{0xe250010236ff826aull, 0x96f3ff03f55852a3ull, 0x9023b36b5d869e5aull, 0x523c087bbfd53f88ull,
                  0x5ac88339138bcdb5ull, 0x1090384c47bc7dc6ull},
                 {0x53ddf7f1de5d473cull, 0x7d1c4eabb85c5f59ull, 0x00b3ee861d4e480full, 0x00e6e33c856a78eeull,
-                 0x08ac8e15b030244eull, 0xc6462f3c8002b49aull, 0xb85f6e2d8daed642ull}});
+                 0x1203f2fdee477f71ull, 0x0cd1c936e974fb02ull, 0xbd2ce03bbcfc927dull}});
   check_golden("v1 killbox seed 9", [](GoldenObservations& obs) { return killbox(9, obs); },
                {{0x65d5b4aea491d01bull, 0x1915bf3ba4463cb9ull, 0x963abf3ec3db012eull, 0x5c498333777a1976ull,
                  0x4339bab9e38012d3ull, 0x17a0ad5bd7b30238ull},

@@ -1,0 +1,198 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "raid_endgame_mechanoids",
+  "map": {
+    "map_file": "maps/gear/train/citadel_armory_250.json"
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_ChargeRifle",
+              "psycasts": {
+                "psylink_level": 6,
+                "psyfocus": 0.9,
+                "abilities": ["Stun", "Skip", "Focus", "Smokepop", "Wallraise", "Invisibility"]
+              },
+              "implants": [
+                {"def": "ArchotechEye", "part": "left eye"},
+                {"def": "ArchotechEye", "part": "right eye"},
+                {"def": "ArchotechArm", "part": "left shoulder"},
+                {"def": "ArchotechArm", "part": "right shoulder"},
+                {"def": "ArchotechLeg", "part": "left leg"},
+                {"def": "ArchotechLeg", "part": "right leg"},
+                "BionicHeart",
+                "BionicSpine",
+                "StoneskinGland",
+                "Coagulator",
+                "HealingEnhancer",
+                "PsychicSensitizer"
+              ],
+              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_PackTurret"],
+              "medicine": [{"def": "MedicineUltratech", "count": 4}],
+              "drugs": [{"def": "GoJuice", "count": 2}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_EmpLauncher",
+              "implants": [
+                {"def": "BionicEye", "part": "left eye"},
+                {"def": "BionicEye", "part": "right eye"},
+                {"def": "BionicArm", "part": "left shoulder"},
+                {"def": "BionicArm", "part": "right shoulder"},
+                {"def": "BionicLeg", "part": "left leg"},
+                {"def": "BionicLeg", "part": "right leg"},
+                "StoneskinGland",
+                "Coagulator"
+              ],
+              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_PackBroadshield"],
+              "medicine": [{"def": "MedicineUltratech", "count": 4}],
+              "drugs": [{"def": "GoJuice", "count": 2}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_ChargeRifle",
+              "implants": [
+                {"def": "ArchotechEye", "part": "left eye"},
+                {"def": "ArchotechEye", "part": "right eye"},
+                {"def": "ArchotechArm", "part": "left shoulder"},
+                {"def": "ArchotechArm", "part": "right shoulder"},
+                {"def": "ArchotechLeg", "part": "left leg"},
+                {"def": "ArchotechLeg", "part": "right leg"},
+                "BionicHeart",
+                "BionicSpine",
+                "StoneskinGland",
+                "Coagulator",
+                "HealingEnhancer"
+              ],
+              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_PackTurret"],
+              "medicine": [{"def": "MedicineUltratech", "count": 4}],
+              "drugs": [{"def": "GoJuice", "count": 2}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_ChargeLance",
+              "implants": [
+                {"def": "ArchotechEye", "part": "left eye"},
+                {"def": "ArchotechEye", "part": "right eye"},
+                {"def": "ArchotechArm", "part": "left shoulder"},
+                {"def": "ArchotechArm", "part": "right shoulder"},
+                {"def": "ArchotechLeg", "part": "left leg"},
+                {"def": "ArchotechLeg", "part": "right leg"},
+                "BionicHeart",
+                "BionicSpine",
+                "ArmorskinGland",
+                "Coagulator",
+                "HealingEnhancer"
+              ],
+              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_PackJump"],
+              "medicine": [{"def": "MedicineUltratech", "count": 3}],
+              "drugs": [{"def": "GoJuice", "count": 2}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_ChargeLance",
+              "implants": [
+                {"def": "ArchotechEye", "part": "left eye"},
+                {"def": "ArchotechEye", "part": "right eye"},
+                {"def": "ArchotechArm", "part": "left shoulder"},
+                {"def": "ArchotechArm", "part": "right shoulder"},
+                {"def": "ArchotechLeg", "part": "left leg"},
+                {"def": "ArchotechLeg", "part": "right leg"},
+                "BionicHeart",
+                "BionicSpine",
+                "ArmorskinGland",
+                "Coagulator",
+                "HealingEnhancer"
+              ],
+              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_SmokepopBelt"],
+              "medicine": [{"def": "MedicineUltratech", "count": 3}],
+              "drugs": [{"def": "GoJuice", "count": 2}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_Minigun",
+              "implants": [
+                {"def": "ArchotechEye", "part": "left eye"},
+                {"def": "ArchotechEye", "part": "right eye"},
+                {"def": "ArchotechArm", "part": "left shoulder"},
+                {"def": "ArchotechArm", "part": "right shoulder"},
+                {"def": "ArchotechLeg", "part": "left leg"},
+                {"def": "ArchotechLeg", "part": "right leg"},
+                "BionicHeart",
+                "BionicSpine",
+                "StoneskinGland",
+                "Painstopper",
+                "Coagulator",
+                "HealingEnhancer"
+              ],
+              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_PackJump"],
+              "medicine": [{"def": "MedicineUltratech", "count": 3}],
+              "drugs": [{"def": "GoJuice", "count": 2}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "MeleeWeapon_Zeushammer",
+              "implants": [
+                {"def": "ArchotechEye", "part": "left eye"},
+                {"def": "ArchotechArm", "part": "left shoulder"},
+                {"def": "ArchotechArm", "part": "right shoulder"},
+                {"def": "ArchotechLeg", "part": "left leg"},
+                {"def": "ArchotechLeg", "part": "right leg"},
+                "StoneskinGland",
+                "Painstopper",
+                "Coagulator",
+                "BionicHeart",
+                "BionicSpine"
+              ],
+              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_ShieldBelt"],
+              "medicine": [{"def": "MedicineUltratech", "count": 3}],
+              "drugs": [{"def": "GoJuice", "count": 2}]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "MeleeWeapon_Zeushammer",
+              "implants": [
+                {"def": "ArchotechEye", "part": "left eye"},
+                {"def": "ArchotechArm", "part": "left shoulder"},
+                {"def": "ArchotechArm", "part": "right shoulder"},
+                {"def": "ArchotechLeg", "part": "left leg"},
+                {"def": "ArchotechLeg", "part": "right leg"},
+                "StoneskinGland",
+                "Painstopper",
+                "Coagulator",
+                "BionicHeart",
+                "BionicSpine"
+              ],
+              "apparel": ["Apparel_ArmorCataphract", "Apparel_ArmorHelmetCataphract", "Apparel_ShieldBelt"],
+              "medicine": [{"def": "MedicineUltratech", "count": 3}],
+              "drugs": [{"def": "GoJuice", "count": 2}]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Mechanoid",
+      "side": "edge",
+      "squads": [
+        {
+          "points_from_wealth": true,
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "raid": {},
+  "options": {
+    "timeout_ticks": 18000,
+    "difficulty": "Extreme"
+  }
+}

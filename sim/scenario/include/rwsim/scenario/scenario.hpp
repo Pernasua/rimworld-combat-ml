@@ -22,6 +22,7 @@
 #include "rwsim/scenario/arena.hpp"
 #include "rwsim/scenario/placement.hpp"
 #include "rwsim/scenario/scenario_spec.hpp"
+#include "rwsim/scenario/wealth.hpp"
 #include "rwsim/world/ids.hpp"
 
 namespace rwsim {
@@ -99,6 +100,8 @@ struct ScenarioInstance {
   std::vector<TeamInstance> teams;
   // The raid's arrival when the spec has a raid.
   std::optional<RaidArrival> raid;
+  // RimWorld 1.7 wealth-driven threat points when any squad sets points_from_wealth.
+  std::optional<ThreatPointsBreakdown> threat_points;
 
   // The team index of a pawn, -1 for none.
   int team_of(ThingId pawn) const;

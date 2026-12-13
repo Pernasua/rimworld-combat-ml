@@ -334,6 +334,23 @@ std::vector<Stack> parse_stacks(const Field& field) {
   return stacks;
 }
 
+// ["Painstopper", {"def": "BionicEye", "part": "left eye"}]: bionic/archotech
+// parts and implants installed on the pawn.
+std::vector<ImplantSpec> parse_implants(const Field& field) {
+  std::vector<ImplantSpec> implants;
+  for (std::size_t i = 0; i < field.size(); ++i) {
+    const Field entry = field[i];
+    if (entry.json().is_object()) {
+      entry.expect_object({"def", "part"});
+      implants.push_back({def_name(entry.at("def")), entry.has("part") ? entry.at("part").string() : ""});
+    } else {
+      implants.push_back({def_name(entry), ""});
+    }
+  }
+  if (implants.empty()) field.fail("list at least one implant, or leave implants out");
+  return implants;
+}
+
 // [{"def", "part", "severity"}]: the injuries a pawn starts with.
 std::vector<InjurySpec> parse_injuries(const Field& field) {
   std::vector<InjurySpec> injuries;
@@ -349,9 +366,9 @@ std::vector<InjurySpec> parse_injuries(const Field& field) {
 // A listed pawn as the document spells it; whether the game lets a pawn have
 // it is validate_ingame_loadout's, whose refusal the error names at its path.
 PawnSpec parse_pawn(const Field& field, const DataPack& pack) {
-  field.expect_object({"kind", "weapon", "weapon_stuff", "vip_value", "xenotype", "genes", "psycasts", "apparel",
-                       "allow_blocked_shots", "medicine", "drugs", "sidearms", "ammo", "loaded_ammo", "injuries",
-                       "fire_size", "mood", "mood_offset"});
+  field.expect_object({"kind", "weapon", "weapon_stuff", "vip_value", "xenotype", "genes", "psycasts", "implants",
+                       "apparel", "allow_blocked_shots", "medicine", "drugs", "sidearms", "ammo", "loaded_ammo",
+                       "injuries", "fire_size", "mood", "mood_offset"});
   PawnSpec pawn;
   pawn.kind = def_name(field.at("kind"));
   if (field.has("weapon")) pawn.weapon = def_name(field.at("weapon"));
@@ -363,6 +380,7 @@ PawnSpec parse_pawn(const Field& field, const DataPack& pack) {
   if (field.has("xenotype")) pawn.xenotype = def_name(field.at("xenotype"));
   if (field.has("genes")) pawn.genes = parse_genes(field.at("genes"));
   if (field.has("psycasts")) pawn.psycasts = parse_psycasts(field.at("psycasts"));
+  if (field.has("implants")) pawn.implants = parse_implants(field.at("implants"));
   if (field.has("apparel")) pawn.apparel = parse_apparel(field.at("apparel"));
   if (field.has("allow_blocked_shots")) pawn.allow_blocked_shots = field.at("allow_blocked_shots").boolean();
   if (field.has("medicine")) pawn.medicine = parse_stacks<MedicineSpec>(field.at("medicine"));
@@ -388,22 +406,46 @@ PawnSpec parse_pawn(const Field& field, const DataPack& pack) {
 }
 
 SquadSpec parse_squad(const Field& field, const DataPack& pack, const FactionDef* faction, const MapSpec& map) {
-  field.expect_object({"pawns", "points", "lord", "stage_cell", "control", "drafted", "hostility_response",
-                       "manhunter", "manhunter_kind", "manhunter_max_count"});
+  field.expect_object({"pawns", "points", "points_from_wealth", "wealth_min_points", "wealth_max_points", "lord",
+                       "stage_cell", "control", "drafted", "hostility_response", "manhunter", "manhunter_kind",
+                       "manhunter_max_count"});
   SquadSpec squad;
   if (field.has("manhunter")) squad.manhunter = field.at("manhunter").boolean();
-  if (field.has("pawns") == field.has("points")) field.fail("give either pawns or points");
+  if (field.has("points_from_wealth")) squad.points_from_wealth = field.at("points_from_wealth").boolean();
+  const int sources = static_cast<int>(field.has("pawns")) + static_cast<int>(field.has("points")) +
+                      static_cast<int>(squad.points_from_wealth);
+  if (sources != 1) field.fail("give exactly one of pawns, points, or points_from_wealth: true");
   if (field.has("pawns")) {
     const Field list = field.at("pawns");
     if (list.size() == 0) list.fail("a squad has at least one pawn");
     for (std::size_t i = 0; i < list.size(); ++i) squad.pawns.push_back(parse_pawn(list[i], pack));
-  } else {
+  } else if (field.has("points")) {
     squad.points = field.at("points").number();
     if (!(*squad.points > 0.0f)) field.at("points").fail("points must be positive");
+  } else {
+    if (faction != nullptr && faction->is_player) {
+      field.at("points_from_wealth").fail("points_from_wealth is only for non-player squads");
+    }
+  }
+  if (field.has("wealth_min_points")) {
+    if (!squad.points_from_wealth) field.at("wealth_min_points").fail("wealth_min_points needs points_from_wealth: true");
+    squad.wealth_min_points = field.at("wealth_min_points").number();
+    if (!(*squad.wealth_min_points > 0.0f)) field.at("wealth_min_points").fail("wealth_min_points must be positive");
+  }
+  if (field.has("wealth_max_points")) {
+    if (!squad.points_from_wealth) field.at("wealth_max_points").fail("wealth_max_points needs points_from_wealth: true");
+    squad.wealth_max_points = field.at("wealth_max_points").number();
+    if (!(*squad.wealth_max_points > 0.0f)) field.at("wealth_max_points").fail("wealth_max_points must be positive");
+  }
+  if (squad.wealth_min_points.has_value() && squad.wealth_max_points.has_value() &&
+      *squad.wealth_min_points > *squad.wealth_max_points) {
+    field.at("wealth_min_points").fail("wealth_min_points cannot exceed wealth_max_points");
   }
   if (field.has("manhunter_kind")) {
     if (!squad.manhunter) field.at("manhunter_kind").fail("manhunter_kind needs manhunter: true");
-    if (!squad.points.has_value()) field.at("manhunter_kind").fail("manhunter_kind needs points");
+    if (!squad.points.has_value() && !squad.points_from_wealth) {
+      field.at("manhunter_kind").fail("manhunter_kind needs points or points_from_wealth");
+    }
     const PawnKindDef& kind = lookup<PawnKindDef>(pack, field.at("manhunter_kind"));
     if (kind.race_props() == nullptr || !kind.race_props()->animal() || !(kind.combat_power > 0.0f)) {
       field.at("manhunter_kind").fail(kind.def_name + " is not an animal with positive combatPower");
@@ -412,7 +454,9 @@ SquadSpec parse_squad(const Field& field, const DataPack& pack, const FactionDef
   }
   if (field.has("manhunter_max_count")) {
     if (!squad.manhunter) field.at("manhunter_max_count").fail("manhunter_max_count needs manhunter: true");
-    if (!squad.points.has_value()) field.at("manhunter_max_count").fail("manhunter_max_count needs points");
+    if (!squad.points.has_value() && !squad.points_from_wealth) {
+      field.at("manhunter_max_count").fail("manhunter_max_count needs points or points_from_wealth");
+    }
     squad.manhunter_max_count = field.at("manhunter_max_count").integer();
     if (*squad.manhunter_max_count < 2 || *squad.manhunter_max_count > 100) {
       field.at("manhunter_max_count").fail("manhunter_max_count is 2 to 100");
@@ -664,6 +708,10 @@ Json squad_json(const SquadSpec& squad) {
   Json out = Json::object();
   if (squad.points.has_value()) {
     out.set("points", *squad.points);
+  } else if (squad.points_from_wealth) {
+    out.set("points_from_wealth", true);
+    if (squad.wealth_min_points.has_value()) out.set("wealth_min_points", *squad.wealth_min_points);
+    if (squad.wealth_max_points.has_value()) out.set("wealth_max_points", *squad.wealth_max_points);
   } else {
     Json pawns = Json::array();
     for (const PawnSpec& pawn : squad.pawns) {
@@ -675,6 +723,20 @@ Json squad_json(const SquadSpec& squad) {
       if (!pawn.xenotype.empty()) entry.set("xenotype", pawn.xenotype);
       if (!pawn.genes.empty()) entry.set("genes", string_list(pawn.genes));
       if (pawn.psycasts.has_value()) entry.set("psycasts", psycasts_json(*pawn.psycasts));
+      if (!pawn.implants.empty()) {
+        Json implants = Json::array();
+        for (const ImplantSpec& imp : pawn.implants) {
+          if (imp.part.empty()) {
+            implants.push_back(Json(imp.def));
+          } else {
+            Json object = Json::object();
+            object.set("def", imp.def);
+            object.set("part", imp.part);
+            implants.push_back(std::move(object));
+          }
+        }
+        entry.set("implants", std::move(implants));
+      }
       if (!pawn.apparel.empty()) {
         Json apparel = Json::array();
         for (const ApparelSpec& item : pawn.apparel) {

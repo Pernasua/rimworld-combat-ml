@@ -181,6 +181,15 @@ struct AmmoSpec {
   friend bool operator==(const AmmoSpec&, const AmmoSpec&) = default;
 };
 
+// An implant or bionic/archotech body part installed on a pawn (Hediff_Implant
+// or Hediff_AddedPart). part may be empty to pick the first matching
+// defaultInstallPart (or recipe fixed body part) on the pawn's body.
+struct ImplantSpec {
+  std::string def;
+  std::string part;
+  friend bool operator==(const ImplantSpec&, const ImplantSpec&) = default;
+};
+
 // An injury a pawn starts the fight with: an injury HediffDef
 // (Hediff_Injury), the body part it is on (a record's custom label, else its
 // BodyPartDef's name: the first such record of the race's body) and its
@@ -211,6 +220,7 @@ struct PawnSpec {
   std::string xenotype;
   std::vector<std::string> genes;
   std::optional<PsycastsSpec> psycasts;
+  std::vector<ImplantSpec> implants;
   std::vector<ApparelSpec> apparel;
   // The pawn may wear a shield that blocks its ranged verbs with a ranged
   // primary, to test blocked shots (loadout_legality.hpp refuses the pair
@@ -246,9 +256,14 @@ struct PawnSpec {
 };
 
 struct SquadSpec {
-  // Either listed pawns or a points budget for a Combat pawn group.
+  // Either listed pawns, an explicit points budget, or points_from_wealth
+  // (RimWorld StorytellerUtility.DefaultThreatPointsNow computed from the
+  // player colony on the map).
   std::vector<PawnSpec> pawns;
   std::optional<float> points;
+  bool points_from_wealth = false;
+  std::optional<float> wealth_min_points;
+  std::optional<float> wealth_max_points;
   SquadLord lord = SquadLord::None;
   // stage_then_attack only: LordJob_StageThenAttack's stageLoc.
   std::optional<Cell> stage_cell;

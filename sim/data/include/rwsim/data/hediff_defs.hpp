@@ -986,6 +986,8 @@ struct HediffDef : Def {
   }
   bool tendable = false;
   bool is_bad = true;
+  bool price_impact = false;
+  float price_offset = 0.0f;
   const ThingDef* spawn_thing_on_removed = nullptr;
   float chance_to_cause_no_pain = 0.0f;
   bool can_apply_dod_chance_for_capacity_changes = false;
@@ -1076,6 +1078,8 @@ struct HediffDef : Def {
     b.field("stages", stages);
     b.field("tendable", tendable);
     b.field("isBad", is_bad);
+    b.field("priceImpact", price_impact);
+    b.field("priceOffset", price_offset);
     b.field("spawnThingOnRemoved", spawn_thing_on_removed);
     b.field("chanceToCauseNoPain", chance_to_cause_no_pain);
     b.field("canApplyDodChanceForCapacityChanges", can_apply_dod_chance_for_capacity_changes);
@@ -1117,8 +1121,8 @@ struct HediffDef : Def {
     b.field("injuryProps", injury_props);
     b.field("addedPartProps", added_part_props);
     b.field("labelNoun", label_noun);
-    b.ignore({"descriptionShort", "debugLabelExtra", "taleOnVisible", "recordDownedTale", "priceImpact",
-              "priceOffset", "overrideTooltip", "extraTooltip", "inspectString",
+    b.ignore({"descriptionShort", "debugLabelExtra", "taleOnVisible", "recordDownedTale",
+              "overrideTooltip", "extraTooltip", "inspectString",
               "allowMothballIfLowPriorityWorldPawn", "alwaysShowSeverity", "showGizmosOnCorpse",
               "hairColorOverride", "possiblePathways", "givesInfectionPathways", "allowedMeditationFocusTypes",
               "removeOnRedressChanceByDaysCurve", "removeOnQuestLodgers",

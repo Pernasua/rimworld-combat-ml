@@ -130,8 +130,9 @@ class Generation {
   // The turret's attack verb can hit the cell from the turret
   // (Verb.CanHitTargetFrom: range, minimum range, shot line).
   bool in_turret_arc(const Turret& turret, Cell c) const {
-    return c.distance_to(turret.info->thing->position) <= turret.range &&
-           detail::turret_can_hit_cell(ctx_, *turret.info->thing, turret.verb, turret.range, c);
+    const Building* b = as_building(*turret.info->thing);
+    return b != nullptr && c.distance_to(b->position) <= turret.range &&
+           detail::turret_can_hit_cell(ctx_, *b, turret.verb, turret.range, c);
   }
   void select(std::vector<Candidate>& out);
   void features(Candidate& candidate) const;
@@ -187,9 +188,11 @@ void Generation::collect_threats() {
 void Generation::collect_turrets() {
   turrets_.clear();
   for (const StructureInfo& info : targets_.structures) {
-    if (!info.turret || info.relation == Relation::Neutral || !detail::turret_can_fire(world_, *info.thing)) continue;
-    turrets_.push_back({&info, combat::turret_attack_verb(world_, *info.thing),
-                        combat::turret_effective_range(world_, *info.thing)});
+    const Building* b = as_building(*info.thing);
+    if (!info.turret || b == nullptr || info.relation == Relation::Neutral || !detail::turret_can_fire(world_, *b)) {
+      continue;
+    }
+    turrets_.push_back({&info, combat::turret_attack_verb(world_, *b), combat::turret_effective_range(world_, *b)});
   }
 }
 

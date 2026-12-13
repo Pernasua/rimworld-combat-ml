@@ -228,13 +228,18 @@ int manhunter_animals_count(const PawnKindDef& kind, float points, std::optional
 }
 
 std::vector<Pawn*> generate_squad(World& world, const ScenarioSpec& spec, const SquadSpec& squad,
-                                  const Faction* faction, int squad_index, int& listed_index) {
+                                  const Faction* faction, int squad_index, int& listed_index,
+                                  std::optional<float> resolved_points = std::nullopt) {
   const DataPack& pack = world.pack();
   const std::optional<RaidStrategy> strategy = strategy_of(squad.lord);
   std::vector<Pawn*> pawns;
+  const std::optional<float> effective_points =
+      resolved_points.has_value() ? resolved_points
+      : squad.points.has_value()  ? std::optional<float>(*squad.points * spec.options.threat_scale)
+                                  : std::nullopt;
   if (squad.manhunter) {
-    if (squad.points.has_value()) {
-      const float points = *squad.points * spec.options.threat_scale;
+    if (effective_points.has_value()) {
+      const float points = *effective_points;
       Rand group_rand = world.rand(rng_purpose::kPawnGroup, ThingId{squad_index});
       const PawnKindDef& kind = squad.manhunter_kind.empty() ? pick_manhunter_kind(world, points, group_rand)
                                                              : pack.get<PawnKindDef>(squad.manhunter_kind);
@@ -267,9 +272,8 @@ std::vector<Pawn*> generate_squad(World& world, const ScenarioSpec& spec, const 
     }
     return pawns;
   }
-  if (squad.points.has_value()) {
-    const PawnGroupMakerParms parms{&pack.get<PawnGroupKindDef>("Combat"), *squad.points * spec.options.threat_scale,
-                                    faction, strategy};
+  if (effective_points.has_value()) {
+    const PawnGroupMakerParms parms{&pack.get<PawnGroupKindDef>("Combat"), *effective_points, faction, strategy};
     Rand rand = world.rand(rng_purpose::kPawnGroup, ThingId{squad_index});
     for (int attempt = 0; pawns.empty(); ++attempt) {
       if (attempt == kMaxGroupAttempts) {
@@ -437,46 +441,62 @@ ScenarioInstance build_scenario(game::Simulation& sim, const ScenarioSpec& sourc
     }
   }
 
-  // 3. The pawns.
+  // 3. The pawns (fixed squads first; wealth-driven raid squads are generated
+  // after non-edge colony defenders stand on the map so WealthWatcher sees
+  // their buildings, items, pawns and implants).
+  const bool has_wealth_squad = std::ranges::any_of(spec.teams, [](const TeamSpec& team) {
+    return std::ranges::any_of(team.squads, [](const SquadSpec& squad) { return squad.points_from_wealth; });
+  });
   std::vector<std::vector<std::vector<Pawn*>>> pawns(spec.teams.size());
+  std::vector<std::vector<int>> squad_indices(spec.teams.size());
   SquadSizes sizes(spec.teams.size());
   int listed_index = 0;
   int squad_index = 0;
   for (std::size_t t = 0; t < spec.teams.size(); ++t) {
-    for (const SquadSpec& squad : spec.teams[t].squads) {
-      std::vector<Pawn*>& members = pawns[t].emplace_back(
-          generate_squad(world, spec, squad, factions[t], squad_index++, listed_index));
+    pawns[t].resize(spec.teams[t].squads.size());
+    squad_indices[t].resize(spec.teams[t].squads.size());
+    sizes[t].assign(spec.teams[t].squads.size(), 0);
+    for (std::size_t s = 0; s < spec.teams[t].squads.size(); ++s) {
+      const SquadSpec& squad = spec.teams[t].squads[s];
+      squad_indices[t][s] = squad_index++;
+      if (squad.points_from_wealth) continue;
+      std::vector<Pawn*>& members = pawns[t][s];
+      members = generate_squad(world, spec, squad, factions[t], squad_indices[t][s], listed_index);
       // Pawn_PlayerSettings.hostilityResponse, which the scenario sets.
       for (Pawn* pawn : members) pawn->ai.hostility_response = squad.hostility_response;
       // A colony's gear as a saved colony holds it (loadout.hpp).
       if (factions[t] != nullptr && factions[t]->def->is_player) {
         for (Pawn* pawn : members) load_colony_gear(*pawn);
       }
-      sizes[t].push_back(static_cast<int>(members.size()));
+      sizes[t][s] = static_cast<int>(members.size());
     }
   }
-  for (std::size_t t = 0; t < spec.teams.size(); ++t) {
-    TeamInstance& team = instance.teams.emplace_back();
-    team.faction_def = spec.teams[t].faction;
-    team.faction = factions[t] != nullptr ? factions[t]->id : kNoFaction;
-    team.side = spec.teams[t].side;
-    team.role = role_of(factions, defender, t);
-    team.seat = seat_of(world, factions[t]);
-    for (std::size_t s = 0; s < spec.teams[t].squads.size(); ++s) {
-      const SquadSpec& squad = spec.teams[t].squads[s];
-      SquadInstance& out = team.squads.emplace_back();
-      out.control = squad.control;
-      out.lord = squad.lord;
-      out.drafted = squad.drafted;
-      out.hostility_response = squad.hostility_response;
-      for (std::size_t p = 0; p < pawns[t][s].size(); ++p) {
-        PawnInstance& pawn = out.pawns.emplace_back();
-        pawn.pawn = pawns[t][s][p]->id;
-        pawn.kind = pawns[t][s][p]->kind_def->def_name;
-        pawn.vip_value = squad.points.has_value() ? 0.0f : squad.pawns[p].vip_value;
+  const auto fill_instances = [&] {
+    instance.teams.clear();
+    for (std::size_t t = 0; t < spec.teams.size(); ++t) {
+      TeamInstance& team = instance.teams.emplace_back();
+      team.faction_def = spec.teams[t].faction;
+      team.faction = factions[t] != nullptr ? factions[t]->id : kNoFaction;
+      team.side = spec.teams[t].side;
+      team.role = role_of(factions, defender, t);
+      team.seat = seat_of(world, factions[t]);
+      for (std::size_t s = 0; s < spec.teams[t].squads.size(); ++s) {
+        const SquadSpec& squad = spec.teams[t].squads[s];
+        SquadInstance& out = team.squads.emplace_back();
+        out.control = squad.control;
+        out.lord = squad.lord;
+        out.drafted = squad.drafted;
+        out.hostility_response = squad.hostility_response;
+        for (std::size_t p = 0; p < pawns[t][s].size(); ++p) {
+          PawnInstance& pawn = out.pawns.emplace_back();
+          pawn.pawn = pawns[t][s][p]->id;
+          pawn.kind = pawns[t][s][p]->kind_def->def_name;
+          pawn.vip_value = (squad.points.has_value() || squad.points_from_wealth) ? 0.0f : squad.pawns[p].vip_value;
+        }
       }
     }
-  }
+  };
+  fill_instances();
 
   // 4. Side placement, spawned first: the raid's entry must reach the colony.
   {
@@ -489,6 +509,58 @@ ScenarioInstance build_scenario(game::Simulation& sim, const ScenarioSpec& sourc
           const PawnStart& start = placed[t].squads[s][p];
           instance.teams[t].squads[s].pawns[p].start = start;
           sim.spawn(*pawns[t][s][p], start.cell, start.rotation);
+        }
+      }
+    }
+  }
+
+  // 4b. Wealth-driven raid squads (StorytellerUtility.DefaultThreatPointsNow):
+  // evaluated once the colony buildings, items, pawns and implants are spawned.
+  if (has_wealth_squad) {
+    const float diff_scale = world.difficulty != nullptr ? world.difficulty->threat_scale : 1.0f;
+    ThreatPointsParams base_params;
+    base_params.threat_scale = diff_scale * spec.options.threat_scale;
+    const ThreatPointsBreakdown base_breakdown = default_threat_points_now(world, base_params);
+    instance.threat_points = base_breakdown;
+    bool placed_non_edge_wealth = false;
+    for (std::size_t t = 0; t < spec.teams.size(); ++t) {
+      for (std::size_t s = 0; s < spec.teams[t].squads.size(); ++s) {
+        const SquadSpec& squad = spec.teams[t].squads[s];
+        if (!squad.points_from_wealth) continue;
+        ThreatPointsParams sq_params = base_params;
+        if (squad.wealth_min_points.has_value()) sq_params.min_points = *squad.wealth_min_points;
+        if (squad.wealth_max_points.has_value()) sq_params.max_points = *squad.wealth_max_points;
+        const float pts = mathf::clamp((base_breakdown.wealth_points + base_breakdown.pawn_points) *
+                                           sq_params.random_factor * sq_params.adaptation_factor *
+                                           sq_params.threat_scale * sq_params.days_factor,
+                                       sq_params.min_points, sq_params.max_points);
+        instance.threat_points->total_points = pts;
+        std::vector<Pawn*>& members = pawns[t][s];
+        members = generate_squad(world, spec, squad, factions[t], squad_indices[t][s], listed_index, pts);
+        for (Pawn* pawn : members) pawn->ai.hostility_response = squad.hostility_response;
+        sizes[t][s] = static_cast<int>(members.size());
+        SquadInstance& out = instance.teams[t].squads[s];
+        for (Pawn* p_ptr : members) {
+          PawnInstance& pi = out.pawns.emplace_back();
+          pi.pawn = p_ptr->id;
+          pi.kind = p_ptr->kind_def->def_name;
+          pi.vip_value = 0.0f;
+        }
+        if (spec.teams[t].side != TeamSide::Edge) placed_non_edge_wealth = true;
+      }
+    }
+    if (placed_non_edge_wealth) {
+      Rand rand = world.rand(rng_purpose::kSidePlacement, ThingId{1});
+      const std::vector<TeamPlacement> placed = place_teams(world, spec, instance.layout, sizes, rand);
+      for (std::size_t t = 0; t < spec.teams.size(); ++t) {
+        if (spec.teams[t].side == TeamSide::Edge) continue;
+        for (std::size_t s = 0; s < spec.teams[t].squads.size(); ++s) {
+          if (!spec.teams[t].squads[s].points_from_wealth) continue;
+          for (std::size_t p = 0; p < placed[t].squads[s].size(); ++p) {
+            const PawnStart& start = placed[t].squads[s][p];
+            instance.teams[t].squads[s].pawns[p].start = start;
+            sim.spawn(*pawns[t][s][p], start.cell, start.rotation);
+          }
         }
       }
     }
@@ -623,7 +695,7 @@ ScenarioInstance build_scenario(game::Simulation& sim, const ScenarioSpec& sourc
   for (std::size_t t = 0; t < spec.teams.size(); ++t) {
     for (std::size_t s = 0; s < spec.teams[t].squads.size(); ++s) {
       const SquadSpec& squad = spec.teams[t].squads[s];
-      if (squad.points.has_value()) continue;
+      if (squad.points.has_value() || squad.points_from_wealth) continue;
       for (std::size_t p = 0; p < squad.pawns.size(); ++p) {
         apply_starting_conditions(world, spec.name, squad.pawns[p], *pawns[t][s][p]);
       }

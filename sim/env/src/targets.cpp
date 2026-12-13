@@ -116,8 +116,23 @@ void collect_structures(const DecisionContext& ctx, std::vector<StructureInfo>& 
   const std::vector<Building*> blockers = path_blockers(ctx);
   std::vector<std::pair<const PowerNet*, int>> defenses_by_net;
   for (Thing* thing : ctx.map().lister_things().all_things()) {
+    if (thing == nullptr || !thing->spawned || thing->destroyed || thing->def == nullptr) continue;
     Building* building = as_building(*thing);
-    if (building == nullptr || !building->spawned || building->destroyed) continue;
+    if (building == nullptr) {
+      // Spawned shootable explosive items on the ground (Chemfuel, mortar
+      // shells, antigrain warheads) are exposed through the structure slots
+      // with power_or_explosive = true so pawns can detonate them tactically.
+      if (thing->def->category == ThingCategory::Item && thing->explosive.has_value() && thing->def->use_hit_points &&
+          thing->def->destroyable) {
+        StructureInfo info;
+        info.thing = thing;
+        info.power_or_explosive = true;
+        info.relation = relation_of(ctx, *thing);
+        info.flammable = combat::flammable_now(world, *thing);
+        out.push_back(info);
+      }
+      continue;
+    }
     const ThingDef& def = *building->def;
     const BuildingDefFlags& flags = building_def_flags(world, def);
     if (flags.untargetable_power) continue;
@@ -162,7 +177,8 @@ void collect_structures(const DecisionContext& ctx, std::vector<StructureInfo>& 
   const auto priority = [](const StructureInfo& info) {
     if (info.turret || info.path_blocker) return 0;
     if (info.powered_defenses > 0) return 1;
-    return info.door ? 2 : 3;
+    if (info.door || (info.power_or_explosive && as_building(*info.thing) == nullptr)) return 2;
+    return 3;
   };
   std::sort(out.begin(), out.end(), [&](const StructureInfo& a, const StructureInfo& b) {
     const int pa = priority(a);

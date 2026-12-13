@@ -193,3 +193,32 @@ TEST_CASE("structures: a raider in a turret's line of fire knows it, the colonis
   CHECK(friendly_cover);
   CHECK(scene.valid_rows("structure") <= kMaxStructureTargets);
 }
+
+TEST_CASE("structures: spawned ground explosive items are targetable power_or_explosive rows") {
+  Scene scene({25, 25});
+  Pawn& colonist = scene.spawn_human(scene.colony, {6, 12});
+  scene.equip(colonist, "Gun_AssaultRifle");
+  Pawn& raider = scene.spawn_human(scene.pirates, {14, 12});
+  scene.equip(raider, "Gun_Revolver");
+  Thing& chemfuel = make_thing(scene.world, &scene.pack->get<ThingDef>("Chemfuel"));
+  chemfuel.stack_count = 35;
+  spawn(scene.world, chemfuel, {13, 12});
+  Thing& shell = make_thing(scene.world, &scene.pack->get<ThingDef>("Shell_HighExplosive"));
+  shell.stack_count = 4;
+  spawn(scene.world, shell, {15, 12});
+  scene.finish();
+
+  const EpisodeView episode = skirmish({&colonist}, {&raider});
+  scene.observe(episode, colonist);
+
+  const int fuel_row = structure_row(scene.builder, chemfuel);
+  const int shell_row = structure_row(scene.builder, shell);
+  REQUIRE(fuel_row >= 0);
+  REQUIRE(shell_row >= 0);
+  CHECK_EQ(scene.feature("structure", fuel_row, "power_or_explosive"), 1.0f);
+  CHECK_EQ(scene.feature("structure", fuel_row, "can_shoot_now"), 1.0f);
+  CHECK_EQ(scene.builder.mask().attack[attack_option(kStructureSlotBase + fuel_row, kVerbSlotPrimary)], 1);
+  CHECK_EQ(scene.feature("structure", shell_row, "power_or_explosive"), 1.0f);
+  CHECK_EQ(scene.feature("structure", shell_row, "can_shoot_now"), 1.0f);
+  CHECK_EQ(scene.builder.mask().attack[attack_option(kStructureSlotBase + shell_row, kVerbSlotPrimary)], 1);
+}

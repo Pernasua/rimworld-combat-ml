@@ -21,6 +21,7 @@
 #include "rwsim/data/pawn_kind_defs.hpp"
 #include "rwsim/data/royalty_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
+#include "rwsim/health/health.hpp"
 #include "rwsim/scenario/pawn_royalty.hpp"
 #include "rwsim/scenario/scenario_spec.hpp"
 #include "rwsim/world/apparel_utility.hpp"
@@ -389,6 +390,24 @@ float adult_part_max_health(const RaceProperties& race, const BodyPartRecord& pa
       mathf::ceil_to_int(static_cast<float>(part.def->hit_points) * factor * race.base_health_scale));
 }
 
+// Bionic/archotech added parts and implants installed on the pawn.
+void check_implants(const DataPack& pack, const PawnSpec& spec, const BodyDef& body) {
+  for (std::size_t i = 0; i < spec.implants.size(); ++i) {
+    const ImplantSpec& imp = spec.implants[i];
+    const std::string path = item("implants", i);
+    const HediffDef& def = known<HediffDef>(pack, imp.def, path + ".def");
+    const HediffClass hc = health::hediff_class(def);
+    if (hc != HediffClass::Implant && hc != HediffClass::AddedPart) {
+      refuse(path + ".def", def.def_name + " is not an implant or added body part");
+    }
+    if (!imp.part.empty()) {
+      if (find_body_part(body, imp.part) == nullptr) {
+        refuse(path + ".part", body.def_name + " has no part " + imp.part);
+      }
+    }
+  }
+}
+
 // The injuries a pawn starts with: injury hediffs (Hediff_Injury with
 // injuryProps) on parts of the race's body, at severities above 0 whose sum
 // on a part stays below the part's health: a part whose injuries reach it is
@@ -461,6 +480,7 @@ void validate_ingame_loadout(const DataPack& pack, const PawnSpec& spec) {
   if (spec.medicine.has_value()) check_medicine(pack, *spec.medicine);
   if (spec.sidearms.has_value()) check_sidearms(pack, *spec.sidearms);
   check_rounds(pack, spec, kind);
+  check_implants(pack, spec, body);
   check_injuries(pack, spec, *kind.race_props());
   check_mood(spec);
 }

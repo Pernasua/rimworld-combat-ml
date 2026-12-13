@@ -490,8 +490,9 @@ void CellGeneration::features(AbilityCell& cell) const {
   }
   cell.in_smoke = map_.gas_grid().any_gas(c, GasType::BlindSmoke);
   for (const Turret& turret : turrets_) {
-    const bool hits = c.distance_to(turret.info->thing->position) <= turret.range &&
-                      detail::turret_can_hit_cell(ctx_, *turret.info->thing, turret.verb, turret.range, c);
+    const Building* turret_b = as_building(*turret.info->thing);
+    const bool hits = turret_b != nullptr && c.distance_to(turret_b->position) <= turret.range &&
+                      detail::turret_can_hit_cell(ctx_, *turret_b, turret.verb, turret.range, c);
     if (!hits) continue;
     if (turret.info->relation == Relation::Friendly) cell.in_friendly_turret_arc = true;
     if (turret.info->relation == Relation::Hostile) cell.in_hostile_turret_arc = true;
@@ -506,9 +507,11 @@ void CellGeneration::run(std::vector<AbilityCell>& out) {
     if (static_cast<int>(threats_.size()) < kCandidateThreats) threats_.push_back({enemy, enemy_views_.back()});
   }
   for (const StructureInfo& info : targets_.structures) {
-    if (!info.turret || info.relation == Relation::Neutral || !detail::turret_can_fire(world_, *info.thing)) continue;
-    turrets_.push_back({&info, combat::turret_attack_verb(world_, *info.thing),
-                        combat::turret_effective_range(world_, *info.thing)});
+    const Building* b = as_building(*info.thing);
+    if (!info.turret || b == nullptr || info.relation == Relation::Neutral || !detail::turret_can_fire(world_, *b)) {
+      continue;
+    }
+    turrets_.push_back({&info, combat::turret_attack_verb(world_, *b), combat::turret_effective_range(world_, *b)});
   }
   if (wants(G::Self)) self();
   if (wants(G::Enemy)) enemy();
