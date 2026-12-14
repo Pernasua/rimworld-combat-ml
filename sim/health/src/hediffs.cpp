@@ -315,11 +315,10 @@ void alcohol_tick_interval(World& world, Pawn& pawn, Rand& rand, Self& self, int
 void disorientation_tick_interval(World& world, Pawn& pawn, Rand& rand, const HediffCompProperties_Disorientation& props,
                                   int delta) {
   if (!(props.wander_mtb_hours > 0.0f) || !pawn.spawned || pawn.downed() || !can_be_awake(world, pawn)) return;
-  // Pawn.CurJobDef.suspendable: a spawned pawn has a job once its first
-  // think ran, before its hediffs tick.
-  if (!pawn.ai.cur_job.has_value()) throw std::logic_error("HediffComp_Disorientation reads the job of a pawn without one");
-  if (cur_job_cleared(pawn)) {
-    throw GameNullReference("HediffComp_Disorientation.CompPostTickInterval of the cleared job of " + describe(pawn));
+  // Pawn.CurJobDef.suspendable: if curJob is null or cleared (e.g. CE reload
+  // error recovery or pre-first-think tick), RimWorld throws a NullReferenceException.
+  if (!pawn.ai.cur_job.has_value() || cur_job_cleared(pawn)) {
+    throw GameNullReference("HediffComp_Disorientation.CompPostTickInterval of the missing job of " + describe(pawn));
   }
   const JobDef& job = *pawn.ai.cur_job->def;
   if (!job.suspendable || !gen::is_hash_interval_tick(world.tick(), pawn.id, 60, delta)) return;

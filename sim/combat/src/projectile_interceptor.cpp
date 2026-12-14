@@ -193,8 +193,8 @@ bool check_intercept(World& world, Thing& thing, Projectile& projectile, Vector3
       state.started_charging_tick = world.tick();
       // BreakShieldHitpoints: the break effecter is visual.
       const DamageDef* def = projectile_props.damage_def;
-      detail::stun_notify_damage_applied(world, thing, state.stunner,
-                                         damage_info(def, static_cast<float>(def->default_damage), rand));
+      const float break_amount = def != nullptr ? static_cast<float>(def->default_damage) : 0.0f;
+      detail::stun_notify_damage_applied(world, thing, state.stunner, damage_info(def, break_amount, rand));
       return true;
     }
   }

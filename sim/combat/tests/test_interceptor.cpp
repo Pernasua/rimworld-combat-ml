@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "combat_fixture.hpp"
+#include "rwsim/combat/projectile.hpp"
 #include "rwsim/combat/projectile_interceptor.hpp"
 #include "rwsim/core/gen_hash.hpp"
 #include "rwsim/data/damage_defs.hpp"
@@ -311,4 +312,33 @@ TEST_CASE("an activated shield is up for its active duration, then charges; Deac
   CHECK_EQ(combat::interceptor_remaining_ticks(scene.world, shield), 0);
   scene.tick_world();
   CHECK(!combat::interceptor_active(scene.world, shield));
+}
+
+TEST_CASE("a damageless spawns-pawn projectile hitting a hitpoint shield subtracts 1 hp instead of throwing") {
+  Scene scene({40, 20});
+  Pawn& legionary = *as_pawn(scene.make("Mech_Legionary"));
+  legionary.kind_def = &scene.pack->get<PawnKindDef>("Mech_Legionary");
+  legionary.faction = scene.colony->id;
+  spawn(scene.world, legionary, {20, 10});
+  REQUIRE(legionary.interceptor.has_value());
+  int launch = 100;
+  const auto recharge_within = [&](int from) {
+    for (int t = from; t <= from + 60; ++t) {
+      if (gen::is_hash_interval_tick(t, static_cast<int>(legionary.id), 240)) return true;
+    }
+    return false;
+  };
+  while (recharge_within(launch)) ++launch;
+  scene.world.set_tick(launch);
+  legionary.interceptor->current_hit_points = 1;
+  Pawn& shooter = scene.spawn_human(scene.pirates, {30, 10});
+  const ThingDef& hunter_def = scene.def("Grenade_HunterPack");
+  CHECK_EQ(combat::projectile_damage_amount(scene.world, hunter_def, nullptr), 1);
+
+  Projectile& capsule = fire_at(scene, shooter, {5, 10}, "Grenade_HunterPack", 77);
+  tick_until_gone(scene, {&capsule});
+  CHECK(capsule.destroyed);
+  CHECK(legionary.interceptor->last_intercept_ticks > launch);
+  CHECK_EQ(legionary.interceptor->current_hit_points, 0);
+  CHECK(!combat::interceptor_active(scene.world, legionary));
 }

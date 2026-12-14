@@ -729,7 +729,10 @@ int projectile_damage_amount(const World& world, const ThingDef& projectile_def,
   if (props.damage_amount_base != -1) {
     base = props.damage_amount_base;
   } else {
-    if (props.damage_def == nullptr) throw std::logic_error(projectile_def.def_name + " has no damage amount");
+    // ProjectileProperties.GetDamageAmount: returns 1 when neither
+    // damageAmountBase nor damageDef is set (e.g. Odyssey's Grenade_HunterPack
+    // or a turret-pack capsule hitting a projectile interceptor).
+    if (props.damage_def == nullptr) return 1;
     base = props.damage_def->default_damage;
   }
   float multiplier = 1.0f;
