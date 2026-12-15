@@ -222,6 +222,7 @@ class Env {
   void count_damage(const World& world, const Thing& victim, const DamageInfo& dinfo, float total);
   void notify_enemies_of(const Thing& pawn, DecisionEvent event);
   void note_incoming_fire();
+  void note_activity(int tick);
   bool can_decide(const Member& member) const;
   int member_of(ThingId id) const;
   void check_buffers(const DecisionBuffers& out) const;
@@ -266,6 +267,7 @@ class Env {
   // target after the spawn (note_incoming_fire reads them).
   std::vector<ThingId> launched_;
   Outcome outcome_;
+  int last_activity_tick_ = 0;
   StepResult result_;
   EpisodeStats stats_;
   std::unique_ptr<ReplayRecorder> replay_;

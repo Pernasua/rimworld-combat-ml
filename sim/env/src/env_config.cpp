@@ -157,8 +157,9 @@ Json tier_to_json(const TierSettings& tier) {
 EnvConfig EnvConfig::from_json(const Json& json, const DataPack& pack) {
   const Field root(kEnvConfigFormat, "", json);
   root.expect_object({"format", "ruleset", "mod_packs", "scenario", "scenario_file", "data_dir", "seed", "teams",
-                      "truncate_after_ticks", "commitment_ticks", "record_replay", "record_observations",
-                      "observation_cache", "observation_schema", "scale_human_skill_with_stats"});
+                      "truncate_after_ticks", "inactivity_timeout_ticks", "commitment_ticks", "record_replay",
+                      "record_observations", "observation_cache", "observation_schema",
+                      "scale_human_skill_with_stats"});
   if (root.at("format").string() != kEnvConfigFormat) {
     root.at("format").fail("expected \"" + std::string(kEnvConfigFormat) + "\"");
   }
@@ -197,6 +198,9 @@ EnvConfig EnvConfig::from_json(const Json& json, const DataPack& pack) {
     }
   }
   if (root.has("truncate_after_ticks")) config.truncate_after_ticks = read_count(root.at("truncate_after_ticks"));
+  if (root.has("inactivity_timeout_ticks")) {
+    config.inactivity_timeout_ticks = read_count(root.at("inactivity_timeout_ticks"));
+  }
   if (root.has("commitment_ticks")) config.commitment_ticks = read_count(root.at("commitment_ticks"));
   if (root.has("record_replay")) config.record_replay = root.at("record_replay").boolean();
   if (root.has("record_observations")) config.record_observations = root.at("record_observations").boolean();
@@ -245,6 +249,9 @@ Json EnvConfig::to_json() const {
     out.set("teams", std::move(list));
   }
   if (truncate_after_ticks != defaults.truncate_after_ticks) out.set("truncate_after_ticks", truncate_after_ticks);
+  if (inactivity_timeout_ticks != defaults.inactivity_timeout_ticks) {
+    out.set("inactivity_timeout_ticks", inactivity_timeout_ticks);
+  }
   if (commitment_ticks != defaults.commitment_ticks) out.set("commitment_ticks", commitment_ticks);
   if (record_replay) out.set("record_replay", true);
   if (record_observations) out.set("record_observations", true);

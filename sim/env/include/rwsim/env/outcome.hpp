@@ -90,6 +90,6 @@ bool leaving_toil(std::string_view toil_class);
 // colony damage rule reads; a lord removed since is looked up among the
 // AiContext's removed lords. Returns Running until an end condition holds.
 Outcome judge_outcome(const World& world, const AiContext& ctx, const EpisodeView& episode,
-                      const std::vector<std::vector<LordId>>& team_lords);
+                      const std::vector<std::vector<LordId>>& team_lords, bool inactive_timeout = false);
 
 }  // namespace rwsim::env

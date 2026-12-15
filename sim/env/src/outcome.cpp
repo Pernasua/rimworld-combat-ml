@@ -89,7 +89,7 @@ bool participant_fighting(const World& world, const AiContext& ctx, const Pawn& 
 }
 
 Outcome judge_outcome(const World& world, const AiContext& ctx, const EpisodeView& episode,
-                      const std::vector<std::vector<LordId>>& team_lords) {
+                      const std::vector<std::vector<LordId>>& team_lords, bool inactive_timeout) {
   Outcome outcome;
   const std::size_t count = episode.teams.size();
   outcome.teams.assign(count, TeamResult::Undecided);
@@ -100,7 +100,7 @@ Outcome judge_outcome(const World& world, const AiContext& ctx, const EpisodeVie
     raid = raid || episode.teams[t].role == TeamRole::Defender;
   }
   const bool timeout =
-      episode.timeout_ticks > 0 && world.tick() - episode.start_tick >= episode.timeout_ticks;
+      inactive_timeout || (episode.timeout_ticks > 0 && world.tick() - episode.start_tick >= episode.timeout_ticks);
   const auto finish = [&](EndReason reason, auto result_of) {
     outcome.state = EpisodeState::Terminated;
     outcome.reason = reason;

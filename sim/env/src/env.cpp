@@ -21,6 +21,7 @@
 #include "rwsim/combat/explosive.hpp"
 #include "rwsim/data/damage_defs.hpp"
 #include "rwsim/data/data_pack.hpp"
+#include "rwsim/data/job_defs.hpp"
 #include "rwsim/data/misc_defs.hpp"
 #include "rwsim/data/pack_set.hpp"
 #include "rwsim/data/thing_defs.hpp"
@@ -177,6 +178,15 @@ float hazard_radius(const Thing& thing) {
   return thing.explosive ? combat::explosive_radius(thing) : 0.0f;
 }
 
+bool is_active_tactical_job(const Pawn& pawn) {
+  if (on_gear_job(pawn)) return true;
+  if (!pawn.ai.cur_job || pawn.ai.cur_job->def == nullptr) return false;
+  const std::string_view name = pawn.ai.cur_job->def->def_name;
+  return name == "TendPatient" || name == "Ingest" || name == "ReloadWeapon" || name == "ReloadTurret" ||
+         name == "Equip" || name == "EquipFromInventory" || name == "TakeInventory" || name == "BeatFire" ||
+         name == "Rescue" || name == "TakeToBed" || name == "CarryToCell";
+}
+
 }  // namespace
 
 struct Env::Member {
@@ -227,6 +237,7 @@ class Env::Tap final : public WorldListener {
   }
   void damage_applied(World& world, Thing& victim, const DamageInfo& dinfo, float total) override {
     changed();
+    if (total > 0.0f) env_.note_activity(world.tick());
     env_.rewards_.damage_applied(world, victim, dinfo, total);
     if (env_.replay_ != nullptr) env_.replay_->damage_applied(world, victim, dinfo, total);
     env_.count_damage(world, victim, dinfo, total);
@@ -234,14 +245,22 @@ class Env::Tap final : public WorldListener {
       if (const int m = env_.member_of(victim.id); m >= 0) env_.notify(m, DecisionEvent::Hit);
     }
   }
-  void stun_damage_applied(World&, Pawn&, const DamageInfo&) override { changed(); }
+  void stun_damage_applied(World& world, Pawn&, const DamageInfo&) override {
+    changed();
+    env_.note_activity(world.tick());
+  }
   void pawn_downed(World& world, Pawn& pawn, const DamageInfo* dinfo) override {
     changed();
+    env_.note_activity(world.tick());
     env_.rewards_.pawn_downed(world, pawn, dinfo);
   }
-  void pawn_undowned(World&, Pawn&) override { changed(); }
+  void pawn_undowned(World& world, Pawn&) override {
+    changed();
+    env_.note_activity(world.tick());
+  }
   void pawn_died(World& world, Pawn& pawn, const DamageInfo* dinfo) override {
     changed();
+    env_.note_activity(world.tick());
     std::erase(flying_, pawn.id);
     env_.rewards_.pawn_died(world, pawn, dinfo);
   }
@@ -253,16 +272,20 @@ class Env::Tap final : public WorldListener {
     if (env_.replay_ != nullptr) env_.replay_->pawn_died(world, pawn, dinfo, was_spawned);
   }
   void melee_blow(World& world, Pawn& attacker, Thing& target, MeleeBlowResult result) override {
+    env_.note_activity(world.tick());
     if (env_.replay_ != nullptr) env_.replay_->melee_blow(world, attacker, target, result);
   }
   void beam_shot(World& world, Thing& caster, const LocalTarget& target, Cell source, Cell hit) override {
+    env_.note_activity(world.tick());
     if (env_.replay_ != nullptr) env_.replay_->beam_shot(world, caster, target, source, hit);
   }
   void ability_activated(World& world, Pawn& caster, const AbilityDef& def, const LocalTarget& target,
                          const LocalTarget& destination) override {
+    env_.note_activity(world.tick());
     if (env_.replay_ != nullptr) env_.replay_->ability_activated(world, caster, def, target, destination);
   }
   void explosion_cell_affected(World& world, Explosion& explosion, Cell cell) override {
+    env_.note_activity(world.tick());
     if (env_.replay_ != nullptr) env_.replay_->explosion_cell(world, explosion, cell);
   }
   void thing_despawned(World& world, Thing& thing) override {
@@ -272,13 +295,23 @@ class Env::Tap final : public WorldListener {
   }
   // A jump despawns its pawn at the take-off and spawns it at the landing:
   // it neither leaves nor enters the map.
-  void pawn_flyer_take_off(World&, Pawn& pawn) override { flying_.push_back(pawn.id); }
-  void pawn_flyer_landed(World&, Pawn& pawn, bool, bool) override { std::erase(flying_, pawn.id); }
+  void pawn_flyer_take_off(World& world, Pawn& pawn) override {
+    env_.note_activity(world.tick());
+    flying_.push_back(pawn.id);
+  }
+  void pawn_flyer_landed(World& world, Pawn& pawn, bool, bool) override {
+    env_.note_activity(world.tick());
+    std::erase(flying_, pawn.id);
+  }
   void thing_spawned(World& world, Thing& thing) override {
     changed();
     if (env_.replay_ != nullptr) env_.replay_->thing_spawned(world, thing);
-    if (as_projectile(thing) != nullptr || thing.projectile_ce.has_value()) env_.launched_.push_back(thing.id);
+    if (as_projectile(thing) != nullptr || thing.projectile_ce.has_value()) {
+      env_.note_activity(world.tick());
+      env_.launched_.push_back(thing.id);
+    }
     if (const Fire* fire = as_fire(thing)) {
+      env_.note_activity(world.tick());
       env_.rewards_.fire_spawned(world, *fire);
       for (Member& member : env_.members_) {
         if (member.external() && member.active &&
@@ -687,6 +720,7 @@ const StepResult& Env::reset(std::optional<std::uint64_t> seed, const DecisionBu
   pending_.clear();
   outcome_ = Outcome{};
   outcome_.teams.assign(episode_.teams.size(), TeamResult::Undecided);
+  last_activity_tick_ = episode_.start_tick;
   result_ = StepResult{};
   sim_->set_tap(tap_.get());
   refresh_episode();
@@ -882,6 +916,9 @@ void Env::after_tick() {
   }
 
   for (const auto& lord : ai.lords) {
+    if (const LordToil* toil = lord->cur_lord_toil(); toil != nullptr && toil->class_name() == "LordToil_Stage") {
+      note_activity(tick);
+    }
     if (lord->last_transition.tick != tick) continue;
     for (const Pawn* pawn : lord->owned_pawns) {
       if (const int m = member_of(pawn->id); m >= 0) notify(m, DecisionEvent::PlanChanged);
@@ -890,11 +927,14 @@ void Env::after_tick() {
 
   for (const Member& member : members_) {
     stats_.teams[static_cast<std::size_t>(member.team)].active_pawn_ticks += member.active ? 1 : 0;
+    if (member.active && is_active_tactical_job(*member.pawn)) note_activity(tick);
   }
   if (replay_ != nullptr) replay_->after_tick(world, ai);
 
   refresh_episode();
-  Outcome outcome = judge_outcome(world, ai, episode_, team_lords_);
+  const bool inactive_timeout =
+      config_.inactivity_timeout_ticks > 0 && tick - last_activity_tick_ >= config_.inactivity_timeout_ticks;
+  Outcome outcome = judge_outcome(world, ai, episode_, team_lords_, inactive_timeout);
   if (outcome.state == EpisodeState::Running && config_.truncate_after_ticks > 0 &&
       tick - episode_.start_tick >= config_.truncate_after_ticks) {
     outcome.state = EpisodeState::Truncated;
@@ -909,6 +949,10 @@ void Env::end_episode(const Outcome& outcome) {
   if (outcome.state == EpisodeState::Terminated) rewards_.outcome(outcome);
   pending_.clear();
   for (std::vector<int>& due : due_) due.clear();
+}
+
+void Env::note_activity(int tick) {
+  if (tick > last_activity_tick_) last_activity_tick_ = tick;
 }
 
 void Env::collect_due() {
@@ -1119,6 +1163,7 @@ void Env::apply_round(std::span<const Action> actions) {
                   [&] { apply_intent(member, *intents[i], pending_[i].slot >= 0, aim_modes[i]); });
     }
     if (uses[i]) {
+      note_activity(world.tick());
       // The use may act at once (a cast without warmup), outside any tick:
       // the observation cache's per-state partition no longer holds.
       const PawnIntent before = member.pawn->ai.intent;

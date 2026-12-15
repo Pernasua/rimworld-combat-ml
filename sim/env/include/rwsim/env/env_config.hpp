@@ -72,6 +72,9 @@ struct EnvConfig {
   std::vector<TeamConfig> teams;
   // Ends the rollout as truncated after this many ticks (0: never).
   int truncate_after_ticks = 0;
+  // Ends the fight as a timeout after this many ticks without combat or
+  // tactical activity (0: never).
+  int inactivity_timeout_ticks = 0;
   // CommitmentSwitch: an intent change within this many ticks of the last.
   int commitment_ticks = 30;
   // Record the fight as an rwsim-replay-2 replay (replay.hpp) and the policy

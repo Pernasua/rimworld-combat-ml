@@ -172,6 +172,41 @@ TEST_CASE("outcome: a raid's timeout is a defender win") {
   check_outcome_events(env, log);
 }
 
+TEST_CASE("outcome: inactivity_timeout_ticks ends a deadlocked skirmish without hanging") {
+  scenario::ScenarioSpec spec = library_spec("duel_pistols");
+  spec.options.timeout_ticks = 10800;
+  EnvConfig cfg = config_for(spec, {"policy", "policy"});
+  cfg.inactivity_timeout_ticks = 200;
+  const EnvConfig roundtrip = EnvConfig::from_json(cfg.to_json(), *world_test::vanilla_pack());
+  CHECK_EQ(roundtrip.inactivity_timeout_ticks, 200);
+  Env env(world_test::vanilla_pack(), roundtrip);
+  const RunLog log = run_episode(env, 1, [](Env&, const DecisionRequest&, SlotBuffers&) {
+    return Action{ActionKind::Idle, -1};
+  });
+  CHECK(log.outcome.reason == EndReason::Timeout);
+  CHECK_EQ(log.outcome.end_tick, 200);
+  check_outcome_events(env, log);
+  for (const TeamResult result : log.outcome.teams) CHECK(result == TeamResult::Loss);
+}
+
+TEST_CASE("outcome: inactivity_timeout_ticks gives defenders the win on a deadlocked raid") {
+  scenario::ScenarioSpec spec = library_spec("raid_bunker_6v4");
+  spec.options.timeout_ticks = 24000;
+  EnvConfig cfg = config_for(spec, {"policy", "policy"});
+  cfg.inactivity_timeout_ticks = 200;
+  Env env(world_test::vanilla_pack(), cfg);
+  const RunLog log = run_episode(env, 2, [](Env&, const DecisionRequest&, SlotBuffers&) {
+    return Action{ActionKind::Idle, -1};
+  });
+  CHECK(log.outcome.reason == EndReason::Timeout);
+  CHECK(log.outcome.end_tick >= 200);
+  CHECK(log.outcome.end_tick < 1000);
+  CHECK(env.episode().teams[0].role == TeamRole::Defender);
+  CHECK(log.outcome.teams[0] == TeamResult::Win);
+  CHECK(log.outcome.teams[1] == TeamResult::Loss);
+  check_outcome_events(env, log);
+}
+
 TEST_CASE("outcome: colony damage that makes the raid lord leave is a raider win") {
   Env env(world_test::vanilla_pack(), config_for(library_spec("raid_killbox_8v5"), {"vanilla", "vanilla"}));
   SlotBuffers buffers(env);
