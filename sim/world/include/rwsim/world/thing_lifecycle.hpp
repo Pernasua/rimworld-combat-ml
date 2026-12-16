@@ -99,11 +99,13 @@ void set_quality_outsider(Thing& thing, QualityCategory quality, Rand& rand);
 // Thing.CanStackWith with the ThingWithComps, Book and MinifiedThing
 // overrides: both alive, thing an item of other's def and stuff, and every
 // comp of thing allowing it (CompQuality: the same quality; CompArt: art not
-// set up). No thing is a relic (ReliquaryUtility.IsRelic reads ideoligion
-// precepts, out of scope). The comps whose AllowStackWith reads state the sim
-// does not keep (CompTemperatureRuinable's ruin, CompHatcher, the ingredients
-// of CompIngredients, the sources of CompHasPawnSources) and a MinifiedThing's
-// inner thing throw std::logic_error when they would decide.
+// set up; CompIngredients: sim meals have empty ingredient lists so same-def
+// meals share FoodKind.Any and stack cleanly). No thing is a relic
+// (ReliquaryUtility.IsRelic reads ideoligion precepts, out of scope). The
+// remaining comps whose AllowStackWith reads state the sim does not keep
+// (CompTemperatureRuinable's ruin, CompHatcher, the sources of
+// CompHasPawnSources) and a MinifiedThing's inner thing throw std::logic_error
+// when they would decide.
 bool can_stack_with(const Thing& thing, const Thing& other);
 
 // Thing.TryAbsorbStack with ThingWithComps' override: when can_stack_with,

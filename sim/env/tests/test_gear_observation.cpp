@@ -365,6 +365,34 @@ TEST_CASE("a policy colonist swaps its outfit and revolver for a stand's vest, h
   CHECK_EQ(held->def->def_name, "Gun_Revolver");
 }
 
+TEST_CASE("a non-colonist raider does not receive UseOutfitStand orders or stand cell features") {
+  GearFight fight;
+  World& world = fight.world();
+  Pawn& raider = pawn_of(fight.env, fight.raider);
+  Thing& stand_thing = spawn_item(world, "Building_OutfitStand", raider.position + Cell(-3, 0), "WoodLog");
+  Building& stand = *as_building(stand_thing);
+  stand.faction = fight.pawn().faction;
+  const DataPack& pack = world.pack();
+  stand_add(stand, make_thing(world, &pack.get<ThingDef>("Apparel_FlakVest"), nullptr));
+  stand_add(stand, make_thing(world, &pack.get<ThingDef>("Gun_ChargeRifle"), nullptr));
+
+  // Stepping until the raider decides: UseOutfitStand is neither offered nor legal,
+  // and describe_gear hides the colony stand from the non-colonist.
+  CHECK(!can_swap_at_outfit_stand(world, raider, stand));
+  CHECK(!describe_gear(world, raider, stand.position).outfit_stand);
+  std::optional<int> raider_slot;
+  for (int i = 0; i < 400 && !raider_slot; ++i) {
+    fight.answer({ActionKind::Continue});
+    const auto it = std::ranges::find(fight.step->decisions, fight.raider, &DecisionRequest::pawn);
+    if (it != fight.step->decisions.end()) raider_slot = it->slot;
+  }
+  REQUIRE(raider_slot.has_value());
+  CHECK(fight.use_at(*raider_slot, "is_use_outfit_stand", stand.position).kind == ActionKind::Continue);
+  for (int row = 0; row < kMaxAbilities; ++row) {
+    CHECK_EQ(slot_feature(fight.env, fight.buffers, *raider_slot, "ability", row, "is_use_outfit_stand"), 0.0f);
+  }
+}
+
 TEST_CASE("a CE policy colonist sees a vest's armor in mm RHA and wears it") {
   auto spec = ce_spec_from(R"({
     "format": "rwsim-scenario-1",

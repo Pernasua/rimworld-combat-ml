@@ -24,6 +24,7 @@
 #include "rwsim/world/thing_request.hpp"
 #include "rwsim/world/thing_utility.hpp"
 #include "rwsim/world/mannable.hpp"
+#include "rwsim/ai/gear.hpp"
 #include "rwsim/ai/mannable_jobs.hpp"
 
 namespace rwsim::env {
@@ -432,7 +433,7 @@ void CellGeneration::gear() {
     found.emplace_back(!gear.upgrade, thing->position.distance_to_squared(me_.position), thing->position);
   }
   for (const Building* stand : map_.lister_things().outfit_stands()) {
-    if (stand == nullptr || !stand->outfit_stand.has_value() || stand->outfit_stand->held.empty()) continue;
+    if (stand == nullptr || !can_swap_at_outfit_stand(world_, me_, *stand)) continue;
     const Cell seat = interaction_cell(*stand);
     if (ctx_.travel_ticks(seat) < 0) continue;
     const GearDescription gear = describe_gear(world_, me_, stand->position);

@@ -98,8 +98,10 @@ bool should_auto_remove_destroyed_things(const Thing& holder) { return holder.ki
 
 // The comps whose AllowStackWith reads state the sim does not keep, by their
 // properties class and their comp class: CompTemperatureRuinable (Ruined),
-// CompHatcher (TemperatureDamaged), CompIngredients (the ingredients and food
-// kind) and CompHasPawnSources (the source pawns).
+// CompHatcher (TemperatureDamaged), and CompHasPawnSources (the source pawns).
+// CompIngredients is excluded because every meal created in the sim has an
+// empty ingredient list (FoodKind.Any, matching PawnInventoryGenerator), so
+// CompIngredients.AllowStackWith always allows stacking two same-def meals.
 struct UnmodelledStackingComp {
   std::string_view props_class;
   std::string_view comp_class;
@@ -107,7 +109,6 @@ struct UnmodelledStackingComp {
 constexpr UnmodelledStackingComp kUnmodelledStackingComps[] = {
     {"CompProperties_TemperatureRuinable", "CompTemperatureRuinable"},
     {"CompProperties_Hatcher", "CompHatcher"},
-    {"CompProperties_Ingredients", "CompIngredients"},
     {"CompProperties_HasPawnSources", "CompHasPawnSources"},
 };
 

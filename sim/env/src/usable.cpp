@@ -401,12 +401,13 @@ void weapon_order_usables(const World& world, const Pawn& pawn, std::vector<Usab
   }
 }
 
-void gear_order_usables(const World& world, std::vector<Usable>& out) {
+void gear_order_usables(const World& world, const Pawn& pawn, std::vector<Usable>& out) {
   const ListerThings& lister = world.map().lister_things();
   if (!lister.things_in_group(ThingRequestGroup::Apparel).empty()) out.push_back(Usable{.kind = UsableKind::WearApparel});
+  if (!is_colonist(world, pawn)) return;
   const std::vector<Building*>& stands = lister.outfit_stands();
-  if (std::ranges::any_of(stands, [](const Building* stand) {
-        return stand != nullptr && stand->outfit_stand.has_value() && !stand->outfit_stand->held.empty();
+  if (std::ranges::any_of(stands, [&](const Building* stand) {
+        return stand != nullptr && can_swap_at_outfit_stand(world, pawn, *stand);
       })) {
     out.push_back(Usable{.kind = UsableKind::UseOutfitStand});
   }
@@ -469,7 +470,7 @@ GearDescription describe_gear(World& world, const Pawn& pawn, Cell cell) {
     after.push_back(apparel);
     out.equip_ticks = wear_duration_ticks(world, pawn, *apparel);
   } else if (Building* stand = outfit_stand_at(world.map(), cell);
-             stand != nullptr && !stand->outfit_stand->held.empty()) {
+             stand != nullptr && can_swap_at_outfit_stand(world, pawn, *stand)) {
     out.outfit_stand = true;
     const OutfitSwapPlan plan = plan_outfit_swap(world, pawn, *stand);
     for (Thing* worn : pawn.apparel) {
@@ -827,8 +828,11 @@ bool usable_ready(World& world, Pawn& pawn, const Usable& usable) {
   if (orders_nothing(pawn)) return false;
   if (usable.kind == UsableKind::ManTurret) return race_props(pawn).tool_user();
   if (usable.kind == UsableKind::TargetTurret) return actively_manning(world, pawn) != nullptr;
-  if (usable.kind == UsableKind::WearApparel || usable.kind == UsableKind::UseOutfitStand) {
+  if (usable.kind == UsableKind::WearApparel) {
     return gear_user_refusal(world, pawn) == GearOrderRefusal::None;
+  }
+  if (usable.kind == UsableKind::UseOutfitStand) {
+    return gear_user_refusal(world, pawn) == GearOrderRefusal::None && is_colonist(world, pawn);
   }
   // The user's checks come first in each query; an invalid target fails only
   // after them. Every check of a drug's query and of the ammunition options

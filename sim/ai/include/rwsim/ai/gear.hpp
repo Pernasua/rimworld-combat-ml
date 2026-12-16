@@ -97,9 +97,12 @@ struct OutfitSwapPlan {
 };
 OutfitSwapPlan plan_outfit_swap(const World& world, const Pawn& pawn, const Building& stand);
 
-// The outfit stand's Swap outfit order: the query and the order
+// The outfit stand's Swap outfit order: whether the pawn may swap at this
+// stocked stand (colonist with outfit tracker, own or unclaimed stand, not
+// forbidden), the full legality query, and the order
 // (Building_OutfitStand.SetAllowHauling(false), then the UseOutfitStand job
 // taken as an order, JobTag.Misc).
+bool can_swap_at_outfit_stand(const World& world, const Pawn& pawn, const Building& stand);
 GearOrderRefusal use_outfit_stand_refusal(const World& world, const Pawn& pawn, const Building& stand);
 GearOrderRefusal order_use_outfit_stand(World& world, AiContext& ctx, Pawn& pawn, Building& stand);
 

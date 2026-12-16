@@ -260,7 +260,7 @@ void build_ability_rows(const DecisionContext& ctx, const Targets& targets, cons
     if (usable_ready(world, pawn, target_order)) usables.push_back(target_order);
     usables.push_back(Usable{.kind = UsableKind::ManTurret});
   }
-  if (ctx.gear) gear_order_usables(world, usables);
+  if (ctx.gear) gear_order_usables(world, pawn, usables);
   if (usables.empty()) return;
 
   std::vector<AbilityRow> all;

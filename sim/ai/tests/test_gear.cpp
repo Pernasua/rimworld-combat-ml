@@ -160,6 +160,18 @@ TEST_CASE("order_use_outfit_stand swaps the outfit and the weapon at the stand")
   // An emptied stand refuses the order.
   Building& empty = scene.spawn_building("Building_OutfitStand", Cell(14, 9), "WoodLog");
   CHECK_EQ(use_outfit_stand_refusal(scene.world, pawn, empty), GearOrderRefusal::StandEmpty);
+
+  // Non-colonists lack an outfit tracker (JobDriver_UseOutfitStand.DoTransfer
+  // would throw in RimWorld), and colonists cannot swap at an enemy stand.
+  Pawn& raider = scene.spawn_human(scene.pirates, Cell(10, 8));
+  CHECK_EQ(use_outfit_stand_refusal(scene.world, raider, stand), GearOrderRefusal::CasterUnable);
+  CHECK(!can_swap_at_outfit_stand(scene.world, raider, stand));
+
+  Building& pirate_stand = scene.spawn_building("Building_OutfitStand", Cell(12, 9), "WoodLog");
+  pirate_stand.faction = scene.pirates->id;
+  stand_add(pirate_stand, make_thing(scene.world, &scene.def("Apparel_FlakVest")));
+  CHECK_EQ(use_outfit_stand_refusal(scene.world, pawn, pirate_stand), GearOrderRefusal::InvalidTarget);
+  CHECK(!can_swap_at_outfit_stand(scene.world, pawn, pirate_stand));
 }
 
 TEST_CASE("a weapon dropped beside an outfit stand asks the stand whether it accepts it") {

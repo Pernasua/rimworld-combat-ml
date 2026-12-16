@@ -338,6 +338,15 @@ TEST_CASE("can_stack_with, try_absorb_stack and split_off follow Thing's stack r
   CHECK(!can_stack_with(belt, other_belt));
   // Book.CanStackWith: never.
   CHECK(!can_stack_with(scene.make("Novel"), scene.make("Novel")));
+  // CompIngredients: sim meals share empty ingredients (FoodKind.Any), so
+  // dropped raider meals stack cleanly without throwing.
+  Thing& meal1 = make_stack(scene, "MealSimple", 1);
+  Thing& meal2 = make_stack(scene, "MealSimple", 2);
+  CHECK(can_stack_with(meal1, meal2));
+  CHECK(try_place_thing(scene.world, meal1, {2, 2}, ThingPlaceMode::Near));
+  CHECK(try_place_thing(scene.world, meal2, {2, 2}, ThingPlaceMode::Near));
+  CHECK_EQ(meal1.stack_count, 3);
+  CHECK(meal2.destroyed);
   // CompArt.AllowStackWith (the revolver's CompArt comes before its
   // CompQuality): refused while the thing's own art is set up, whatever the
   // other's is.

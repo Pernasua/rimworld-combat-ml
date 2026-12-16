@@ -193,13 +193,30 @@ OutfitSwapPlan plan_outfit_swap(const World& world, const Pawn& pawn, const Buil
   return plan;
 }
 
+bool can_swap_at_outfit_stand(const World& world, const Pawn& pawn, const Building& stand) {
+  // JobDriver_UseOutfitStand.DoTransfer writes pawn.outfits.forcedHandler, which only colonists have,
+  // and Building_OutfitStand only offers swaps on the pawn's own or unclaimed stands.
+  if (!is_colonist(world, pawn)) return false;
+  if (!stand.spawned || stand.destroyed || stand.map != pawn.map || !stand.outfit_stand.has_value()) {
+    return false;
+  }
+  if (stand.outfit_stand->held.empty()) return false;
+  if (stand.faction != kNoFaction && stand.faction != pawn.faction) return false;
+  return !thing_is_forbidden(world, stand, pawn);
+}
+
 GearOrderRefusal use_outfit_stand_refusal(const World& world, const Pawn& pawn, const Building& stand) {
   if (const GearOrderRefusal refusal = gear_user_refusal(world, pawn); refusal != GearOrderRefusal::None) {
     return refusal;
   }
+  if (!is_colonist(world, pawn)) return GearOrderRefusal::CasterUnable;
   if (!stand.spawned || stand.destroyed || stand.map != pawn.map || !stand.outfit_stand.has_value()) {
     return GearOrderRefusal::InvalidTarget;
   }
+  if (stand.faction != kNoFaction && stand.faction != pawn.faction) {
+    return GearOrderRefusal::InvalidTarget;
+  }
+  if (thing_is_forbidden(world, stand, pawn)) return GearOrderRefusal::InvalidTarget;
   if (!pawn_can_reach(pawn, LocalTarget(const_cast<Building*>(&stand)), PathEndMode::InteractionCell,
                       Danger::Deadly)) {
     return GearOrderRefusal::NoPath;

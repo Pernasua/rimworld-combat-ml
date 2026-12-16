@@ -331,9 +331,9 @@ bool turret_crew_reloading(const World& world, const Pawn& pawn, const Building&
 Thing* weapon_at(const World& world, Cell cell);
 WeaponDescription describe_weapon(World& world, const Thing& weapon);
 // Appends the gear orders of schemas v4_gear and v4_ce_gear: the
-// WearApparel when apparel lies spawned on the map, the UseOutfitStand when
-// an outfit stand that holds something stands on it.
-void gear_order_usables(const World& world, std::vector<Usable>& out);
+// WearApparel when apparel lies spawned on the map, and UseOutfitStand when
+// the pawn may swap at a stocked outfit stand.
+void gear_order_usables(const World& world, const Pawn& pawn, std::vector<Usable>& out);
 // The apparel the Wear order at the cell takes: the first apparel among the
 // cell's things, null when none lies there.
 Thing* apparel_at(const World& world, Cell cell);
