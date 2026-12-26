@@ -43,7 +43,7 @@ bool is_combat_structure_candidate(const Thing& thing) {
 
 bool is_hazard_candidate(const Thing& thing) {
   if (as_fire(thing) != nullptr) return true;
-  if (thing.explosive.has_value()) return true;
+  if (thing.explosive || thing.hunter_drone) return true;
   if (const Building* building = as_building(thing); building != nullptr && building->power.has_value()) return true;
   if (as_projectile(thing) != nullptr || thing.projectile_ce.has_value()) {
     return thing.def->projectile.has_value() && thing.def->projectile->explosion_radius > 0.0f;
