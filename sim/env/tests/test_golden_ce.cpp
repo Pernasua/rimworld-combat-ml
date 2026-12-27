@@ -95,11 +95,12 @@ std::vector<std::uint64_t> ce_library(std::string_view name, std::uint64_t seed,
 }  // namespace
 
 TEST_CASE("golden ce: Combat Extended fights keep their state hashes and v3_ce observation bytes") {
+  // Close allies in the chokepoint trigger ally_in_line_of_fire even within five cells.
   check_golden("v3_ce team_8v8_chokepoint seed 21",
                [](GoldenObservations& obs) { return ce_library("team_8v8_chokepoint", 21, obs); },
                {{0xa7bc80fcec375f54ull, 0x1891cab2aecc5525ull, 0x85b88c850d7cfa4full, 0x5a852aa316bf0657ull},
-                {0x74aa3063e32991f4ull, 0xf4fcdc1f7f5b5ce0ull, 0xe9fdd493f91e42baull, 0x57dbc3cc6dc6aae9ull,
-                 0x9b37f4ebb6ca5a94ull}}, Ruleset::CombatExtended);
+                {0x668a58968a14f93cull, 0x8af975e5b2836337ull, 0x70c74f30fa0da766ull, 0x3e630b49c333682dull,
+                 0xb9fe77cac990a338ull}}, Ruleset::CombatExtended);
   check_golden("v3_ce squad_4v4_rooms seed 21",
                [](GoldenObservations& obs) { return ce_library("squad_4v4_rooms", 21, obs); },
                {{0xe0a02c4a45830ae0ull, 0x08f6698ddb55c850ull, 0x0e7fd0382397fe21ull, 0x781a25544ad931c1ull},

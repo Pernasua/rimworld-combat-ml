@@ -1554,7 +1554,8 @@ EnemyRow enemy_row(const DecisionContext& ctx, const ActionMask& mask, int index
   for (const Cell cell : gen_sight::points_on_line_of_sight(pawn.position, enemy.position)) {
     if (cell == pawn.position || cell == enemy.position) continue;
     for (const Pawn* mate : ctx.teammates) {
-      if (!mate->downed() && mate->position == cell && combat::intercept_chance_factor_from_distance(origin, cell) > 0.0f) {
+      if (!mate->downed() && mate->position == cell &&
+          (ctx.combat_extended || combat::intercept_chance_factor_from_distance(origin, cell) > 0.0f)) {
         row.ally_in_line_of_fire = true;
       }
     }

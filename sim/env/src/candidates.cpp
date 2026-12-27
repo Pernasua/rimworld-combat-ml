@@ -14,6 +14,7 @@
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/env/rng_purposes.hpp"
 #include "rwsim/sight/cover.hpp"
+#include "rwsim/sight/gen_sight.hpp"
 #include "rwsim/sight/shoot_line.hpp"
 #include "rwsim/sight/shot_report.hpp"
 #include "rwsim/world/door.hpp"
@@ -75,6 +76,15 @@ struct MeleeFight {
   const Pawn* enemy = nullptr;
   // Lines of sight from the enemy's cell.
   detail::SightView view;
+
+  bool supports_from(Cell cell, bool combat_extended) const {
+    if (combat::intercept_chance_factor_from_distance(cell.to_vector3_shifted(), ally->position) != 0.0f) return false;
+    if (cell.distance_to_squared(enemy->position) <= ally->position.distance_to_squared(enemy->position)) return false;
+    // CE can hit a close teammate even inside vanilla's five-cell protection.
+    if (!combat_extended || ally->position == enemy->position) return true;
+    const auto line = gen_sight::points_on_line_of_sight(cell, enemy->position);
+    return std::ranges::find(line, ally->position) == line.end();
+  }
 };
 
 struct Turret {
@@ -409,8 +419,7 @@ void Generation::support() {
   rank(Generator::Support, true, [&](const PoolCell& cell) -> std::optional<float> {
     for (const MeleeFight& fight : fights_) {
       const Cell enemy = fight.enemy->position;
-      if (combat::intercept_chance_factor_from_distance(cell.cell.to_vector3_shifted(), fight.ally->position) != 0.0f) continue;
-      if (cell.cell.distance_to_squared(enemy) <= fight.ally->position.distance_to_squared(enemy)) continue;
+      if (!fight.supports_from(cell.cell, ctx_.combat_extended)) continue;
       if (cell.cell.distance_to(enemy) > ranged_->info.effective_range) continue;
       if (!fight.view.sees(cell.cell)) continue;
       return 1.0f;
@@ -777,9 +786,9 @@ void Generation::features(Candidate& candidate) const {
     candidate.crossfire_angle = smallest;
   }
   for (const MeleeFight& fight : fights_) {
-    if (combat::intercept_chance_factor_from_distance(c.to_vector3_shifted(), fight.ally->position) == 0.0f &&
-        c.distance_to_squared(fight.enemy->position) > fight.ally->position.distance_to_squared(fight.enemy->position)) {
+    if (fight.supports_from(c, ctx_.combat_extended)) {
       candidate.friendly_fire_free = true;
+      break;
     }
   }
   for (const Turret& turret : turrets_) {

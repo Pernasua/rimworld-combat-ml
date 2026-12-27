@@ -7,9 +7,11 @@
 #include <algorithm>
 #include <vector>
 
+#include "ce_env_fixture.hpp"
 #include "env_fixture.hpp"
 #include "rwsim/combat/projectile.hpp"
 #include "rwsim/env/rng_purposes.hpp"
+#include "rwsim/sight/gen_sight.hpp"
 #include "rwsim/sight/shoot_line.hpp"
 #include "rwsim/test/test.hpp"
 #include "rwsim/world/gen_grid.hpp"
@@ -164,6 +166,36 @@ TEST_CASE("candidates: support cells sit within 5 cells behind a melee teammate,
     CHECK_EQ(combat::intercept_chance_factor_from_distance(candidate->cell.to_vector3_shifted(), brawler.position), 0.0f);
     CHECK(candidate->cell.distance_to_squared(enemy.position) > brawler.position.distance_to_squared(enemy.position));
     CHECK(shoot_lean::cell_can_see_cell(enemy.position, candidate->cell, *scene.map));
+  }
+}
+
+TEST_CASE("candidates: CE reports a teammate in a close shot while vanilla allows firing over them") {
+  for (bool ce : {false, true}) {
+    for (bool in_line : {false, true}) {
+      Scene scene({30, 20}, 7, ce ? ce_pack() : world_test::vanilla_pack());
+      Pawn& shooter = scene.spawn_human(scene.colony, {12, 10});
+      scene.equip(shooter, "Gun_Revolver");
+      Pawn& ally = scene.spawn_human(scene.colony, {11, in_line ? 10 : 11});
+      Pawn& enemy = scene.spawn_human(scene.pirates, {10, 10});
+      const auto& schema = ce ? ObservationSchema::v3_ce() : ObservationSchema::v2();
+      Buffers output(schema);
+      scene.builder.build(scene.world, skirmish({&shooter, &ally}, {&enemy}), shooter, output.view(), nullptr, &schema);
+      const auto& enemies = schema.family("enemy");
+      const auto warning = enemies.feature_offset + enemies.field("ally_in_line_of_fire").offset;
+      const bool at_risk = ce && in_line;
+      CHECK_EQ(output.features[static_cast<std::size_t>(warning)], at_risk ? 1.0f : 0.0f);
+      REQUIRE(!scene.builder.candidates().empty());
+      const auto& current = scene.builder.candidates().front();
+      CHECK_EQ(current.friendly_fire_free, !at_risk);
+      if (ce) {
+        const auto support = rows_of(scene.builder.candidates(), Generator::Support);
+        REQUIRE(!support.empty());
+        for (const Candidate* candidate : support) {
+          const auto line = gen_sight::points_on_line_of_sight(candidate->cell, enemy.position);
+          CHECK(std::ranges::find(line, ally.position) == line.end());
+        }
+      }
+    }
   }
 }
 
