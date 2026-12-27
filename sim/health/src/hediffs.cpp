@@ -29,9 +29,9 @@
 #include "rwsim/world/damage_info.hpp"
 #include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/gas_grid.hpp"
+#include "rwsim/world/glow_grid.hpp"
 #include "rwsim/world/invisibility.hpp"
 #include "rwsim/world/listener.hpp"
-#include "rwsim/world/glow_grid.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/vacuum_grid.hpp"
@@ -51,6 +51,8 @@ std::optional<HediffClass> modelled_hediff_class(const HediffDef& def) {
   static constexpr Entry kClasses[] = {
       {"Hediff", HediffClass::Hediff},
       {"HediffWithComps", HediffClass::HediffWithComps},
+      {"Hediff_DeathRefusal", HediffClass::HediffWithComps},
+      {"Hediff_DeathRefusal_CreepJoiner", HediffClass::HediffWithComps},
       {"Hediff_Injury", HediffClass::Injury},
       {"Hediff_MissingPart", HediffClass::MissingPart},
       {"Hediff_Implant", HediffClass::Implant},
@@ -514,6 +516,8 @@ HediffRecord make_hediff(Pawn& pawn, Rand& rand, const HediffDef& def, const Bod
   HediffRecord hediff;
   hediff.def = &def;
   hediff.hediff_class = health::hediff_class(def);
+  if (def.hediff_class == "Hediff_DeathRefusal") hediff.death_refusal_uses = 1;
+  if (def.hediff_class == "Hediff_DeathRefusal_CreepJoiner") hediff.death_refusal_uses = 4;
   if (has_comps(hediff)) {
     for (const Poly<HediffCompProperties>& props : def.comps) {
       if (comp_kind(*props) == CompKind::Stabilize) hediff.has_stabilize_comp = true;
@@ -729,7 +733,8 @@ void post_removed(World& world, Pawn& pawn, const HediffRecord& removed) {
     if (!is_disappears_kind(kind)) continue;
     // HediffComp_DisappearsAndKills_Shambler also kills on early removal.
     if (props->as<HediffCompProperties_DisappearsAndKills>() != nullptr && !removed.disappears_disabled &&
-        !pawn.dead() && (removed.ticks_to_disappear <= 0 || props->comp_class == "HediffComp_DisappearsAndKills_Shambler")) {
+        !pawn.dead() &&
+        (removed.ticks_to_disappear <= 0 || props->comp_class == "HediffComp_DisappearsAndKills_Shambler")) {
       health::kill(world, pawn, nullptr);
     }
     if (props_as<HediffCompProperties_Disappears>(*props).leave_fresh_wounds) continue;

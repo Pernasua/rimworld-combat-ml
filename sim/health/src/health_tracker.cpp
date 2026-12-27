@@ -575,6 +575,81 @@ void reset(Pawn& pawn) {
   health.capacity_cache.clear();
 }
 
+namespace {
+
+void scar_injuries(World& world, Pawn& pawn) {
+  Rand rand = detail::open_rand(world, pawn, rng::kStateChange);
+  for (auto& h : pawn.health.hediffs) {
+    if (!is_injury(h) || is_permanent(h) || !h.def->comp_props<HediffCompProperties_GetsPermanent>()) continue;
+    const auto* part = part_of(pawn, h);
+    if (!part || part_or_any_ancestor_has_directly_added_parts(pawn, *part) || !rand.chance(0.1f)) continue;
+    set_is_permanent(world, pawn, h, true);
+    h.severity = std::min(h.severity, static_cast<float>(rand.range_inclusive(2, 6)));
+  }
+}
+
+// A mech spreads half the total repair evenly across its non-permanent injuries.
+void repair_mech_injuries(HealthState& health) {
+  const auto repairable = [](const HediffRecord& h) {
+    return is_injury(h) && h.def->ever_curable_by_item && !is_permanent(h);
+  };
+  float total = 0.0f;
+  int count = 0;
+  for (const auto& h : health.hediffs) {
+    if (!repairable(h)) continue;
+    total += h.severity;
+    ++count;
+  }
+  if (count == 0) return;
+  const float repair = total * 0.5f / static_cast<float>(count);
+  for (auto& h : health.hediffs) {
+    if (repairable(h)) h.severity = std::max(0.0f, h.severity - repair);
+  }
+}
+
+}  // namespace
+
+void resurrect(World& world, Pawn& pawn) {
+  auto& health = pawn.health;
+  const bool mech = race_props(pawn).is_mechanoid();
+  if (!mech) scar_injuries(world, pawn);
+  health.state = PawnHealthState::Mobile;
+  std::erase_if(health.hediffs, [](const HediffRecord& h) {
+    if (h.def->force_remove_on_resurrection) return true;
+    if (!h.def->ever_curable_by_item) return false;
+    return is_lethal(h) || h.def->comp_props<HediffCompProperties_Immunizable>() ||
+           std::ranges::any_of(h.def->stages, &HediffStage::life_threatening);
+  });
+  if (mech) repair_mech_injuries(health);
+  detail::dirty_cache(pawn);
+  // Inspect part health before removing any hediffs. Moving the records
+  // during the query would change the damage total for the next one.
+  std::vector<int> healed;
+  for (const auto& h : health.hediffs) {
+    if (!is_injury(h) || !h.def->ever_curable_by_item) continue;
+    const bool remove = is_permanent(h) ? get_part_health(pawn, part_of(pawn, h)) <= 0.0f
+                                        : !mech || h.severity <= 0.0f;
+    if (remove) healed.push_back(h.load_id);
+  }
+  std::erase_if(health.hediffs, [&](const HediffRecord& h) {
+    return std::ranges::find(healed, h.load_id) != healed.end();
+  });
+  detail::dirty_cache(pawn);
+  // Restoring a part invalidates the hediff records. Keep only the body's
+  // immutable part records across the calls to restore_part.
+  std::vector<const BodyPartRecord*> restore;
+  for (const auto* missing : missing_parts_common_ancestors(pawn)) {
+    const auto* part = part_of(pawn, *missing);
+    if (part && !part_or_any_ancestor_has_directly_added_parts(pawn, *part)) restore.push_back(part);
+  }
+  for (const auto* part : restore) restore_part(world, pawn, *part, -1, false);
+  if (should_be_dead(world, pawn)) {
+    std::erase_if(health.hediffs, [](const HediffRecord& h) { return !h.def->keep_on_body_part_restoration; });
+    detail::dirty_cache(pawn);
+  }
+  check_for_state_change(world, pawn, nullptr);
+}
+
 void kill(World& world, Pawn& pawn, const DamageInfo* dinfo) {
   Rand rand = detail::open_rand(world, pawn, rng::kKill);
   detail::kill(world, pawn, rand, dinfo);

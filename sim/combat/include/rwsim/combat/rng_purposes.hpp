@@ -109,4 +109,7 @@ inline constexpr std::uint16_t kCeCookOff = rng_purpose::kCombat + 21;
 // Building_Battery.Tick: the explosion cell and radius.
 inline constexpr std::uint16_t kBatteryExplosion = rng_purpose::kCombat + 22;
 
+// Hediff_DeathRefusal's AI warmup, drawn once per death.
+inline constexpr std::uint16_t kDeathRefusal = rng_purpose::kCombat + 23;
+
 }  // namespace rwsim::combat::rng

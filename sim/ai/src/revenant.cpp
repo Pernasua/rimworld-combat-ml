@@ -136,7 +136,9 @@ void JobDriver_Revenant::search(int delta) {
   MindState& mind = pawn_.ai.mind;
   Rand& rand = pawn_rand(world_, pawn_);
   Pawn* victim = nullptr;
-  if (world_.tick() >= mind.next_hypnosis && rand.mtb_event_occurs(2500, 1, delta)) victim = scan_for_target(world_, pawn_);
+  if (world_.tick() >= mind.next_hypnosis && rand.mtb_event_occurs(2500, 1, delta)) {
+    victim = scan_for_target(world_, pawn_);
+  }
   if (!victim && mind.revenant_state == State::Wander && rand.mtb_event_occurs(900, 1, delta)) {
     victim = closest_victim(world_, pawn_, 10);
   }
@@ -150,7 +152,8 @@ void JobDriver_Revenant::search(int delta) {
 void JobDriver_Revenant::check_escape(int delta) {
   MindState& mind = pawn_.ai.mind;
   if (mind.escape_started < 0) {
-    if (world_.tick() > mind.last_engage_target_tick + 300 && pawn_rand(world_, pawn_).mtb_event_occurs(120, 1, delta) &&
+    if (world_.tick() > mind.last_engage_target_tick + 300 &&
+        pawn_rand(world_, pawn_).mtb_event_occurs(120, 1, delta) &&
         nearby_victims(world_, pawn_.position, 20.0f) == 0) mind.escape_started = world_.tick();
   } else if (world_.tick() > mind.escape_started + 600 && nearby_victims(world_, pawn_.position, 20.0f) == 0) {
     mind.revenant_state = State::Sleep;

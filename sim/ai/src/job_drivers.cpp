@@ -6,6 +6,7 @@
 #include <string>
 #include <utility>
 
+#include "mech_jobs.hpp"
 #include "revenant.hpp"
 #include "rwsim/ai/ai_context.hpp"
 #include "rwsim/ai/attack_target_finder.hpp"
@@ -37,9 +38,9 @@
 #include "rwsim/world/hostility.hpp"
 #include "rwsim/world/invisibility.hpp"
 #include "rwsim/world/map.hpp"
+#include "rwsim/world/outfit_stand.hpp"
 #include "rwsim/world/path_finder.hpp"
 #include "rwsim/world/path_follower.hpp"
-#include "rwsim/world/outfit_stand.hpp"
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/stat_source.hpp"
 #include "rwsim/world/thing_class.hpp"
@@ -904,6 +905,8 @@ const std::map<std::string, DriverFactory, std::less<>>& driver_registry() {
       {"JobDriver_Carried", &make<JobDriver_Carried>},
       {"JobDriver_CarryDownedPawn", &make<JobDriver_CarryDownedPawn>},
       {"JobDriver_CastAbility", &make<JobDriver_CastAbility>},
+      {"JobDriver_CastAbilityGoTo", &make<JobDriver_CastAbilityGoTo>},
+      {"JobDriver_ReleaseMechs", &make<JobDriver_ReleaseMechs>},
       {"JobDriver_DevourerDigest", &make<JobDriver_DevourerDigest>},
       {"JobDriver_RevenantAttack", &make<JobDriver_Revenant>},
       {"JobDriver_RevenantEscape", &make<JobDriver_Revenant>},

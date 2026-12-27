@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "chaos_kits.hpp"
+#include "pawn_gear.hpp"
 #include "rwsim/ai/draft.hpp"
 #include "rwsim/ai/lord.hpp"
 #include "rwsim/ai/lord_jobs.hpp"
@@ -416,6 +417,16 @@ ScenarioInstance build_scenario(game::Simulation& sim, const ScenarioSpec& sourc
   instance.seed = world.seed();
   instance.start_tick = world.tick();
   instance.timeout_ticks = spec.options.timeout_ticks;
+
+  // Carrier releases and mech resurrection use the same generators as the initial squads.
+  world.generate_newborn = [](World& w, const PawnKindDef& kind, FactionId side, Rand& rand) -> Pawn& {
+    PawnGenerationRequest request;
+    request.kind = &kind;
+    request.faction = w.find_faction(side);
+    request.allowed_developmental_stages = DevelopmentalStage::Newborn;
+    return generate_pawn(w, request, rand);
+  };
+  world.replace_mech_weapon = detail::replace_mech_weapon;
 
   // 1. Factions and relations.
   const std::vector<Faction*> factions = make_factions(world, spec);

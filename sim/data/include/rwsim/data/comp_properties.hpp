@@ -33,6 +33,7 @@ enum class ThingCompClass : std::uint8_t {
   // RimWorld.CompHunterDrone and RimWorld.CompReleaseGas.
   HunterDrone,
   ReleaseGas,
+  MechCarrier,
   MechPowerCell,
   ProjectileInterceptor,
   DestroyAfterDelay,

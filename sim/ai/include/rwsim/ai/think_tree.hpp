@@ -140,9 +140,11 @@ inline constexpr std::string_view kMechControlTag = "Mechanoid_PostMentalState";
 
 struct ThinkTreeBuildOptions {
   std::vector<std::string> trees{
-      "Humanlike", "HumanlikeConstant", "Mechanoid", "MechConstant", "Animal", "AnimalConstant", "Insect",
+      "Humanlike", "HumanlikeConstant", "Mechanoid", "MechConstant", "WarUrchinConstant",
+      "Animal", "AnimalConstant", "Dryad", "Insect",
       "InsectConstant", "Drone", "HunterDroneConstant", "WaspDroneConstant", "SentryDroneConstant",
       "Gorehulk", "GorehulkConstant", "Devourer", "DevourerConstant", "Fleshbeast", "FleshbeastConstant",
+      "FleshmassNucleus", "FleshmassNucleusConstant",
       "Shambler", "ShamblerConstant", "Ghoul", "GhoulConstant", "Noctol", "NoctolConstant",
       "Nociosphere", "NociosphereConstant", "Revenant", "RevenantConstant",
       "Chimera", "ChimeraConstant", "Metalhorror", "MetalhorrorConstant", "Sightstealer", "SightstealerConstant"};

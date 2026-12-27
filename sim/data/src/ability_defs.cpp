@@ -36,6 +36,7 @@ void AbilityCompProperties::post_load() {
       {"CompAbilityEffect_EffecterOnCaster", AbilityCompClass::EffecterOnCaster},
       {"CompAbilityEffect_Explosion", AbilityCompClass::Explosion},
       {"CompAbilityEffect_ExplosionCE", AbilityCompClass::Explosion},
+      {"CompAbilityEffect_ResurrectMech", AbilityCompClass::ResurrectMech},
       {"CompAbilityEffect_HemogenCost", AbilityCompClass::HemogenCost},
       {"CompAbilityEffect_Burner", AbilityCompClass::Burner},
       {"CompAbilityEffect_Coagulate", AbilityCompClass::Coagulate},

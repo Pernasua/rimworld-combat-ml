@@ -193,6 +193,12 @@ struct Thing {
   }
 };
 
+struct Corpse : Thing {
+  Pawn* inner_pawn = nullptr;
+  int refusal_due_tick = -1;
+  int spent_refusal_id = -1;
+};
+
 // RimWorld.Building_Door state (door.hpp holds the rules). ticksOpen is left
 // out: only ContainmentBreached reads it, for the Anomaly containment strength
 // of a room (StatWorker_ContainmentStrength).

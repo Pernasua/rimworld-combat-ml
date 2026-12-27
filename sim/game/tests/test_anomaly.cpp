@@ -2,6 +2,7 @@
 // scan and a revenant holds for 660 ticks with four free colonists.
 #include "game_fixture.hpp"
 #include "rwsim/ai/job_tracker.hpp"
+#include "rwsim/combat/resurrection.hpp"
 #include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/data/pawn_kind_defs.hpp"
 #include "rwsim/health/health.hpp"
@@ -22,6 +23,68 @@ Pawn& hidden_entity(Fight& fight, std::string_view name, Cell cell) {
 }
 
 }  // namespace
+
+TEST_CASE("anomaly: death refusal revives a cultist once after two corpse updates") {
+  Fight fight;
+  auto& world = fight.world;
+  Pawn& cultist = fight.spawn_human(fight.pirates, {8, 10});
+  const auto& refusal = fight.pack->get<HediffDef>("DeathRefusal");
+  const auto& sickness = fight.pack->get<HediffDef>("DeathRefusalSickness");
+  health::add_hediff(world, cultist, refusal);
+  fight.sim.start();
+  const auto start = world.tick();
+  health::kill(world, cultist, nullptr);
+  REQUIRE(cultist.dead());
+  REQUIRE(cultist.holder && cultist.holder->kind == ThingKind::Corpse);
+  const auto* corpse = cultist.holder;
+  // A 60 to 120 tick warmup, rounded up to a rare tick, then the next
+  // rare tick completes the 180 tick resurrection.
+  fight.sim.run(309);
+  CHECK(cultist.dead());
+  for (int i = 0; i < 320 && cultist.dead(); ++i) fight.sim.tick();
+  REQUIRE(cultist.spawned && !cultist.dead());
+  CHECK(world.tick() - start < 620);
+  CHECK(corpse->destroyed);
+  CHECK(cultist.holder == nullptr);
+  CHECK_EQ(cultist.combat.stunner.stun_ticks_left, 300);
+  CHECK(health::has_hediff(cultist, sickness));
+  CHECK(cultist.ai.lord != kNoLord);
+
+  fight.sim.run(310);
+  health::kill(world, cultist, nullptr);
+  fight.sim.run(650);
+  CHECK(cultist.dead());
+}
+
+TEST_CASE("anomaly: a creepjoiner spends one charge per death and sickness stacks") {
+  Fight fight;
+  Pawn& joiner = fight.spawn_human(fight.pirates, {8, 10});
+  const auto& sickness = fight.pack->get<HediffDef>("DeathRefusalSickness");
+  health::add_hediff(fight.world, joiner, fight.pack->get<HediffDef>("DeathRefusalCreepJoiner"));
+  fight.sim.start();
+  for (int uses = 4; uses > 0; --uses) {
+    CHECK_EQ(combat::death_refusal_uses(joiner), uses);
+    health::kill(fight.world, joiner, nullptr);
+    fight.sim.run(620);
+    REQUIRE(!joiner.dead());
+    const auto* condition = health::first_hediff_of_def(joiner, sickness);
+    REQUIRE(condition);
+    CHECK_NEAR(condition->severity, 0.5f * (5 - uses), 1e-6f);
+  }
+  CHECK_EQ(combat::death_refusal_uses(joiner), 0);
+  health::kill(fight.world, joiner, nullptr);
+  CHECK(!combat::revival_pending(joiner));
+}
+
+TEST_CASE("anomaly: player colonists do not spend death refusal automatically") {
+  Fight fight;
+  Pawn& colonist = fight.spawn_human(fight.colony, {8, 10});
+  health::add_hediff(fight.world, colonist, fight.pack->get<HediffDef>("DeathRefusal"));
+  fight.sim.start();
+  health::kill(fight.world, colonist, nullptr);
+  fight.sim.run(650);
+  CHECK(colonist.dead());
+}
 
 TEST_CASE("anomaly: a sightstealer reveals to a nearby awake pawn") {
   Fight fight;

@@ -6,6 +6,7 @@
 #include <string>
 
 #include "rwsim/combat/apparel_verbs.hpp"
+#include "rwsim/combat/resurrection.hpp"
 #include "rwsim/core/gen_hash.hpp"
 #include "rwsim/core/json.hpp"
 #include "rwsim/data/ability_defs.hpp"
@@ -15,8 +16,8 @@
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/stats/stat_def_of.hpp"
 #include "rwsim/world/faction.hpp"
-#include "rwsim/world/hostility.hpp"
 #include "rwsim/world/gen_adj.hpp"
+#include "rwsim/world/hostility.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/stat_source.hpp"
@@ -59,7 +60,9 @@ bool team_standing(const game::Simulation& sim, const TeamInstance& team) {
     for (const PawnInstance& instance : squad.pawns) {
       const Thing* thing = world.find(instance.pawn);
       const Pawn* pawn = thing != nullptr ? as_pawn(*thing) : nullptr;
-      if (pawn != nullptr && pawn->spawned && !pawn->dead() && !pawn->downed()) return true;
+      if (!pawn) continue;
+      if (combat::revival_pending(*pawn)) return true;
+      if (pawn->spawned && attack_target_available(world, *pawn)) return true;
     }
   }
   return false;

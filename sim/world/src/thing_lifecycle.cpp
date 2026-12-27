@@ -239,6 +239,9 @@ Thing& make_thing(World& world, const ThingDef* def, const ThingDef* stuff, Thin
   Thing* made = nullptr;
   if (kind == ThingKind::Pawn) {
     made = &world.make<Pawn>(recorded_id);
+  } else if (kind == ThingKind::Corpse) {
+    made = &world.make<Corpse>(recorded_id);
+    made->kind = kind;
   } else if (kind == ThingKind::Building) {
     made = &world.make<Building>(recorded_id);
   } else if (kind == ThingKind::Projectile) {
@@ -398,6 +401,12 @@ Thing& make_thing(World& world, const ThingDef* def, const ThingDef* stuff, Thin
   }
   if (Pawn* pawn = as_pawn(thing); pawn != nullptr) {
     if (def->comp_properties<CompProperties_Shield>() != nullptr) pawn->combat.shield = ShieldState{pawn->id};
+    if (const auto* carrier = def->comp_properties<CompProperties_MechCarrier>()) {
+      if (carrier->cost_per_pawn <= 0 || !carrier->spawn_pawn_kind) {
+        throw std::logic_error(def->def_name + " needs a mech kind and a positive ingredient cost");
+      }
+      pawn->combat.carrier.emplace().stock = carrier->starting_ingredient_count;
+    }
     const auto* turret = def->comp_properties<CompProperties_TurretGun>();
     if (turret != nullptr && turret->turret_def != nullptr) {
       Thing& gun = make_thing(world, turret->turret_def);

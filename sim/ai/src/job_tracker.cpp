@@ -17,11 +17,11 @@
 #include "rwsim/core/simple_curve.hpp"
 #include "rwsim/data/damage_defs.hpp"
 #include "rwsim/data/job_defs.hpp"
+#include "rwsim/data/thing_defs.hpp"
 #include "rwsim/health/health.hpp"
 #include "rwsim/world/attack_target_reservation_manager.hpp"
 #include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/map.hpp"
-#include "rwsim/data/thing_defs.hpp"
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/world.hpp"
 

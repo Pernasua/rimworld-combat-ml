@@ -7,6 +7,7 @@
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/faction_defs.hpp"
 #include "rwsim/data/stat_defs.hpp"
+#include "rwsim/data/thing_defs.hpp"
 #include "rwsim/world/map.hpp"
 
 namespace rwsim {
@@ -20,6 +21,20 @@ World::World(std::shared_ptr<const DataPack> pack, std::uint64_t seed) : pack_(s
     defs_.move_speed = pack_->find<StatDef>("MoveSpeed");
     defs_.crawl_speed = pack_->find<StatDef>("CrawlSpeed");
   }
+}
+
+// The game generates a corpse definition per race after reading the XML.
+const ThingDef& World::corpse_def(const ThingDef& race) {
+  auto& def = corpse_defs_[&race];
+  if (!def) {
+    def = std::make_unique<ThingDef>();
+    def->def_name = "Corpse_" + race.def_name;
+    def->thing_class = "Corpse";
+    def->ticker_type = TickerType::Rare;
+    def->category = ThingCategory::Item;
+    def->stack_limit = 1;
+  }
+  return *def;
 }
 
 World::~World() = default;

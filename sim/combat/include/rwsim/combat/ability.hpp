@@ -18,19 +18,10 @@
 // casting job's first checks), so an action mask built from it and the
 // execution never disagree.
 //
-// The effect comps the sim runs are Stun, GiveHediff, GiveMentalState (through
-// the listener's ability_give_mental_state, which ai answers), Teleport (with
-// WithDest's Caster, RandomInRange and Selected destinations), ForceJob
-// (through the listener's ability_force_job), Wallraise, Smokepop, Spawn,
-// FireSpew, the Biotech gene abilities' LaunchProjectile (PiercingSpine),
-// SprayLiquid (AcidSpray, FoamSpray), FireBurst, HemogenCost (with health's
-// hemogen, health/hemogen.hpp) and Coagulate (health's tending), the Anomaly
-// burners' Burner and the presentation-only FleckOnTarget and
-// EffecterOnTarget, with the AbilityComp CompAbility_RequiresCapacity, which
-// only disables the gizmo; the other comp of the combat suite (Flashstorm)
-// answers the targeting questions it can (Valid, CanApplyOn, AICanTargetNow)
-// and throws std::logic_error naming itself when its effect would run; a comp
-// of any class outside the suite throws when any of its members would run.
+// ability_effects.cpp owns comp-specific validation and dispatch. Movement,
+// projectiles, explosions, digestion and mech resurrection run through their
+// combat modules. Unimplemented effects are rejected by name. Flashstorm
+// can validate its target, but the simulator cannot create a weather event.
 // Biotech's Longjump casts through Verb_CastAbilityJump, whose activation
 // ends in a jump (pawn_flyer.hpp), and Coagulate through
 // Verb_CastAbilityTouch, whose casting job (ai's JobDriver_CastAbilityMelee)

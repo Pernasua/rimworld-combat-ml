@@ -845,6 +845,34 @@ struct CompProperties_ReleaseGas final : CompProperties {
   }
 };
 
+// RimWorld.CompProperties_MechCarrier. Only the fixed ingredient can be
+// consumed in a battle. Player hauling and refills belong to colony work.
+struct CompProperties_MechCarrier final : CompProperties {
+  static constexpr std::string_view kClassName = "CompProperties_MechCarrier";
+  const ThingDef* fixed_ingredient = nullptr;
+  int cost_per_pawn = 0;
+  int max_ingredient_count = 0;
+  int starting_ingredient_count = 0;
+  const PawnKindDef* spawn_pawn_kind = nullptr;
+  int cooldown_ticks = 900;
+  int max_pawns_to_spawn = 3;
+
+  CompProperties_MechCarrier() { comp_class = "CompMechCarrier"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties::bind(b);
+    b.field("fixedIngredient", fixed_ingredient);
+    b.field("costPerPawn", cost_per_pawn);
+    b.field("maxIngredientCount", max_ingredient_count);
+    b.field("startingIngredientCount", starting_ingredient_count);
+    b.field("spawnPawnKind", spawn_pawn_kind);
+    b.field("cooldownTicks", cooldown_ticks);
+    b.field("maxPawnsToSpawn", max_pawns_to_spawn);
+    b.ignore({"spawnEffecter", "spawnedMechEffecter", "attachSpawnedEffecter", "attachSpawnedMechEffecter"});
+  }
+};
+
 // RimWorld.CompProperties_MechPowerCell (world/mech_power_cell.hpp holds the
 // rules): a battery that runs down after totalPowerTicks. The gizmo label and
 // tooltip are UI.
@@ -927,7 +955,8 @@ struct PolyClasses<CompProperties> {
                         CompProperties_DestroyAfterDelay, CompProperties_ApparelVerbOwner,
                         CompProperties_ApparelVerbOwnerCharged, CompProperties_ApparelReloadable,
                         CompProperties_AIUSablePack, CompProperties_DisruptorFlarePack,
-                        CompProperties_HunterDrone, CompProperties_ReleaseGas, CompProperties_MechPowerCell,
+                        CompProperties_HunterDrone, CompProperties_ReleaseGas, CompProperties_MechCarrier,
+                        CompProperties_MechPowerCell,
                         CompProperties_EquippableAbility, CompProperties_EquippableAbilityReloadable,
                         // Combat Extended's (data/ce_comp_properties.hpp).
                         CompProperties_AmmoUser, CompProperties_FireModes, CompProperties_Fragments,

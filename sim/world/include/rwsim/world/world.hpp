@@ -53,6 +53,7 @@ class World {
   const DataPack& pack() const { return *pack_; }
   std::uint64_t seed() const { return seed_; }
   const WorldDefs& defs() const { return defs_; }
+  const ThingDef& corpse_def(const ThingDef& race);
   // The pack set's ruleset (DataPack::ruleset), Vanilla without a pack: what
   // a rule that differs under Combat Extended dispatches on.
   Ruleset ruleset() const { return ruleset_; }
@@ -124,6 +125,10 @@ class World {
   // Installed by game; tests install fakes.
   const StatSource* stats = nullptr;
   WorldListener* listener = nullptr;
+  // Scenario installs its pawn and weapon generators so reinforcements use
+  // the same faction, weapon tags and ammunition rules as the starting squad.
+  Pawn& (*generate_newborn)(World&, const PawnKindDef&, FactionId, Rand&) = nullptr;
+  void (*replace_mech_weapon)(World&, Pawn&, Rand&) = nullptr;
   // Optional stochastic combat lock installed only by `rw_live_replay --lock-stochastic`.
   ReplayLock* replay_lock = nullptr;
   // Simulations own power by default. An observed replay supplies PowerOn.
@@ -179,6 +184,7 @@ class World {
   Ruleset ruleset_ = Ruleset::Vanilla;
   int tick_ = 0;
   int observer_reads_ = 0;
+  std::map<const ThingDef*, std::unique_ptr<ThingDef>> corpse_defs_;
   std::vector<std::unique_ptr<Thing>> things_;
   std::vector<Pawn*> pawns_;
   std::deque<Faction> factions_;

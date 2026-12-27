@@ -12,7 +12,6 @@
 #include "ability_internal.hpp"
 #include "ce_internal.hpp"
 #include "rwsim/combat/combat.hpp"
-#include "rwsim/health/health.hpp"
 #include "rwsim/combat/fire.hpp"
 #include "rwsim/combat/pawn_flyer.hpp"
 #include "rwsim/combat/rng_purposes.hpp"
@@ -26,6 +25,7 @@
 #include "rwsim/data/misc_defs.hpp"
 #include "rwsim/data/pawn_kind_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
+#include "rwsim/health/health.hpp"
 #include "rwsim/health/psychic_entropy.hpp"
 #include "rwsim/stats/stat_def_of.hpp"
 #include "rwsim/world/faction.hpp"
@@ -296,7 +296,7 @@ namespace detail {
 
 // RimWorld.TargetingParameters.CanTarget(TargetInfo) without a validator,
 // onlyTargetFactions or targetSpecificThing (runtime members no ability
-// sets). The sim makes no corpses (a dead pawn leaves the map).
+// sets). A mech corpse can be targeted by the resurrection ability.
 bool can_target(const World& world, const TargetingParameters& params, LocalTarget target) {
   if (target.thing == nullptr) return params.can_target_locations;
   const Thing& thing = *target.thing;
@@ -308,6 +308,7 @@ bool can_target(const World& world, const TargetingParameters& params, LocalTarg
   if (params.only_target_colonists_or_prisoners && def.category != ThingCategory::Pawn) return false;
   if (params.only_target_colonists_or_prisoners_or_slaves && def.category != ThingCategory::Pawn) return false;
   if (params.only_target_doors && !def.is_door()) return false;
+  if (thing.kind == ThingKind::Corpse) return params.can_target_corpses || params.only_target_corpses;
   if (params.only_target_corpses) return false;
   if (params.can_target_fires && def.def_name == "Fire") return true;
   if (params.can_target_pawns && def.category == ThingCategory::Pawn) {
@@ -465,11 +466,13 @@ void gain_ability(Pawn& pawn, const AbilityDef& def) {
   if (get_ability(pawn, def) != nullptr) return;
   const VerbProperties& properties = def.verb();
   AbilityTrackerState& tracker = pawn.combat.abilities;
-  // AbilityUtility.MakeAbility and Ability.Initialize: the comps (which keep
-  // no state here), the id, the verb, the charges.
+  // AbilityUtility.MakeAbility and Ability.Initialize.
   AbilityState ability;
   ability.id = tracker.next_ability_id++;
   ability.def = &def;
+  for (const auto& comp : def.comps) {
+    if (comp->comp == AbilityCompClass::ResurrectMech) ability.resurrection_charges = 30;
+  }
   ability.verb.ref = VerbRef{pawn.id, VerbSource::Ability, 0, -1, ability.id};
   ability.verb.verb_props_index = 0;
   ability.verb.is_melee_attack = properties.is_melee_attack();
@@ -676,7 +679,7 @@ bool casting(const Pawn& pawn, const AbilityState& ability) {
 bool can_cast(const World& world, const Pawn& pawn, const AbilityState& ability) {
   // Ability.CanCast.
   for (const Poly<AbilityCompProperties>& comp : ability.def->comps) {
-    if (!detail::comp_can_cast(*comp)) return false;
+    if (!detail::comp_can_cast(ability, *comp)) return false;
   }
   if (ability.in_cooldown) {
     if (!(ability.def->cooldown_per_charge && ability.charges > 0)) return false;
@@ -737,7 +740,8 @@ bool can_apply_on(World& world, Pawn& pawn, const AbilityState& ability, LocalTa
 bool can_target_with_ability(World& world, Pawn& pawn, const AbilityState& ability, LocalTarget target,
                              bool require_ready) {
   return detail::can_target(world, verb_props(ability).target_params, target) &&
-         can_apply_on(world, pawn, ability, target) && (!require_ready || ai_can_target_now(world, pawn, ability, target));
+         can_apply_on(world, pawn, ability, target) &&
+         (!require_ready || ai_can_target_now(world, pawn, ability, target));
 }
 
 bool ai_can_target_now(World& world, Pawn& pawn, const AbilityState& ability, LocalTarget target) {
@@ -838,8 +842,7 @@ bool activate(World& world, Pawn& pawn, AbilityState& ability, LocalTarget targe
     }
     if (self == nullptr) break;
   }
-  // CompAbilityEffect.PostApplied: only comps outside the suite override it
-  // (AnimalRoar, EffecterOnCaster, ResurrectMech).
+  // PostApplied for resurrection creates the effect at the center of the cast.
   if (AbilityState* done = find_ability(pawn, id)) done->pre_cast_actions.clear();
   return true;
 }

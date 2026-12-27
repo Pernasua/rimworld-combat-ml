@@ -134,8 +134,8 @@ void ai_on_clamor_heard(World& world, AiContext& ctx, Pawn& hearer, Thing& sourc
     return;
   }
   if (name == "Impact") {
-    // Pawn_MindState.Notify_ClamorImpact: canSleepTick, and an animal's
-    // flight, deferred with animals.
+    // The animal panic response to nearby impacts and canSleepTick
+    // are separate from waking the hearer and notifying its lord.
     if (hearer.ai.cur_job.has_value() && !awake) end_current_job(world, ctx, hearer, JobCondition::InterruptForced);
     lord_notify_clamor(world, ctx, hearer, source, type);
   }

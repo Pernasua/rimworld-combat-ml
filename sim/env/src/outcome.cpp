@@ -3,6 +3,7 @@
 #include "rwsim/ai/ai_context.hpp"
 #include "rwsim/ai/lord.hpp"
 #include "rwsim/combat/pawn_flyer.hpp"
+#include "rwsim/combat/resurrection.hpp"
 #include "rwsim/data/job_defs.hpp"
 #include "rwsim/world/faction.hpp"
 #include "rwsim/world/hostility.hpp"
@@ -92,7 +93,8 @@ bool participant_leaving(const World& world, const AiContext& ctx, const Pawn& p
 }
 
 bool participant_fighting(const World& world, const AiContext& ctx, const Pawn& pawn) {
-  return participant_active(pawn) && !participant_leaving(world, ctx, pawn);
+  // The last cultist can return. A corpse gets no orders while it waits.
+  return combat::revival_pending(pawn) || (participant_active(pawn) && !participant_leaving(world, ctx, pawn));
 }
 
 Outcome judge_outcome(const World& world, const AiContext& ctx, const EpisodeView& episode,

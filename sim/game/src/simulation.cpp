@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "rwsim/ai/ai.hpp"
+#include "rwsim/ai/anomaly.hpp"
 #include "rwsim/ai/carry.hpp"
 #include "rwsim/ai/ce_tactics.hpp"
 #include "rwsim/ai/needs.hpp"
@@ -14,6 +15,7 @@
 #include "rwsim/combat/fire.hpp"
 #include "rwsim/combat/pawn_flyer.hpp"
 #include "rwsim/combat/projectile.hpp"
+#include "rwsim/combat/resurrection.hpp"
 #include "rwsim/core/gen_hash.hpp"
 #include "rwsim/core/hashing.hpp"
 #include "rwsim/data/ability_defs.hpp"
@@ -32,12 +34,11 @@
 #include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/lifespan.hpp"
 #include "rwsim/world/map.hpp"
-#include "rwsim/world/vacuum_grid.hpp"
 #include "rwsim/world/path_finder.hpp"
 #include "rwsim/world/path_follower.hpp"
 #include "rwsim/world/pawn.hpp"
-#include "rwsim/ai/anomaly.hpp"
 #include "rwsim/world/thing_class.hpp"
+#include "rwsim/world/vacuum_grid.hpp"
 
 namespace rwsim::game {
 
@@ -147,6 +148,7 @@ void hash_pawn(Fnv1a64& h, const Pawn& pawn) {
     hash_def(h, hediff.def);
     h.i32(hediff.part_index);
     h.f32(hediff.severity);
+    if (hediff.death_refusal_uses > 0) h.i32(hediff.death_refusal_uses);
     h.i32(hediff.age_ticks);
   }
   h.i32(health.next_hediff_load_id);
@@ -164,6 +166,11 @@ void hash_pawn(Fnv1a64& h, const Pawn& pawn) {
   if (combat.shield.has_value()) {
     h.f32(combat.shield->energy);
     h.i32(combat.shield->ticks_to_reset);
+  }
+  if (combat.carrier) {
+    h.i32(combat.carrier->stock);
+    h.i32(combat.carrier->cooldown);
+    for (const Pawn* child : combat.carrier->released) h.i32(child->id);
   }
   if (combat.digestion) {
     h.i32(combat.digestion->victim->id);
@@ -205,6 +212,7 @@ void hash_pawn(Fnv1a64& h, const Pawn& pawn) {
       h.boolean(ability.in_cooldown);
       h.i32(ability.cooldown_end_tick);
       h.i32(ability.charges);
+      if (ability.resurrection_charges) h.i32(ability.resurrection_charges);
       h.i32(ability.last_cast_tick);
       h.u8(static_cast<std::uint8_t>(ability.verb.state));
       hash_target(h, ability.verb.current_target);
@@ -400,6 +408,11 @@ void hash_thing(Fnv1a64& h, const Thing& thing) {
   }
   if (const Pawn* pawn = as_pawn(thing)) {
     hash_pawn(h, *pawn);
+  } else if (thing.kind == ThingKind::Corpse) {
+    const auto& corpse = static_cast<const Corpse&>(thing);
+    h.i32(corpse.inner_pawn ? corpse.inner_pawn->id : 0);
+    h.i32(corpse.refusal_due_tick);
+    h.i32(corpse.spent_refusal_id);
   } else if (const Projectile* projectile = as_projectile(thing)) {
     const ProjectileState& state = projectile->projectile;
     hash_vector(h, state.origin);
@@ -628,6 +641,10 @@ void Simulation::do_tick(Thing& thing) {
       const bool held = thing.holder != nullptr && !thing.spawned;
       const bool rare_tick = (!implements(thing, ThingInterface::kThingHolder) && !held) ||
                              gen::is_hash_interval_tick(world_.tick(), thing.id, 250);
+      if (rare_tick && thing.kind == ThingKind::Corpse) {
+        combat::corpse_tick_rare(world_, static_cast<Corpse&>(thing));
+        break;
+      }
       if (rare_tick && thing.lifespan_age.has_value()) lifespan_comp_tick_rare(world_, thing);
       if (thing.spawned && thing.map->vacuum() != nullptr) {
         if (const auto* building = as_building(thing)) thing.map->vacuum()->push_oxygen(*building);

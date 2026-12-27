@@ -935,6 +935,20 @@ void remove_shields_from_two_handed_pawn(World& world, Pawn& pawn) {
   }
 }
 
+// MechRepairUtility.GenerateWeapon restores the weapon from the kind's
+// weapon tags, without granting another set of clothing or inventory.
+void replace_mech_weapon(World& world, Pawn& pawn, Rand& rand) {
+  const PawnKindDef& kind = kind_def_of(pawn);
+  if (kind.weapon_tags.empty()) return;
+  for (const Thing* weapon : pawn.equipment) {
+    if (weapon_tag_matches(kind, *weapon->def)) return;
+  }
+  PawnGenerationRequest request;
+  request.kind = &kind;
+  request.faction = world.find_faction(pawn.faction);
+  generate_weapon(world, pawn, request, rand);
+}
+
 void generate_gear(World& world, Pawn& pawn, const PawnGenerationRequest& request, Rand& rand) {
   generate_starting_apparel(world, pawn, request, rand);
   generate_inventory(world, pawn, request, rand);

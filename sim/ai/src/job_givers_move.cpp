@@ -225,8 +225,7 @@ class JobGiver_Wander : public ThinkNode_JobGiver {
   std::optional<Job> try_give_job(World& world, AiContext& ctx, Pawn& pawn) const override {
     const JobDef* current = cur_job_def(pawn);
     const bool wandering = current != nullptr && current->def_name == "GotoWander";
-    // Pawn.Flying: flight is deferred, no pawn flies.
-    const bool wait_first = pawn.ai.mind.next_move_order_is_wait;
+    const bool wait_first = pawn.ai.mind.next_move_order_is_wait && !pawn.flight.airborne();
     if (!wandering) pawn.ai.mind.next_move_order_is_wait = !pawn.ai.mind.next_move_order_is_wait;
     if (wait_first && !wandering) return wait_job(world, ctx, pawn);
     const Cell dest = exact_wander_dest(world, ctx, pawn);
@@ -447,7 +446,8 @@ class JobGiver_FleeForDistance final : public ThinkNode_JobGiver {
     if (!pawn.spawned) return std::nullopt;
     Thing* threat = nullptr;
     for (Thing* thing : pawn.map->attack_targets_cache().get_potential_targets_for(pawn)) {
-      if (!pawn.position.in_hor_dist_of(thing->position, enemy_distance.max) || threat_disabled(world, *thing, &pawn)) continue;
+      if (!pawn.position.in_hor_dist_of(thing->position, enemy_distance.max)) continue;
+      if (threat_disabled(world, *thing, &pawn)) continue;
       if (const Pawn* enemy = as_pawn(*thing)) {
         const Thing* weapon = primary(*enemy);
         if (weapon != nullptr && weapon->def->is_ranged_weapon()) continue;

@@ -37,6 +37,9 @@ struct Pawn;
 struct Thing;
 struct ThingDef;
 
+// Hediff_DeathRefusal.Resurrect looks for a weapon within five cells.
+void recover_weapon_after_resurrection(World& world, AiContext& ctx, Pawn& pawn);
+
 // Why a gear order is refused, in the order its path checks.
 enum class GearOrderRefusal : std::uint8_t {
   None,

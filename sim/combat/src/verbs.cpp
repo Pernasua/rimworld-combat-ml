@@ -1,8 +1,8 @@
+#include "ability_internal.hpp"
+#include "internal.hpp"
+#include "rwsim/combat/apparel_verbs.hpp"
 #include "rwsim/combat/combat.hpp"
 #include "rwsim/combat/turret.hpp"
-#include "rwsim/combat/apparel_verbs.hpp"
-#include "internal.hpp"
-#include "ability_internal.hpp"
 
 #include <algorithm>
 #include <stdexcept>

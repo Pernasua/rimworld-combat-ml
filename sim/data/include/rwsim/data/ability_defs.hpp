@@ -10,6 +10,7 @@
 // (combat/ability.hpp) by the class AbilityCompProperties::comp resolved.
 
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -85,6 +86,7 @@ enum class AbilityCompClass : std::uint8_t {
   OnlyTargetHostiles,
   EffecterOnCaster,
   Explosion,
+  ResurrectMech,
   HemogenCost,
   Burner,
   Coagulate,
@@ -485,6 +487,33 @@ struct CompProperties_AbilityEffecterOnCaster final : CompProperties_AbilityEffe
   }
 };
 
+struct MechChargeCost {
+  std::string weight_class;
+  int cost = 0;
+
+  template <class B>
+  void bind(B& b) {
+    b.field("weightClass", weight_class);
+    b.field("cost", cost);
+  }
+};
+
+struct CompProperties_ResurrectMech final : CompProperties_AbilityEffect {
+  static constexpr std::string_view kClassName = "CompProperties_ResurrectMech";
+  int max_corpse_age_ticks = std::numeric_limits<int>::max();
+  std::vector<MechChargeCost> costs;
+
+  CompProperties_ResurrectMech() { comp_class = "CompAbilityEffect_ResurrectMech"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties_AbilityEffect::bind(b);
+    b.field("maxCorpseAgeTicks", max_corpse_age_ticks);
+    b.field("costs", costs);
+    b.ignore({"appliedEffecterDef", "centerEffecterDef"});
+  }
+};
+
 // The pulse from a weapon trait uses the caster's cell. CE can exclude the caster.
 struct CompProperties_AbilityExplosion : CompProperties_AbilityEffect {
   static constexpr std::string_view kClassName = "CompProperties_AbilityExplosion";
@@ -608,7 +637,8 @@ struct PolyClasses<AbilityCompProperties> {
                         CompProperties_AbilitySprayLiquid, CompProperties_AbilityFireSpew,
                         CompProperties_AbilityFireBurst, CompProperties_ConsumeLeap, CompProperties_AbilityAnimalRoar,
                         CompProperties_AbilityRequiresTrainable, CompProperties_AbilityEffecterOnCaster,
-                        CompProperties_AbilityExplosion, CompProperties_AbilityExplosionCE, CompProperties_AbilityHemogenCost,
+                        CompProperties_AbilityExplosion, CompProperties_AbilityExplosionCE,
+                        CompProperties_ResurrectMech, CompProperties_AbilityHemogenCost,
                         CompProperties_AbilityBurner, CompProperties_AbilityCoagulate,
                         CompProperties_AbilityRequiresCapacity>;
 };

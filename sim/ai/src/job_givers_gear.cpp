@@ -14,6 +14,7 @@
 #include <string_view>
 
 #include "rwsim/ai/ai_context.hpp"
+#include "rwsim/ai/gear.hpp"
 #include "rwsim/ai/job_tracker.hpp"
 #include "rwsim/ai/orders.hpp"
 #include "rwsim/ai/pawn_util.hpp"
@@ -185,6 +186,18 @@ class JobGiver_PickUpOpportunisticWeapon final : public ThinkNode_JobGiver {
 };
 
 }  // namespace
+
+void recover_weapon_after_resurrection(World& world, AiContext& ctx, Pawn& pawn) {
+  Thing* weapon = closest_thing_reachable(pawn, ThingRequest::for_group(ThingRequestGroup::Weapon),
+                                          PathEndMode::OnCell, TraverseParms::for_pawn(world, pawn), 5.0f,
+                                          [](Thing&) { return true; });
+  if (!weapon) return;
+  if (auto job = pickup_weapon_job(world, ctx, pawn, *weapon, true)) {
+    StartJobParams params;
+    params.last_job_end_condition = JobCondition::InterruptForced;
+    start_job(world, ctx, pawn, std::move(*job), params);
+  }
+}
 
 void add_gear_job_giver_factories(Table& table) {
   table["JobGiver_PickupDroppedWeapon"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {

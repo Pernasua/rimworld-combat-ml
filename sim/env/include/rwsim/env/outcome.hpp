@@ -72,14 +72,14 @@ struct Outcome {
   friend bool operator==(const Outcome&, const Outcome&) = default;
 };
 
-// Alive, not downed, and spawned or in flight (a pawn in a jump acts again
-// when it lands: the Env lets it decide only while spawned).
+// A fighter on the map, in flight or still recoverable from a devourer.
+// A crawling attacker remains active. The Env requires a spawned pawn to act.
 bool participant_active(const Pawn& pawn);
 // Out of the fight while active: its lord leaves (exit or panic flight
 // toil), it panics (MentalState_PanicFlee), or it is a lordless pawn of a
 // faction other than the player's.
 bool participant_leaving(const World& world, const AiContext& ctx, const Pawn& pawn);
-// Active and not leaving.
+// Active and not leaving, or waiting on automatic Death Refusal.
 bool participant_fighting(const World& world, const AiContext& ctx, const Pawn& pawn);
 
 // The lord toils that take a lord's pawns out of the fight.

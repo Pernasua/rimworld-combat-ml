@@ -53,6 +53,7 @@ class GameListener final : public WorldListener {
   void pawn_pre_death(World& world, Pawn& pawn, const DamageInfo* dinfo) override;
   void pawn_post_death(World& world, Pawn& pawn, const DamageInfo* dinfo, bool was_spawned) override;
   void pawn_died(World& world, Pawn& pawn, const DamageInfo* dinfo) override;
+  void pawn_resurrected(World& world, Pawn& pawn) override;
   void thing_despawned(World& world, Thing& thing) override;
   void pawn_teleported(World& world, Pawn& pawn) override;
   void invisibility_changed(World& world, Pawn& pawn) override;

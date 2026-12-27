@@ -16,6 +16,7 @@ struct PawnGenerationRequest;
 namespace detail {
 
 void generate_gear(World& world, Pawn& pawn, const PawnGenerationRequest& request, Rand& rand);
+void replace_mech_weapon(World& world, Pawn& pawn, Rand& rand);
 
 // Harmony_PawnGenerator_GenerateGearFor, Combat Extended's postfix of
 // PawnGenerator.GenerateGearFor: a pawn whose primary is two-handed (not

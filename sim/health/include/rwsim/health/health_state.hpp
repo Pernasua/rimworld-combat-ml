@@ -59,6 +59,7 @@ struct HediffRecord {
   float severity = 0.0f;
   int age_ticks = 0;
   int tick_added = -1;
+  int death_refusal_uses = 0;
   bool causes_no_pain = false;
   bool visible = false;
   bool can_be_threatening_to_part = true;

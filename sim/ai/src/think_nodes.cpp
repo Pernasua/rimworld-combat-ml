@@ -3,6 +3,7 @@
 // job_givers.cpp.
 
 #include <algorithm>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -27,6 +28,7 @@
 #include "rwsim/world/hostility.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/reachability.hpp"
 #include "rwsim/world/world.hpp"
 #include "think_internal.hpp"
 
@@ -345,7 +347,8 @@ std::unique_ptr<Conditional> conditional(ThinkNodeFields& fields, Conditional::P
 }
 
 void add_conditions(Table& table) {
-  table["ThinkNode_ConditionalRevenantState"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+  table["ThinkNode_ConditionalRevenantState"] = [](ThinkNodeFields& f,
+                                                   ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
     auto node = conditional(f, [](World&, AiContext&, Pawn& p, const Conditional& c) {
       using State = MindState::RevenantState;
       switch (p.ai.mind.revenant_state) {
@@ -359,7 +362,8 @@ void add_conditions(Table& table) {
     node->state_class = f.string("state");
     return node;
   };
-  table["ThinkNode_ConditionalSentryDroneMode"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+  table["ThinkNode_ConditionalSentryDroneMode"] = [](ThinkNodeFields& f,
+                                                     ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
     auto node = conditional(f, [](World& w, AiContext&, Pawn& p, const Conditional& c) {
       const bool attacking = w.tick() - p.ai.mind.sentry_last_sensed_tick < 3600;
       return attacking == (c.state_class == "Attack");
@@ -446,6 +450,20 @@ void add_conditions(Table& table) {
       return p.spawned && race_props(p).is_mechanoid() && is_of_player(w, p.faction) && !p.in_mental_state();
     });
   };
+  table["ThinkNode_ConditionalAbilityCastLastTick"] = [](ThinkNodeFields& f,
+                                                         ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+    auto node = conditional(f, [](World& w, AiContext&, Pawn& pawn, const Conditional& c) {
+      const auto* spell = combat::get_ability(pawn, *c.ability);
+      if (!spell || spell->last_cast_tick < 0) return false;
+      const int elapsed = w.tick() - spell->last_cast_tick;
+      return elapsed >= c.integer && elapsed <= c.integer_b;
+    });
+    node->ability = f.def<AbilityDef>("ability");
+    if (!node->ability) throw std::invalid_argument("ThinkNode_ConditionalAbilityCastLastTick needs an ability");
+    node->integer = f.integer("minTicksAgo", 0);
+    node->integer_b = f.integer("maxTicksAgo", std::numeric_limits<int>::max());
+    return node;
+  };
   table["ThinkNode_ConditionalHasTarget"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
     return conditional(f, [](World&, AiContext&, Pawn& p, const Conditional&) { return p.ai.mind.enemy_target != nullptr; });
   };
@@ -520,6 +538,20 @@ void add_conditions(Table& table) {
   };
   table["ThinkNode_ConditionalReleased"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
     return conditional(f, [](World&, AiContext&, Pawn& p, const Conditional&) { return p.released; });
+  };
+  // A scenario places dryads without a connected Gauranlen tree. Their
+  // normal combat reactions run before the unlinked dryad's exit job.
+  table["ThinkNode_ConditionalNoConnectedThings"] = [](ThinkNodeFields& f,
+                                                       ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+    return conditional(f, [](World&, AiContext&, Pawn&, const Conditional&) { return true; });
+  };
+  table["ThinkNode_ConditionalCanReachMapEdge"] = [](ThinkNodeFields& f,
+                                                     ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+    // Only migrating animals use the optional fly-out job.
+    static_cast<void>(f.boolean("allowFlyOutInstead", false));
+    return conditional(f, [](World& world, AiContext&, Pawn& p, const Conditional&) {
+      return p.spawned && world.map().reachability().can_reach_map_edge(p.position, TraverseParms::for_pawn(world, p));
+    });
   };
   table["ThinkNode_ConditionalPawnKind"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
     auto node = conditional(f, [](World&, AiContext&, Pawn& p, const Conditional& c) { return p.kind_def == c.pawn_kind; });
@@ -744,14 +776,14 @@ constexpr std::string_view kUnmodeledClasses[] = {
     "ThinkNode_TraitBehaviors",
     // Mechanoid and MechConstant: a combat scenario starts with awake,
     // powered mechs. Overseer modes and rescue/healing work are colony
-    // simulation; resurrection and releasing sub-mechs belong to other kinds.
+    // simulation.
     "ThinkNode_ConditionalDeactivated", "ThinkNode_ConditionalLowEnergy", "ThinkNode_ConditionalNotFormingCaravan",
     "ThinkNode_ConditionalRecharging", "ThinkNode_ConditionalWorkMode", "ThinkNode_ConditionalWorkMech",
-    "ThinkNode_ConditionalDoingJob", "ThinkNode_ConditionalAbilityCastLastTick",
+    "ThinkNode_ConditionalDoingJob",
     "JobGiver_Deactivated", "JobGiver_SelfShutdown", "JobGiver_GetEnergy_Charger", "JobGiver_GetEnergy_SelfShutdown",
     "JobGiver_ExitMapFollowOverseer", "JobGiver_AIDefendOverseer", "JobGiver_AIFollowOverseer",
     "JobGiver_AIWaitWithOverseer", "JobGiver_WanderOverseer", "JobGiver_AIJumpToJobTarget",
-    "JobGiver_AIJumpToJobRescueTarget", "JobGiver_AIResurrectTarget", "JobGiver_AIReleaseMechs",
+    "JobGiver_AIJumpToJobRescueTarget",
     // Vanilla combat givers left out, each reached only through state the
     // sim never has: JobGiver_AIFollowEscortee (JobDriver_FollowClose) runs
     // in the Escort and Follow duties, which only escort, caravan, trader
@@ -759,6 +791,9 @@ constexpr std::string_view kUnmodeledClasses[] = {
     // the ExitMapNearDutyTarget duty of LordToil_ExitMapNear
     // (LordJob_ExitMapNear).
     "JobGiver_AIFollowEscortee", "JobGiver_ExitMapNearDutyTarget",
+    // Tree connections and changing dryad castes require a colony.
+    "JobGiver_FightFiresNearConnectedTree", "JobGiver_ReturnToGauranlenTree", "JobGiver_CreateAndEnterCocoon",
+    "JobGiver_CreateAndEnterHealingPod", "JobGiver_MergeIntoGaumakerPod", "JobGiver_WanderNearConnectedTree",
     // Animal / AnimalConstant non-combat nodes (manhunter swarms use MentalStateNonCritical -> JobGiver_Manhunter).
     "JobGiver_AIDefendMaster", "JobGiver_AIFollowMaster", "JobGiver_AnimalFlee", "JobGiver_EatRandom",
     "JobGiver_Forage", "JobGiver_ForcedGoto", "JobGiver_Haul", "JobGiver_LayEgg", "JobGiver_Mate",
@@ -768,7 +803,7 @@ constexpr std::string_view kUnmodeledClasses[] = {
     "ThinkNode_ChancePerHour_Mate", "ThinkNode_ChancePerHour_Nuzzle", "ThinkNode_ConditionalAnimalShouldDig",
     "ThinkNode_ConditionalAnimalShouldForage", "ThinkNode_ConditionalAnimalWrongSeason",
     "ThinkNode_ConditionalAnyEnemyInHostileMap", "ThinkNode_ConditionalBodySize",
-    "ThinkNode_ConditionalCanReachMapEdge", "ThinkNode_ConditionalCannotReachMapEdge",
+    "ThinkNode_ConditionalCannotReachMapEdge",
     "ThinkNode_ConditionalDangerousTemperature",
     "ThinkNode_ConditionalForcedGoto", "ThinkNode_ConditionalHasFaction", "ThinkNode_ConditionalHerdAnimal",
     "ThinkNode_ConditionalNoLord", "ThinkNode_ConditionalNonPlayerNonHostileFaction",

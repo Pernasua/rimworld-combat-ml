@@ -12,9 +12,9 @@
 
 #include "rwsim/ai/abilities.hpp"
 #include "rwsim/ai/ai_context.hpp"
-#include "rwsim/ai/ce_reload.hpp"
 #include "rwsim/ai/attack_target_finder.hpp"
 #include "rwsim/ai/cast_position.hpp"
+#include "rwsim/ai/ce_reload.hpp"
 #include "rwsim/ai/cell_finders.hpp"
 #include "rwsim/ai/job_tracker.hpp"
 #include "rwsim/ai/lord.hpp"
@@ -26,12 +26,12 @@
 #include "rwsim/core/unity_math.hpp"
 #include "rwsim/data/ability_defs.hpp"
 #include "rwsim/data/data_pack.hpp"
+#include "rwsim/data/faction_defs.hpp"
 #include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/data/job_defs.hpp"
 #include "rwsim/data/misc_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/data/verb_properties.hpp"
-#include "rwsim/data/faction_defs.hpp"
 #include "rwsim/sight/cover.hpp"
 #include "rwsim/sight/gen_sight.hpp"
 #include "rwsim/world/cell_finder.hpp"
@@ -161,7 +161,7 @@ class JobGiver_AIFightEnemy : public ThinkNode_JobGiver {
       if (std::optional<Job> ability = get_ability_job(world, ctx, pawn, *enemy)) return ability;
     }
     if (ability_only()) return shooting_position_job(world, ctx, pawn, {30, 30});
-    const std::optional<VerbRef> verb = combat::try_get_attack_verb(world, pawn, enemy, allow_manual_cast, allow_turrets);
+    const auto verb = combat::try_get_attack_verb(world, pawn, enemy, allow_manual_cast, allow_turrets);
     if (!verb) return std::nullopt;
     const std::optional<combat::VerbInfo> info = info_of(world, pawn, *verb);
     if (info->properties->is_melee_attack()) return melee_attack_job(world, ctx, pawn, *enemy);
@@ -343,7 +343,8 @@ class JobGiver_ShamblerFight final : public EntityMeleeFight {
     Thing* current = mind.enemy_target;
     Thing* closer = find_attack_target_if_possible(world, ctx, pawn);
     if (current == nullptr || current->destroyed || !current->spawned || threat_disabled(world, *current, &pawn) ||
-        (closer != nullptr && pawn.position.distance_to(closer->position) < pawn.position.distance_to(current->position) / 2.0f)) {
+        (closer != nullptr &&
+         pawn.position.distance_to(closer->position) < pawn.position.distance_to(current->position) / 2.0f)) {
       mind.enemy_target = closer;
       if (closer != nullptr) mind_notify_engaged_target(world, pawn);
     }

@@ -4,11 +4,15 @@
 
 #include "rwsim/ai/abilities.hpp"
 #include "rwsim/ai/ai.hpp"
+#include "rwsim/ai/anomaly.hpp"
 #include "rwsim/ai/ce_reload.hpp"
 #include "rwsim/ai/ce_tactics.hpp"
 #include "rwsim/ai/cell_finders.hpp"
 #include "rwsim/ai/clamor.hpp"
+#include "rwsim/ai/gear.hpp"
 #include "rwsim/ai/job_tracker.hpp"
+#include "rwsim/ai/lord.hpp"
+#include "rwsim/ai/lord_jobs.hpp"
 #include "rwsim/ai/needs.hpp"
 #include "rwsim/ai/orders.hpp"
 #include "rwsim/ai/packs.hpp"
@@ -21,11 +25,12 @@
 #include "rwsim/combat/ce_fire.hpp"
 #include "rwsim/combat/ce_suppression.hpp"
 #include "rwsim/combat/combat.hpp"
-#include "rwsim/ai/anomaly.hpp"
 #include "rwsim/combat/devourer.hpp"
 #include "rwsim/combat/disruptor_flare.hpp"
 #include "rwsim/combat/equipment.hpp"
 #include "rwsim/combat/explosion.hpp"
+#include "rwsim/combat/resurrection.hpp"
+#include "rwsim/core/ticks.hpp"
 #include "rwsim/data/damage_defs.hpp"
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/job_defs.hpp"
@@ -34,6 +39,7 @@
 #include "rwsim/health/health.hpp"
 #include "rwsim/world/attack_targets_cache.hpp"
 #include "rwsim/world/gen_place.hpp"
+#include "rwsim/world/hostility.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/path_follower.hpp"
 #include "rwsim/world/pawn.hpp"
@@ -270,7 +276,7 @@ void GameListener::pawn_died(World& world, Pawn& pawn, const DamageInfo* dinfo) 
   if (pawn.spawned) despawn(world, pawn, DestroyMode::Vanish);
   // The despawn's StopAll drops a carried thing unless the job kept it
   // (JobDef.carryThingAfterJob: a carried pawn through Goto and the waits).
-  // Pawn.MakeCorpse is not made (corpses are deferred, health), but its
+  // Pawn.MakeCorpse reserves the death cell while gear is dropped. Its
   // placement on the pawn's cell (GenPlace.TryPlaceThing Direct, which always
   // spawns a corpse: its stack limit is 1) acts on the cell's items: an item
   // that fills the cell moves aside (GenSpawn.Spawn), and the corpse, an
@@ -293,10 +299,32 @@ void GameListener::pawn_died(World& world, Pawn& pawn, const DamageInfo* dinfo) 
     drop_gear(world, pawn, cell, off_corpse);
   }
   if (!pawn.destroyed) destroy(world, pawn, DestroyMode::KillFinalize);
+  if (was_spawned) combat::leave_revivable_corpse(world, pawn, cell);
   // PawnComponentsUtility.RemoveComponentsOnKilled drops the trackers; the
   // Simulation skips a dead pawn's jobs, stances and mind as their null
   // checks do.
   if (tap_ != nullptr) tap_->pawn_died(world, pawn, dinfo);
+}
+
+// ResurrectionUtility.TryResurrect assigns a returning hostile pawn to
+// a fresh assault lord if its original lord no longer owns it.
+void GameListener::pawn_resurrected(World& world, Pawn& pawn) {
+  const auto* side = world.find_faction(pawn.faction);
+  const auto* colony = world.player_faction();
+  if (side && colony && pawn.ai.lord == kNoLord && hostile_to(world, pawn, colony)) {
+    Pawn* group[] = {&pawn};
+    // Death refusal creates an assault lord that uses the avoidance grid
+    // and cannot kidnap, flee on timeout or steal.
+    auto assault = race_props(pawn).is_mechanoid()
+                       ? std::make_unique<LordJob_AssaultColony>(side)
+                       : std::make_unique<LordJob_AssaultColony>(side, false, false, false, true, false);
+    make_lord(world, ai_, *side, std::move(assault), group);
+  }
+  if (!race_props(pawn).is_mechanoid()) {
+    combat::stun_for(pawn, 5 * ticks::kPerSecond);
+    if (side != colony && !pawn.downed()) recover_weapon_after_resurrection(world, ai_, pawn);
+  }
+  if (tap_ != nullptr) tap_->pawn_resurrected(world, pawn);
 }
 
 void GameListener::pawn_post_death(World& world, Pawn& pawn, const DamageInfo* dinfo, bool was_spawned) {

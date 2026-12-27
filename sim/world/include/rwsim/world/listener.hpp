@@ -148,14 +148,14 @@ struct WorldListener {
   virtual void pawn_pre_death(World&, Pawn&, const DamageInfo* dinfo) {}
   // Pawn.Kill after hediffSet.Notify_PawnDied: HomeFaction.Notify_MemberDied
   // and, when the pawn was spawned at pawn_died, the race's
-  // DeathActionWorker.PawnDied (C# runs it on the corpse, which rwsim does not
-  // make).
+  // DeathActionWorker.PawnDied.
   virtual void pawn_post_death(World&, Pawn&, const DamageInfo* dinfo, bool was_spawned) {}
   // Pawn.Kill after SetDead: Lord.Notify_PawnLost(Killed), DeSpawnOrDeselect,
   // then, when the pawn was spawned at the call, DropAndForbidEverything and
   // GenLeaving.DoLeavingsFor, then Destroy (Thing.Kill) and
   // PawnComponentsUtility.RemoveComponentsOnKilled.
   virtual void pawn_died(World&, Pawn&, const DamageInfo* dinfo) {}
+  virtual void pawn_resurrected(World&, Pawn&) {}
   // Thing.DeSpawn, its last step (MapEvents.Notify_ThingDespawned), which
   // Thing.Destroy reaches for a spawned thing: lord, reservation and target
   // cleanup.

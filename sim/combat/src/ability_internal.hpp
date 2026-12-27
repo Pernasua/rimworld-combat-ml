@@ -59,7 +59,7 @@ void require_modelled_comp(const AbilityDef& def, const AbilityCompProperties& p
 // CompAbility_RequiresCapacity.GizmoDisabled (a caster not capable of the
 // capacity) and the vanilla comps outside the suite that override them, which
 // throw.
-bool comp_can_cast(const AbilityCompProperties& props);
+bool comp_can_cast(const AbilityState& ability, const AbilityCompProperties& props);
 bool comp_gizmo_disabled(const World& world, const Pawn& caster, const AbilityCompProperties& props);
 // The ticksAwayFromCast of the comp's GetPreCastActions whose action the sim
 // runs (CompAbilityEffect_Burner's, 5), or none; every other suite comp's

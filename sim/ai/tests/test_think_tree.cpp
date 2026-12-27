@@ -138,7 +138,8 @@ TEST_CASE("the vanilla humanlike trees build with the unmodeled classes pinned")
   options.trees = {"Humanlike", "HumanlikeConstant"};
   const ThinkTrees trees = build_think_trees(*scene.pack, {}, options);
   const std::vector<std::string> unmodeled{
-      "JobGiver_AIFollowEscortee", "JobGiver_AISapper", "JobGiver_AIWaitAmbush", "JobGiver_Autofeed", "JobGiver_Berserk_Warcall",
+      "JobGiver_AIFollowEscortee", "JobGiver_AISapper", "JobGiver_AIWaitAmbush", "JobGiver_Autofeed",
+      "JobGiver_Berserk_Warcall",
       "JobGiver_BingeDrug",
       "JobGiver_BingeFood", "JobGiver_BoardOrLeaveGravship", "JobGiver_BringBabyToSafety",
       "JobGiver_CubeSculpting", "JobGiver_DoLovin", "JobGiver_DropRandomGearOrApparel",
@@ -184,6 +185,49 @@ TEST_CASE("ThinkNode_ConditionalRandom and ThinkNode_PrioritySorter draw from th
   const bool second = expected.value() < 0.5f;
   CHECK_EQ(issue(scene, *root, pawn).is_valid(), first);
   CHECK_EQ(issue(scene, *root, pawn).is_valid(), second);
+}
+
+TEST_CASE("unlinked dryads leave by the map edge and a fleshmass nucleus stays put") {
+  Scene scene;
+  const auto trees = build_think_trees(*scene.pack, {});
+  const auto spawn_kind = [&](std::string_view name) -> Pawn& {
+    const auto& kind = scene.pack->get<PawnKindDef>(name);
+    Pawn& pawn = *as_pawn(make_thing(scene.world, kind.race));
+    pawn.kind_def = &kind;
+    spawn(scene.world, pawn, Cell(10, 10));
+    return pawn;
+  };
+  const auto* dryad = trees.find_root(scene.pack->get<ThinkTreeDef>("Dryad"));
+  REQUIRE(dryad != nullptr);
+  const auto leave = issue(scene, *dryad, spawn_kind("Dryad_Clawer"));
+  REQUIRE(leave.is_valid());
+  CHECK(leave.job->exit_map_on_arrival);
+  CHECK_EQ(leave.job->locomotion_urgency, LocomotionUrgency::Walk);
+
+  const auto* nucleus = trees.find_root(scene.pack->get<ThinkTreeDef>("FleshmassNucleus"));
+  REQUIRE(nucleus != nullptr);
+  const auto wait = issue(scene, *nucleus, spawn_kind("FleshmassNucleus"));
+  REQUIRE(wait.is_valid());
+  CHECK_EQ(wait.job->def->def_name, "Wait");
+}
+
+TEST_CASE("an airborne wanderer skips the wait between moves") {
+  Scene scene;
+  const auto& kind = scene.pack->get<PawnKindDef>("Drone_Wasp");
+  Pawn& wasp = *as_pawn(make_thing(scene.world, kind.race));
+  wasp.kind_def = &kind;
+  spawn(scene.world, wasp, Cell(10, 10));
+  const auto root = ai_test::node(*scene.pack, R"({"@Class":"JobGiver_WanderAnywhere"})");
+  wasp.ai.mind.next_move_order_is_wait = true;
+  const auto grounded = issue(scene, *root, wasp);
+  REQUIRE(grounded.is_valid());
+  CHECK_EQ(grounded.job->def->def_name, "Wait_Wander");
+
+  wasp.flight.start();
+  wasp.ai.mind.next_move_order_is_wait = true;
+  const auto flying = issue(scene, *root, wasp);
+  REQUIRE(flying.is_valid());
+  CHECK_EQ(flying.job->def->def_name, "GotoWander");
 }
 
 TEST_CASE("Animal and AnimalConstant think trees build and JobGiver_Manhunter attacks reachable colonists") {

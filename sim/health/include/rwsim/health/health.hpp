@@ -363,6 +363,9 @@ void kill(World& world, Pawn& pawn, const DamageInfo* dinfo);
 // Pawn_HealthTracker.Reset: Mobile with no hediffs (the pawn generator's
 // retry when a pawn came out downed).
 void reset(Pawn& pawn);
+// Pawn_HealthTracker.Notify_Resurrected. A mech repairs part of its damage.
+// Death refusal heals a humanlike but can leave scars.
+void resurrect(World& world, Pawn& pawn);
 // Pawn_HealthTracker.HealthTick and HealthTickInterval; the game calls them
 // from Pawn.Tick and Pawn.TickInterval.
 void health_tick(World& world, Pawn& pawn);

@@ -145,9 +145,7 @@ struct AbilityPreCast {
 
 // One RimWorld.Ability (with Psycast's members) as the pawn's
 // Pawn_AbilityTracker holds it, or as a weapon's CompEquippableAbility holds
-// it (Thing::equippable_ability). The comps (AbilityComp) keep no state of
-// their own for the abilities the sim models; the warmup motes, effecters
-// and sounds are drawing.
+// it (Thing::equippable_ability).
 struct AbilityState {
   // Ability.Id: UniqueIDsManager.GetNextAbilityID in the game, numbered per
   // pawn here (AbilityTrackerState::next_ability_id, which also numbers a
@@ -161,6 +159,8 @@ struct AbilityState {
   bool was_casting_on_prev_tick = false;
   int charges = 0;
   int max_charges = 0;
+  // CompAbilityEffect_ResurrectMech spends a variable charge cost per target.
+  int resurrection_charges = 0;
   int last_cast_tick = -99999;
   // verbTracker.PrimaryVerb: the ability's one verb (Verb_CastAbility or a
   // subclass), whose ref is {pawn, Ability, 0, -1, id}.
@@ -331,6 +331,12 @@ struct CombatState {
 
   std::optional<ShieldState> shield;
   std::optional<MountedTurretState> mounted_turret;
+  struct MechCarrier {
+    int stock = 0;
+    int cooldown = 0;
+    std::vector<Pawn*> released;
+  };
+  std::optional<MechCarrier> carrier;
   // CompDevourer stores the victim in a ThingOwner for the duration of the digest job.
   struct Digestion {
     Pawn* victim;

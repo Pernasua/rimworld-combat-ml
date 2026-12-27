@@ -27,7 +27,8 @@ namespace rwsim {
 void mind_state_tick_interval(World& world, AiContext& ctx, Pawn& pawn, int delta) {
   MindState& mind = pawn.ai.mind;
   // CompSentryDrone.CompTickInterval checks for visible intruders once a second.
-  if (pawn.def->def_name == "Drone_Sentry" && pawn.spawned && gen::is_hash_interval_tick(world.tick(), pawn.id, 60, delta)) {
+  if (pawn.def->def_name == "Drone_Sentry" && pawn.spawned &&
+      gen::is_hash_interval_tick(world.tick(), pawn.id, 60, delta)) {
     const bool attacking = world.tick() - mind.sentry_last_sensed_tick < 3600;
     if (attacking && mind.any_close_hostiles_recently) mind.sentry_last_sensed_tick = world.tick();
     if (!attacking) {

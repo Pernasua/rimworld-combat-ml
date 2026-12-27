@@ -1,12 +1,6 @@
-// RimWorld.AbilityComp and CompAbilityEffect with the subclasses of the
-// combat suite: what each comp answers about casting and targets, and the
-// effects the sim runs (Stun, GiveHediff, GiveMentalState, Teleport,
-// ForceJob, Wallraise, Smokepop, Spawn, FireSpew, the Biotech gene abilities'
-// LaunchProjectile, SprayLiquid, FireBurst, HemogenCost and Coagulate, the
-// Anomaly burners' Burner, and the presentation-only FleckOnTarget and
-// EffecterOnTarget), with CompAbility_RequiresCapacity's disabled gizmo. Flashstorm answers its targeting questions and throws
-// when its effect would run; its effect belongs to later work
-// (docs/ARCHITECTURE.md, Deferred (combat)).
+// RimWorld.AbilityComp and CompAbilityEffect. Keep target validation,
+// AI targeting and application together so the UI and job paths agree.
+// Caster and target state belong to the corresponding combat systems.
 
 #include <algorithm>
 #include <limits>
@@ -22,6 +16,7 @@
 #include "rwsim/combat/ce_trajectory.hpp"
 #include "rwsim/combat/combat.hpp"
 #include "rwsim/combat/explosion.hpp"
+#include "rwsim/combat/mech_support.hpp"
 #include "rwsim/combat/projectile.hpp"
 #include "rwsim/combat/rng_purposes.hpp"
 #include "rwsim/core/dotnet_sort.hpp"
@@ -44,9 +39,9 @@
 #include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/gen_place.hpp"
-#include "rwsim/world/hostility.hpp"
 #include "rwsim/world/gen_radial.hpp"
 #include "rwsim/world/gen_sight.hpp"
+#include "rwsim/world/hostility.hpp"
 #include "rwsim/world/listener.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/path_follower.hpp"
@@ -628,17 +623,14 @@ void require_modelled_comp(const AbilityDef& def, const AbilityCompProperties& p
   }
 }
 
-bool comp_can_cast(const AbilityCompProperties& props) {
-  // Of the vanilla AbilityComps only CompAbilityEffect_ResurrectMech
-  // overrides CanCast.
-  if (props.comp_class == "CompAbilityEffect_ResurrectMech") unported(props, "CanCast");
-  return true;
+bool comp_can_cast(const AbilityState& ability, const AbilityCompProperties& props) {
+  return props.comp != AbilityCompClass::ResurrectMech || ability.resurrection_charges > 0;
 }
 
 bool comp_gizmo_disabled(const World& world, const Pawn& caster, const AbilityCompProperties& props) {
   // CompAbilityEffect_HemogenCost.GizmoDisabled: no hemogen gene, less
   // hemogen than the cost, or less than the cost with the queued abilities'.
-  // Outside the suite, MustBeCapableOf, ResurrectMech, StartRitual and
+  // Outside the suite, MustBeCapableOf, StartRitual and
   // TransferEntropy override it too. The other vanilla comps keep
   // AbilityComp's false.
   if (props.comp == AbilityCompClass::HemogenCost) {
@@ -656,7 +648,7 @@ bool comp_gizmo_disabled(const World& world, const Pawn& caster, const AbilityCo
     return !health::capable_of(world, caster, *capacity);
   }
   if (props.comp == AbilityCompClass::Other) {
-    for (const std::string_view overriding : {"CompAbilityEffect_MustBeCapableOf", "CompAbilityEffect_ResurrectMech",
+    for (const std::string_view overriding : {"CompAbilityEffect_MustBeCapableOf",
                                               "CompAbilityEffect_StartRitual", "CompAbilityEffect_TransferEntropy"}) {
       if (props.comp_class == overriding) unported(props, "GizmoDisabled");
     }
@@ -672,6 +664,9 @@ bool effect_can_apply_on(World& world, Pawn& caster, const AbilityState& ability
                          LocalTarget target, LocalTarget dest) {
   require_modelled_comp(*ability.def, props);
   if (!in_effect_comps(props)) return true;
+  if (props.comp == AbilityCompClass::ResurrectMech) {
+    return resurrection_cost(world, caster, ability, props_as<CompProperties_ResurrectMech>(props), target) > 0;
+  }
   // CompAbilityEffect_Wallraise.CanApplyOn: Valid with messages.
   if (props.comp == AbilityCompClass::Wallraise) {
     return wallraise_valid(world, props_as<CompProperties_AbilityWallraise>(props), target);
@@ -947,6 +942,10 @@ void effect_apply(World& world, Pawn& caster, AbilityState& ability, const Abili
     case AbilityCompClass::RequiresTrainable:
       base_apply(world, caster, effect, target);
       return;
+    case AbilityCompClass::ResurrectMech:
+      base_apply(world, caster, effect, target);
+      resurrect_mech(world, caster, ability, props_as<CompProperties_ResurrectMech>(props), target, rand);
+      return;
     case AbilityCompClass::Explosion: {
       const auto& explosion = props_as<CompProperties_AbilityExplosion>(props);
       ExplosionParams params;
@@ -1053,6 +1052,7 @@ bool effect_ported(const AbilityCompProperties& props) {
     case AbilityCompClass::ConsumeLeap:
     case AbilityCompClass::EffecterOnCaster:
     case AbilityCompClass::AnimalRoar:
+    case AbilityCompClass::ResurrectMech:
     case AbilityCompClass::Explosion:
     case AbilityCompClass::OnlyTargetHostiles:
     case AbilityCompClass::RequiresTrainable:

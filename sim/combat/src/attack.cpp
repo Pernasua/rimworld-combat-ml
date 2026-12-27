@@ -1,7 +1,7 @@
-#include "rwsim/combat/combat.hpp"
-#include "internal.hpp"
 #include "ability_internal.hpp"
 #include "ce_internal.hpp"
+#include "internal.hpp"
+#include "rwsim/combat/combat.hpp"
 
 #include <algorithm>
 #include <stdexcept>
@@ -11,10 +11,10 @@
 #include "rwsim/combat/ce_ammo_thing.hpp"
 #include "rwsim/combat/ce_fire.hpp"
 #include "rwsim/combat/ce_projectile.hpp"
-#include "rwsim/combat/devourer.hpp"
-#include "rwsim/combat/disruptor_flare.hpp"
 #include "rwsim/combat/ce_smoke.hpp"
 #include "rwsim/combat/ce_suppression.hpp"
+#include "rwsim/combat/devourer.hpp"
+#include "rwsim/combat/disruptor_flare.hpp"
 #include "rwsim/combat/explosion.hpp"
 #include "rwsim/combat/fire.hpp"
 #include "rwsim/combat/pawn_flyer.hpp"
@@ -35,7 +35,6 @@
 #include "rwsim/health/health.hpp"
 #include "rwsim/stats/stat_def_of.hpp"
 #include "rwsim/stats/verb_stats.hpp"
-#include "rwsim/world/power_net.hpp"
 #include "rwsim/world/destroy_after_delay.hpp"
 #include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/gen_adj.hpp"
@@ -43,6 +42,7 @@
 #include "rwsim/world/listener.hpp"
 #include "rwsim/world/mech_power_cell.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/power_net.hpp"
 #include "rwsim/world/refuelable.hpp"
 #include "rwsim/world/stat_source.hpp"
 #include "rwsim/world/thing_class.hpp"
@@ -464,6 +464,11 @@ void comps_tick(World& world, Thing& thing) {
         detail::ai_usable_pack_comp_tick(world, thing, *pack);
         break;
       }
+      case ThingCompClass::MechCarrier:
+        if (Pawn* pawn = as_pawn(thing); pawn && pawn->combat.carrier && pawn->combat.carrier->cooldown > 0) {
+          --pawn->combat.carrier->cooldown;
+        }
+        break;
       case ThingCompClass::MechPowerCell:
         mech_power_cell_comp_tick(world, thing);
         break;
@@ -649,6 +654,13 @@ void notify_comps_post_destroy(World& world, Thing& thing, DestroyMode mode) {
     if (comp == nullptr) continue;
     if (comp->comp == ThingCompClass::Explosive || comp->comp == ThingCompClass::ExplosivePowered) {
       detail::explosive_post_destroy(world, thing, mode);
+    } else if (comp->comp == ThingCompClass::MechCarrier) {
+      // CompMechCarrier.PostDestroy kills even the urchins that have moved away.
+      if (auto* pawn = as_pawn(thing); pawn && pawn->combat.carrier) {
+        for (Pawn* child : pawn->combat.carrier->released) {
+          if (!child->dead()) health::kill(world, *child, nullptr);
+        }
+      }
     } else if (comp->comp == ThingCompClass::AttachBase) {
       // CompAttachBase.PostDestroy: the attached fires go too, last first; each
       // detaches itself as it is destroyed.
