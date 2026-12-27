@@ -40,6 +40,7 @@ enum class ThingCompClass : std::uint8_t {
   Stunnable,
   Equippable,
   TurretGun,
+  Devourer,
 };
 
 // Verse.CompProperties. The subclasses in PolyClasses<CompProperties> are the

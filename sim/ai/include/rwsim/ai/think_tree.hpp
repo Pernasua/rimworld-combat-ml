@@ -135,17 +135,24 @@ struct ThinkTreeInsert {
 };
 
 // Which pack trees and duties build_think_trees resolves. The defaults are the
-// trees humanlike and combat mechanoid pawns use and the modelled duties.
+// main and constant combat trees, plus the duties used in scenarios.
 inline constexpr std::string_view kMechControlTag = "Mechanoid_PostMentalState";
 
 struct ThinkTreeBuildOptions {
-  std::vector<std::string> trees{"Humanlike", "HumanlikeConstant", "Mechanoid", "MechConstant",
-                                 "Animal",    "AnimalConstant",    "Drone",     "HunterDroneConstant"};
+  std::vector<std::string> trees{
+      "Humanlike", "HumanlikeConstant", "Mechanoid", "MechConstant", "Animal", "AnimalConstant", "Insect",
+      "InsectConstant", "Drone", "HunterDroneConstant", "WaspDroneConstant", "SentryDroneConstant",
+      "Gorehulk", "GorehulkConstant", "Devourer", "DevourerConstant", "Fleshbeast", "FleshbeastConstant",
+      "Shambler", "ShamblerConstant", "Ghoul", "GhoulConstant", "Noctol", "NoctolConstant",
+      "Nociosphere", "NociosphereConstant", "Revenant", "RevenantConstant",
+      "Chimera", "ChimeraConstant", "Metalhorror", "MetalhorrorConstant", "Sightstealer", "SightstealerConstant"};
   std::vector<std::string> duties{"AssaultColony",         "Defend",          "DefendBase",
                                   "Escort",                "Follow",          "HuntEnemiesIndividual",
                                   "HuntDownColonists",     "ExitMapBest",     "ExitMapRandom",
                                   "ExitMapBestAndDefendSelf", "ExitMapNearDutyTarget", "Idle",
-                                  "IdleNoInteraction",     "WanderClose_NoNeeds", "ManClosestTurret"};
+                                  "IdleNoInteraction",     "WanderClose_NoNeeds", "ManClosestTurret",
+                                  "GorehulkAssault", "DevourerAssault", "FleshbeastAssault", "ChimeraAttack",
+                                  "SightstealerAssault", "ShamblerSwarm"};
 };
 
 // The resolved trees: one root per built ThinkTreeDef (Verse.ThinkTreeDef.

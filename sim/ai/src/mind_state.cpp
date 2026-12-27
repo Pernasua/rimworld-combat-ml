@@ -26,6 +26,21 @@ namespace rwsim {
 
 void mind_state_tick_interval(World& world, AiContext& ctx, Pawn& pawn, int delta) {
   MindState& mind = pawn.ai.mind;
+  // CompSentryDrone.CompTickInterval checks for visible intruders once a second.
+  if (pawn.def->def_name == "Drone_Sentry" && pawn.spawned && gen::is_hash_interval_tick(world.tick(), pawn.id, 60, delta)) {
+    const bool attacking = world.tick() - mind.sentry_last_sensed_tick < 3600;
+    if (attacking && mind.any_close_hostiles_recently) mind.sentry_last_sensed_tick = world.tick();
+    if (!attacking) {
+      for (const Pawn* other : pawn.map->map_pawns().all_pawns_spawned()) {
+        if (pawn.position.in_hor_dist_of(other->position, 20.0f) && hostile_to(world, *other, pawn) &&
+            gen_sight::line_of_sight(pawn.position, other->position, *pawn.map)) {
+          mind.sentry_last_sensed_tick = world.tick();
+          end_current_job(world, ctx, pawn, JobCondition::InterruptForced);
+          break;
+        }
+      }
+    }
+  }
   // wantsToTradeWithColony: trading is out of scope.
   if (mind.melee_threat != nullptr && !combat::melee_threat_still_threat(world, pawn)) mind.melee_threat = nullptr;
   mental_state_handler_tick_interval(world, ctx, pawn, delta);
@@ -95,6 +110,11 @@ void mind_notify_damage_taken(World& world, AiContext& ctx, Pawn& pawn, const Da
   mental_state_notify_damage_taken(world, ctx, pawn, dinfo);
   if (dinfo.def == nullptr || !health::external_violence_for(*dinfo.def, pawn)) return;
   pawn.ai.mind.last_harm_tick = world.tick();
+  if (pawn.def->def_name == "Drone_Sentry") pawn.ai.mind.sentry_last_sensed_tick = world.tick();
+  if (pawn.ai.mind.revenant_state == MindState::RevenantState::Sleep) {
+    pawn.ai.mind.revenant_state = MindState::RevenantState::Escape;
+    end_current_job(world, ctx, pawn, JobCondition::InterruptForced);
+  }
   if (dinfo.def->is_ranged) pawn.ai.mind.last_ranged_harm_tick = world.tick();
   // The manhunter and flee reactions of an animal or wild man without a
   // faction are deferred with animals and wild men.

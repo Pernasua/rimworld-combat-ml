@@ -27,6 +27,10 @@
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/world.hpp"
 
+namespace rwsim {
+struct StartingHediff;
+}
+
 namespace rwsim::health {
 
 // Sub purposes of rng_purpose::kHealth, one per family of entry points.
@@ -291,7 +295,7 @@ void cure(World& world, Pawn& pawn, int load_id);
 // HealthUtility.TryAnesthetize.
 bool try_anesthetize(World& world, Pawn& pawn);
 // PawnGenerator's HealthUtility.AddStartingHediffs over kind_def.startingHediffs.
-void add_starting_hediffs(World& world, Pawn& pawn);
+void add_starting_hediffs(World& world, Pawn& pawn, const std::vector<StartingHediff>& entries);
 // HediffGiver.TryApply for a caller outside health (the pawn generator's
 // birthday givers). Appends to added_load_ids the hediffs it added that are
 // still in the set.

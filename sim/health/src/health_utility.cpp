@@ -92,12 +92,12 @@ bool try_anesthetize(World& world, Pawn& pawn) {
 // HealthUtility.AddStartingHediffs, run while the pawn is being generated.
 // The duration roll happens even when the hediff did not stay in the set; the
 // game then writes it to the detached hediff, which the model drops.
-void add_starting_hediffs(World& world, Pawn& pawn) {
+void add_starting_hediffs(World& world, Pawn& pawn, const std::vector<StartingHediff>& entries) {
   Rand rand = detail::open_rand(world, pawn, rng::kStartingHediffs);
   HealthState& health = pawn.health;
   const bool was_generating = health.generating;
   health.generating = true;
-  for (const StartingHediff& entry : kind_def_of(pawn).starting_hediffs) {
+  for (const StartingHediff& entry : entries) {
     if (has_hediff(pawn, *entry.def) || !rand.chance(entry.chance.value_or(1.0f))) continue;
     const HediffRecord* added = detail::add_hediff(world, pawn, rand, *entry.def, nullptr, nullptr, nullptr);
     const int load_id = added != nullptr ? added->load_id : -1;

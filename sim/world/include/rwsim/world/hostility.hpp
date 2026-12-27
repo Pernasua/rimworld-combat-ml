@@ -34,6 +34,10 @@ bool machines_like(const World& world, const Faction* machine_faction, const Paw
 // (Building_Turret) and hives are targets; hives search for nothing.
 bool is_attack_target(const Thing& thing);
 bool is_attack_target_searcher(const Thing& thing);
+// A downed mutant can remain an active attacker during a crawl job.
+bool crawling_attacker(const World& world, const Pawn& pawn);
+// Whether an ongoing attack still has a living target. A crawling shambler can still fight.
+bool attack_target_available(const World& world, const Thing& target);
 // IAttackTarget.ThreatDisabled for an attack target (Pawn.ThreatDisabled,
 // Building_Turret.ThreatDisabled, Hive.ThreatDisabled); throws std::logic_error
 // for a thing that is not an attack target. A turret is disabled while

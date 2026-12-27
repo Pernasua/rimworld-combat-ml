@@ -26,6 +26,7 @@ void CompProperties::post_load() {
       {"CompLifespan", ThingCompClass::Lifespan},
       {"CompStunnable", ThingCompClass::Stunnable},
       {"CompTurretGun", ThingCompClass::TurretGun},
+      {"CompDevourer", ThingCompClass::Devourer},
       {"CompEquippable", ThingCompClass::Equippable},
   };
   comp = ThingCompClass::Other;

@@ -239,8 +239,7 @@ class JobGiver_AICastAnimalWarcall final : public JobGiver_AICastAbility {
     if (hostiles.empty()) return LocalTarget::invalid();
     std::vector<Pawn*> candidates;
     for (Pawn* animal : map.map_pawns().all_pawns_spawned()) {
-      // Mutants are Anomaly's; no pawn is one.
-      if (!race_props(*animal).animal() || animal->faction != kNoFaction) continue;
+      if (animal->mutant != nullptr || !race_props(*animal).animal() || animal->faction != kNoFaction) continue;
       const MentalStateDef* state = animal->mental_state_def();
       if (state != nullptr && state->def_name == "BerserkWarcall") continue;
       if (!animal->position.in_hor_dist_of(caster.position, 30.0f)) continue;

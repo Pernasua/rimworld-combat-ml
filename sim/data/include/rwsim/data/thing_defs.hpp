@@ -569,6 +569,62 @@ struct CompProperties_Drug final : CompProperties {
   }
 };
 
+// CompProperties_Nociosphere.AttackDetails. A combat encounter starts in onslaught.
+struct NociosphereAttack {
+  const AbilityDef* ability = nullptr;
+  bool requires_pawn = true;
+  bool ai_prefer_artificial = false;
+  float max_cooldown_ticks = 500.0f;
+
+  template <class B>
+  void bind(B& b) {
+    b.field("ability", ability);
+    b.field("requiresPawn", requires_pawn);
+    b.field("aiPreferArtificial", ai_prefer_artificial);
+    b.field("maxCooldownTicks", max_cooldown_ticks);
+  }
+};
+
+struct CompProperties_Nociosphere final : CompProperties {
+  static constexpr std::string_view kClassName = "CompProperties_Nociosphere";
+  std::vector<NociosphereAttack> attacks;
+
+  CompProperties_Nociosphere() { comp_class = "CompNociosphere"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties::bind(b);
+    b.field("attacks", attacks);
+    b.ignore({"activityOnRoofCollapsed", "minOnslaughtTicks", "cooldownTicks", "onCooldownString",
+              "sentOnslaughtDurationSeconds", "onslaughtInspectText", "becomingUnstableInspectText",
+              "unstableInspectText", "unstableWarning", "leftLetterLabel", "leftLetterText",
+              "onslaughtEndedMessage", "departingMessage", "activeTicks", "ticksToActivate", "jobString",
+              "activateLabelString", "activateDescString", "activateTexPath", "activatingString",
+              "targetingParameters"});
+  }
+};
+
+// RimWorld.CompProperties_Devourer. The def overrides the defaults for all three fields.
+struct CompProperties_Devourer final : CompProperties {
+  static constexpr std::string_view kClassName = "CompProperties_Devourer";
+
+  int complete_digestion_damage = 125;
+  SimpleCurve body_size_digest_time_curve{{{0.2f, 10.0f}, {1.0f, 60.0f}, {3.5f, 90.0f}}};
+  SimpleCurve time_damage_curve{{{0.0f, 5.0f}, {60.0f, 35.0f}}};
+
+  CompProperties_Devourer() { comp_class = "CompDevourer"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties::bind(b);
+    b.field("completeDigestionDamage", complete_digestion_damage);
+    b.field("bodySizeDigestTimeCurve", body_size_digest_time_curve);
+    b.field("timeDamageCurve", time_damage_curve);
+    b.ignore({"messageDigested", "messageEmerged", "messageEmergedCorpse", "messageDigestionCompleted",
+              "digestingInspector"});
+  }
+};
+
 // RimWorld.CompProperties_TurretGun, the autonomous gun mounted on a mechanoid.
 struct CompProperties_TurretGun final : CompProperties {
   static constexpr std::string_view kClassName = "CompProperties_TurretGun";
@@ -867,6 +923,7 @@ struct PolyClasses<CompProperties> {
                         CompProperties_SendSignalOnCountdown, CompProperties_SendSignalOnMotion,
                         CompProperties_DisruptorFlare, CompProperties_UseEffectInstallImplant,
                         CompProperties_Drug, CompProperties_ProjectileInterceptor, CompProperties_TurretGun,
+                        CompProperties_Devourer, CompProperties_Nociosphere,
                         CompProperties_DestroyAfterDelay, CompProperties_ApparelVerbOwner,
                         CompProperties_ApparelVerbOwnerCharged, CompProperties_ApparelReloadable,
                         CompProperties_AIUSablePack, CompProperties_DisruptorFlarePack,
@@ -937,6 +994,9 @@ struct LifeStageWorkSettings {
 // Verse.RaceProperties.
 struct RaceProperties {
   Intelligence intelligence = Intelligence::Animal;
+  bool can_fly_in_vacuum = false;
+  float flight_start_chance_on_job_start = 0.0f;
+  float flight_speed_factor = 2.8f;
   // RaceProperties.fleshType; null means FleshTypeDefOf.Normal (RaceProperties.FleshType).
   const FleshTypeDef* flesh_type = nullptr;
   const ThingDef* blood_def = nullptr;
@@ -1009,6 +1069,9 @@ struct RaceProperties {
   template <class B>
   void bind(B& b) {
     b.field("intelligence", intelligence);
+    b.field("canFlyInVacuum", can_fly_in_vacuum);
+    b.field("flightStartChanceOnJobStart", flight_start_chance_on_job_start);
+    b.field("flightSpeedFactor", flight_speed_factor);
     b.field("fleshType", flesh_type);
     b.field("bloodDef", blood_def);
     b.field("hasGenders", has_genders);
@@ -1060,8 +1123,8 @@ struct RaceProperties {
               "renderTree", "startingAnimation", "linkedCorpseKind", "canBecomeShambler", "neverIncludeInQuests",
               "packAnimal", "nuzzleMtbHours", "herdMigrationAllowed", "animalType",
               "willNeverEat", "disableAreaControl", "waterSeeker", "waterCellCost", "disableMating",
-              "canCrossBreedWith", "canFishForFood", "canFlyInVacuum", "manhunterPackUseLabelFrom",
-              "flightStartChanceOnJobStart", "flightSpeedFactor", "canFlyIntoMap", "canLeaveMapFlying",
+              "canCrossBreedWith", "canFishForFood", "manhunterPackUseLabelFrom",
+              "canFlyIntoMap", "canLeaveMapFlying",
               "leaveMapOnFleeChance", "mechEnabledWorkTypes", "mechWorkTypePriorities", "bulletStaggerEffecterDef",
               "detritusLeavings", "gestationPeriodDays", "litterSizeCurve", "mateMtbHours", "untrainableTags",
               "trainableTags", "trainability", "specialTrainables", "nameGenerator", "nameGeneratorFemale",
@@ -1129,17 +1192,25 @@ struct ApparelProperties {
 // fight; the glow grid reads cavePlant (GlowLight's isCavePlant).
 struct PlantProperties {
   bool cave_plant = false;
+  std::string tree_category;
+  float fertility_min = 0.9f;
+  bool completely_ignore_fertility = false;
+  std::vector<std::string> wild_terrain_tags;
   // The drawn size from seedling to grown (Combat Extended's plant height).
   FloatRange visual_size_range{0.9f, 1.1f};
 
   template <class B>
   void bind(B& b) {
     b.field("cavePlant", cave_plant);
+    b.field("treeCategory", tree_category);
+    b.field("fertilityMin", fertility_min);
+    b.field("completelyIgnoreFertility", completely_ignore_fertility);
+    b.field("wildTerrainTags", wild_terrain_tags);
     b.field("visualSizeRange", visual_size_range);
     b.ignore({"allowAutoCut", "autoHarvestable", "blockAdjacentSow", "burnedThingDef", "canDeteriorate",
-              "cavePlantWeight", "choppedThingDef", "completelyIgnoreFertility", "destroyedByFlooding",
+              "cavePlantWeight", "choppedThingDef", "destroyedByFlooding",
               "dieFromToxicFallout", "dieIfLeafless", "dieIfNoSunlight", "diesToLight", "drugForHarvestPurposes",
-              "fertilityMin", "fertilitySensitivity", "forceIsTree", "growDays", "growMinGlow", "growOptimalGlow",
+              "fertilitySensitivity", "forceIsTree", "growDays", "growMinGlow", "growOptimalGlow",
               "harvestAfterGrowth", "harvestFailable", "harvestMinGrowth", "harvestTag", "harvestWork",
               "harvestYield", "harvestYieldAffectedByDifficulty", "harvestedThingDef", "humanFoodPlant",
               "immatureGraphicPath", "immatureSnowOverlayGraphicPath", "interferesWithRoof", "isStump",
@@ -1150,9 +1221,9 @@ struct PlantProperties {
               "showGrowthInInspectPane", "showInFrozenWater", "skipDeteriorationMessage", "smashedThingDef",
               "snowOverlayGraphicPath", "soundHarvestFinish", "soundHarvesting", "sowMinSkill",
               "sowResearchPrerequisites", "sowTags", "sowWork", "terraformable", "terrainBlacklist",
-              "topWindExposure", "treeCategory", "treeLoversCareIfChopped", "vacuumResistant", "warnIfMarkedForCut",
+              "topWindExposure", "treeLoversCareIfChopped", "vacuumResistant", "warnIfMarkedForCut",
               "wildClusterRadius", "wildClusterWeight", "wildEqualLocalDistribution", "wildOrder",
-              "wildPlantUseDistanceToShore", "wildTerrainTags"});
+              "wildPlantUseDistanceToShore"});
   }
 };
 
@@ -1190,9 +1261,10 @@ struct ProjectileProperties {
   IntRange filth_count{0, 0};
   int num_extra_hit_cells = 0;
   bool explosion_spawns_single_filth = false;
-  // The terrain a Projectile_Liquid lays on the cells it hits (Odyssey's
-  // insect sludge); terrainChance and terrainReplacesFloors go with it.
+  // Terrain a Projectile_Liquid lays on impact, such as Odyssey's insect sludge.
   const TerrainDef* spawn_terrain = nullptr;
+  float terrain_chance = 1.0f;
+  bool terrain_replaces_floors = false;
   const ThingDef* spawns_thing_def = nullptr;
   bool try_adjacent_free_spaces = false;
   const PawnKindDef* spawns_pawn_kind = nullptr;
@@ -1233,13 +1305,15 @@ struct ProjectileProperties {
     b.field("numExtraHitCells", num_extra_hit_cells);
     b.field("explosionSpawnsSingleFilth", explosion_spawns_single_filth);
     b.field("spawnTerrain", spawn_terrain);
+    b.field("terrainChance", terrain_chance);
+    b.field("terrainReplacesFloors", terrain_replaces_floors);
     b.field("spawnsThingDef", spawns_thing_def);
     b.field("tryAdjacentFreeSpaces", try_adjacent_free_spaces);
     b.field("spawnsPawnKind", spawns_pawn_kind);
     b.field("ai_IsIncendiary", ai_is_incendiary);
     b.ignore({"shadowSize", "landedEffecter", "spinRate", "useGraphicClass", "soundHitThickRoof", "soundExplode",
               "soundImpactAnticipate", "soundAmbient", "soundImpact", "explosionRadiusDisplayPadding",
-              "doExplosionVFX", "screenShakeFactor", "terrainChance", "terrainReplacesFloors",
+              "doExplosionVFX", "screenShakeFactor",
               "explosionEffect", "explosionEffectLifetimeTicks", "beamMoteDef", "beamStartOffset"});
     b.subclass("ProjectileProperties", ce);
   }
@@ -1542,6 +1616,7 @@ struct ThingDef : Def {
   // BuildableDef
   std::vector<StatModifier> stat_bases;
   Traversability passability = Traversability::Standable;
+  bool force_passable_by_flying_pawns = false;
   int path_cost = 0;
   bool path_cost_ignore_repeat = true;
   std::vector<ThingDefCountClass> cost_list;
@@ -1766,6 +1841,7 @@ struct ThingDef : Def {
     Def::bind(b);
     b.field("statBases", stat_bases);
     b.field("passability", passability);
+    b.field("forcePassableByFlyingPawns", force_passable_by_flying_pawns);
     b.field("pathCost", path_cost);
     b.field("pathCostIgnoreRepeat", path_cost_ignore_repeat);
     b.field("costList", cost_list);
@@ -1849,7 +1925,7 @@ struct ThingDef : Def {
     b.ignore({// BuildableDef
               "fertility", "stuffCategorySummary", "drawStyleCategory", "clearBuildingArea",
               "resourcesFractionWhenDeconstructed",
-              "dominantStyleCategory", "forcePassableByFlyingPawns",
+              "dominantStyleCategory",
               "forceMoveItemsBeforeConstruction", "isAltar", "useStuffTerrainAffordance", "buildingPrerequisites",
               "discoveryPrerequisites", "researchPrerequisites", "minMonolithLevel", "constructionSkillPrerequisite",
               "artisticSkillPrerequisite", "minTechLevelToBuild", "maxTechLevelToBuild",

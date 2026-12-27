@@ -27,6 +27,7 @@
 #include "rwsim/core/dotnet_sort.hpp"
 #include "rwsim/core/ticks.hpp"
 #include "rwsim/core/unity_math.hpp"
+#include "rwsim/data/body_defs.hpp"
 #include "rwsim/data/damage_defs.hpp"
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/faction_defs.hpp"
@@ -43,6 +44,7 @@
 #include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/gen_place.hpp"
+#include "rwsim/world/hostility.hpp"
 #include "rwsim/world/gen_radial.hpp"
 #include "rwsim/world/gen_sight.hpp"
 #include "rwsim/world/listener.hpp"
@@ -124,11 +126,12 @@ bool base_valid(const CompProperties_AbilityEffect& props, LocalTarget target) {
   return true;
 }
 
-// CompAbilityEffect_GiveHediff.ApplyInner (TryResist is false for the
-// base class).
+// CompAbilityEffect_GiveHediff.ApplyInner and GiveHediffPsychic.TryResist.
 void give_hediff_inner(World& world, Pawn& caster, const AbilityState& ability,
                        const CompProperties_AbilityGiveHediff& props, Pawn* target, Rand& rand) {
   if (target == nullptr) return;
+  if (props.as<CompProperties_AbilityGiveHediffPsychic>() != nullptr &&
+      rand.chance(1.0f - pawn_stat(world, *target, world.pack().get<StatDef>("PsychicSensitivity")))) return;
   if (props.hediff_def == nullptr) throw std::logic_error("CompAbilityEffect_GiveHediff without a hediffDef");
   if (props.replace_existing) {
     if (const HediffRecord* existing = health::first_hediff_of_def(*target, *props.hediff_def)) {
@@ -693,6 +696,20 @@ bool effect_valid(World& world, Pawn& caster, const AbilityState& ability, const
   if (!in_effect_comps(props)) return true;
   const CompProperties_AbilityEffect& effect = effect_props(props);
   switch (props.comp) {
+    case AbilityCompClass::AnimalRoar: {
+      const Pawn* victim = target_pawn(target);
+      if (victim == nullptr) return false;
+      const float hearing = health::capacity_level(world, *victim, world.pack().get<PawnCapacityDef>("Hearing"));
+      const auto& roar = props_as<CompProperties_AbilityAnimalRoar>(props);
+      return open_stream(world, caster, rng::kAbility).chance(roar.chance_from_hearing_curve.evaluate(hearing));
+    }
+    case AbilityCompClass::OnlyTargetHostiles:
+      return target.has_thing() && hostile_to(world, caster, *target.thing);
+    case AbilityCompClass::ConsumeLeap: {
+      const Pawn* victim = target_pawn(target);
+      return victim != nullptr && body_size(*victim) <= props_as<CompProperties_ConsumeLeap>(props).max_body_size &&
+             base_valid(effect, target);
+    }
     case AbilityCompClass::Coagulate: {
       // CompAbilityEffect_Coagulate.Valid: a target pawn needs a tendable
       // wound (AbilityUtility.ValidateHasTendableWound), then the base.
@@ -743,6 +760,15 @@ bool effect_ai_can_target_now(World& world, Pawn& caster, const AbilityState& ab
   const Faction* player = world.player_faction();
   const bool caster_is_player = player != nullptr && caster.faction == player->id;
   switch (props.comp) {
+    case AbilityCompClass::OnlyTargetHostiles:
+      return target.has_thing() && hostile_to(world, caster, *target.thing);
+    case AbilityCompClass::RequiresTrainable:
+      // Wild animals in combat scenarios have no learned trainables.
+      return props_as<CompProperties_AbilityRequiresTrainable>(props).ai_can_cast_without_trainable;
+    case AbilityCompClass::ConsumeLeap: {
+      const Pawn* victim = target_pawn(target);
+      return victim != nullptr && body_size(*victim) <= props_as<CompProperties_ConsumeLeap>(props).max_body_size;
+    }
     case AbilityCompClass::GiveHediff:
       // CompAbilityEffect_GiveHediff.AICanTargetNow.
       if (caster_is_player) return false;
@@ -914,6 +940,27 @@ void effect_apply(World& world, Pawn& caster, AbilityState& ability, const Abili
       spawn(world, make_thing(world, spawn_props.thing_def), target.cell_of());
       return;
     }
+    case AbilityCompClass::AnimalRoar:  // Hearing is checked in Valid. PostApplied only plays a call.
+    case AbilityCompClass::ConsumeLeap:  // The attack itself runs in OnJumpCompleted.
+    case AbilityCompClass::OnlyTargetHostiles:
+    case AbilityCompClass::EffecterOnCaster:
+    case AbilityCompClass::RequiresTrainable:
+      base_apply(world, caster, effect, target);
+      return;
+    case AbilityCompClass::Explosion: {
+      const auto& explosion = props_as<CompProperties_AbilityExplosion>(props);
+      ExplosionParams params;
+      params.center = caster.position;
+      params.instigator = &caster;
+      params.dam_type = explosion.damage_def;
+      params.dam_amount = explosion.damage_amount;
+      params.armor_penetration = explosion.armor_penetration;
+      params.radius = explosion.explosion_radius;
+      const auto* extended = props.as<CompProperties_AbilityExplosionCE>();
+      if (extended && extended->ignore_self) params.ignored_things.push_back(&caster);
+      do_explosion(world, params);
+      return;
+    }
     case AbilityCompClass::Flashstorm:
       static_cast<void>(dest);
       unported(props, "Apply");
@@ -1003,6 +1050,12 @@ bool effect_ported(const AbilityCompProperties& props) {
     case AbilityCompClass::Burner:
     case AbilityCompClass::Coagulate:
     case AbilityCompClass::RequiresCapacity:
+    case AbilityCompClass::ConsumeLeap:
+    case AbilityCompClass::EffecterOnCaster:
+    case AbilityCompClass::AnimalRoar:
+    case AbilityCompClass::Explosion:
+    case AbilityCompClass::OnlyTargetHostiles:
+    case AbilityCompClass::RequiresTrainable:
       return true;
     case AbilityCompClass::LaunchProjectile: {
       const ThingDef* projectile = props_as<CompProperties_AbilityLaunchProjectile>(props).projectile_def;

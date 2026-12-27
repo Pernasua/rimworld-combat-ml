@@ -202,6 +202,16 @@ struct MindState {
   // Equip job.
   Thing* dropped_weapon = nullptr;
   bool any_close_hostiles_recently = false;
+  // CompSentryDrone stays in attack mode until 3,600 ticks after its last contact.
+  int sentry_last_sensed_tick = -99999;
+  int sightstealer_last_detected = -99999;
+
+  enum class RevenantState { Wander, Attack, Escape, Sleep };
+  RevenantState revenant_state = RevenantState::Wander;
+  int next_hypnosis = -99999;
+  int hide_after_tick = -1;
+  int escape_started = -1;
+  Pawn* hypnotized_by = nullptr;
   // Pawn_MindState.activeInt.
   bool active = true;
   bool next_move_order_is_wait = false;

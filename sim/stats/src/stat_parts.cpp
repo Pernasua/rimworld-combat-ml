@@ -20,6 +20,7 @@
 #include "rwsim/health/health.hpp"
 #include "rwsim/stats/stat_source.hpp"
 #include "rwsim/world/map.hpp"
+#include "rwsim/world/invisibility.hpp"
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/thing_class.hpp"
 #include "stat_plan.hpp"
@@ -55,10 +56,9 @@ std::optional<float> pawn_or_corpse_stat(std::string_view part, const StatReques
   return std::nullopt;
 }
 
-// Pawn.IsShambler. Mutants are not modelled, so only the ShamblerCorpse
-// hediff makes a shambler.
+// Pawn.IsShambler includes a turned pawn and a corpse marked for raising.
 bool is_shambler(const StatWorkerSource& source, const Pawn& pawn) {
-  return health::has_hediff(pawn, source.of().shambler_corpse);
+  return rwsim::is_shambler(pawn) || health::has_hediff(pawn, source.of().shambler_corpse);
 }
 
 // PawnUtility.IsBiologicallyOrArtificiallyBlind.
@@ -70,14 +70,6 @@ bool biologically_or_artificially_blind(const StatWorkerSource& source, const Pa
   return false;
 }
 
-// Pawn_GeneTracker.AffectedByDarkness.
-bool affected_by_darkness(const Pawn& pawn) {
-  for (const GeneRecord& gene : pawn.genes) {
-    if (gene_active(pawn, gene) && gene.def->ignore_darkness) return false;
-  }
-  return true;
-}
-
 // StatPart_Glow.ActiveFor. Pawn.Ideo is null in the sim, so only genes can
 // make a pawn ignore darkness.
 bool glow_active_for(const StatWorkerSource& source, const StatPart_Glow& part, const Thing& thing) {
@@ -85,7 +77,7 @@ bool glow_active_for(const StatWorkerSource& source, const StatPart_Glow& part, 
     if (part.humanlike_only && !humanlike(*pawn)) return false;
     if (is_shambler(source, *pawn)) return false;
     if (part.ignore_if_incapable_of_sight && biologically_or_artificially_blind(source, *pawn)) return false;
-    if (part.ignore_if_prefers_darkness && !affected_by_darkness(*pawn)) return false;
+    if (part.ignore_if_prefers_darkness && genes_ignore_darkness(*pawn)) return false;
   } else if (part.pawn_only) {
     return false;
   }
@@ -212,12 +204,14 @@ void transform_value(const StatWorkerSource& source, const PartPlan& plan, const
       }
       return;
     }
-    case PartKind::RevenantSpeed:
-      // StatPart_RevenantSpeed.ActiveFor needs a revenant whose
-      // Pawn_MindState.lastBecameVisibleTick or lastForcedVisibleTick is
-      // positive. Nothing in the sim makes a revenant visible, so both keep
-      // their initial -99999 and the part never applies.
+    case PartKind::RevenantSpeed: {
+      // StatPart_RevenantSpeed.GetFactor increases speed for 30 seconds after the reveal.
+      if (!pawn || pawn->kind_def != &source.of().revenant || is_psychologically_invisible(world, *pawn)) return;
+      const auto& times = pawn->health.invisibility;
+      const int since = std::max(times.last_became_visible_tick, times.last_forced_visible_tick);
+      if (since > 0) val *= mathf::lerp(1.0f, 2.8f, static_cast<float>(world.tick() - since) / 1800.0f);
       return;
+    }
     case PartKind::Pain:
       // StatPart_Pain.TransformValue with PainFactor.
       if (pawn != nullptr) {

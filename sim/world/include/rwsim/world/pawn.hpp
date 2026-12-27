@@ -13,6 +13,7 @@
 #include "rwsim/data/common_enums.hpp"
 #include "rwsim/data/def_fwd.hpp"
 #include "rwsim/health/health_state.hpp"
+#include "rwsim/world/flight.hpp"
 #include "rwsim/world/pather_state.hpp"
 #include "rwsim/world/thing.hpp"
 
@@ -67,6 +68,8 @@ struct Pawn : Thing {
   Pawn() { kind = ThingKind::Pawn; }
 
   const PawnKindDef* kind_def = nullptr;
+  const MutantDef* mutant = nullptr;
+  PawnFlight flight;
   // The live camera's Pawn.UpdateRateTicks, supplied by a recorded fight.
   std::optional<int> recorded_update_rate;
   Gender gender = Gender::None;
@@ -154,6 +157,13 @@ const LifeStageDef* cur_life_stage(const Pawn& pawn);
 DevelopmentalStage developmental_stage(const Pawn& pawn);
 // Pawn.BodySize and Pawn.HealthScale.
 float body_size(const Pawn& pawn);
+// Pawn.VerbProperties uses the mutant's tools if they replace the race's.
+struct Tool;
+const std::vector<Tool>& pawn_tools(const Pawn& pawn);
+bool is_shambler(const Pawn& pawn);
+bool is_subhuman(const Pawn& pawn);
+bool breathes_air(const Pawn& pawn);
+bool can_attack_while_crawling(const Pawn& pawn);
 float health_scale(const Pawn& pawn);
 // Pawn_EquipmentTracker.Primary: the first equipment with equipmentType Primary.
 Thing* primary(const Pawn& pawn);
@@ -207,6 +217,7 @@ bool can_open_doors(const Pawn& pawn);
 bool can_open_any_door(const World& world, const Pawn& pawn);
 // Gene.Active: not overridden and at least GeneDef.minAgeActive years old.
 bool gene_active(const Pawn& pawn, const GeneRecord& gene);
+bool genes_ignore_darkness(const Pawn& pawn);
 // Pawn.CombinedDisabledWorkTags and Pawn.WorkTagIsDisabled.
 WorkTags combined_disabled_work_tags(const Pawn& pawn);
 bool work_tag_is_disabled(const Pawn& pawn, WorkTags tag);

@@ -21,6 +21,7 @@
 #include "rwsim/world/attack_target_reservation_manager.hpp"
 #include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/map.hpp"
+#include "rwsim/data/thing_defs.hpp"
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/world.hpp"
 
@@ -349,6 +350,7 @@ void start_job(World& world, AiContext& ctx, Pawn& pawn, Job new_job, const Star
   // HediffDef.TryGetReportStringOverrideFor only changes the report text.
   // Job.MakeDriver made the current driver, the job's last driver made.
   new_job.current_driver_made_last = true;
+  const JobDef& started_def = *new_job.def;
   ai.cur_job = std::move(new_job);
   ai.cur_job->job_giver_think_tree = params.think_tree;
   ai.cur_job->job_giver = params.job_giver;
@@ -377,7 +379,15 @@ void start_job(World& world, AiContext& ctx, Pawn& pawn, Job new_job, const Star
                               ", whose curDriver SetupToils' catch left null");
     }
     next->ready_for_next_toil();
-    // Pawn_FlightTracker.Notify_JobStarted: flight is deferred.
+    // Pawn_FlightTracker.Notify_JobStarted. ReadyForNextToil can already have ended this job.
+    if (started_def.try_start_flying && pawn.flight.can_start(world, pawn)) {
+      const float chance = started_def.override_fly_chance >= 0.0f
+                               ? started_def.override_fly_chance
+                               : race_props(pawn).flight_start_chance_on_job_start;
+      if (pawn_rand(world, pawn).chance(chance)) pawn.flight.start();
+    } else if (!started_def.try_start_flying && !started_def.if_flying_keep_flying) {
+      pawn.flight.force_land();
+    }
   } else if (params.pre_toil_reservations_can_fail || params.from_queue) {
     end_current_job(world, ctx, pawn, JobCondition::QueuedNoLongerValid);
   } else {

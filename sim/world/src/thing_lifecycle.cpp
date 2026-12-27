@@ -74,6 +74,11 @@ void remove_from_holder(World& world, Thing& thing, bool by_spawn) {
   if (pawn == nullptr) {
     throw std::logic_error(describe(thing) + " is held by " + describe(*thing.holder) + ", not a pawn");
   }
+  if (pawn->combat.digestion && pawn->combat.digestion->victim == &thing) {
+    pawn->combat.digestion.reset();
+    thing.holder = nullptr;
+    return;
+  }
   const bool was_apparel = std::ranges::find(pawn->apparel, &thing) != pawn->apparel.end();
   const bool was_equipment = erase_one(pawn->equipment, &thing);
   bool removed = was_equipment || erase_one(pawn->apparel, &thing) || erase_one(pawn->inventory, &thing);

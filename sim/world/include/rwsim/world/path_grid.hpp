@@ -21,9 +21,7 @@ class PathGrid {
   static constexpr int kImpassableCost = 10000;
 
   // Every cost starts at 0 until a recalculation (Map::finalize_init runs
-  // Pathing.RecalculateAllPerceivedPathCosts). A def for flying pawns throws
-  // std::logic_error: the Flying context and the flying terms of
-  // CalculatedCostAt are deferred.
+  // Pathing.RecalculateAllPerceivedPathCosts).
   PathGrid(const Map& map, const PathGridDef& def);
 
   const Map& map() const { return *map_; }

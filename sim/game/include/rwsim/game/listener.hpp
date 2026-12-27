@@ -104,6 +104,7 @@ class GameListener final : public WorldListener {
   void suppression_mental_break(World& world, Pawn& pawn, const MentalStateDef& state) override;
   bool can_react_to_suppression(const World& world, const Pawn& pawn) const override;
   void ce_clear_current_job(Pawn& pawn) override;
+  void devourer_swallowed(World& world, Pawn& devourer, Pawn& victim) override;
   void pawn_flyer_take_off(World& world, Pawn& pawn) override;
   void pawn_flyer_landed(World& world, Pawn& pawn, bool was_drafted, bool could_fire_at_will) override;
   void ce_start_reload_job(World& world, Pawn& pawn, Thing& weapon) override;

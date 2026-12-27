@@ -38,7 +38,7 @@ bool verb_is_melee(const Pawn& pawn, VerbRef verb);
 // launcher, apparel_verbs.hpp), else a melee verb through
 // Pawn_MeleeVerbs.TryGetMeleeVerb when the kind can melee.
 std::optional<VerbRef> try_get_attack_verb(World& world, Pawn& pawn, Thing* target,
-                                           bool allow_manual_cast_weapons = false);
+                                           bool allow_manual_cast_weapons = false, bool allow_turrets = false);
 // Pawn.CurrentEffectiveVerb for a pawn that mans no turret.
 std::optional<VerbRef> current_effective_verb(World& world, Pawn& pawn);
 // Pawn_MeleeVerbs.TryGetMeleeVerb: the cached melee verb, chosen again

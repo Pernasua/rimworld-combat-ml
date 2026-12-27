@@ -31,6 +31,7 @@
 #include "rwsim/world/gas_grid.hpp"
 #include "rwsim/world/invisibility.hpp"
 #include "rwsim/world/listener.hpp"
+#include "rwsim/world/glow_grid.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/vacuum_grid.hpp"
@@ -75,6 +76,9 @@ std::optional<HediffClass> modelled_hediff_class(const HediffDef& def) {
       {"Hediff_PorcupineQuill", HediffClass::HediffWithComps},
       {"Hediff_Psylink", HediffClass::Psylink},
       {"Hediff_DisruptorFlash", HediffClass::DisruptorFlash},
+      {"Hediff_Shambler", HediffClass::HediffWithComps},
+      {"Hediff_LightExposure", HediffClass::Hediff},
+      {"Hediff_RapidRegeneration", HediffClass::Hediff},
   };
   for (const Entry& entry : kClasses) {
     if (def.hediff_class == entry.name) return entry.hediff_class;
@@ -251,6 +255,11 @@ void hediff_tick_interval(World& world, Pawn& pawn, Rand& rand, Self& self, int 
   const HediffDef& def = *self.get().def;
   self.get().age_ticks += delta;
   const bool every_60 = gen::is_hash_interval_tick(world.tick(), pawn.id, 60, delta);
+  // Hediff_LightExposure.TickInterval reads the actual light at the pawn or its holder.
+  if (every_60 && def.hediff_class == "Hediff_LightExposure" && pawn.spawned_or_any_parent_spawned() && !pawn.dead()) {
+    const bool dark = world.map().glow_grid().psych_glow_at(pawn.position_held()) == PsychGlow::Dark;
+    self.set_severity(world, rand, self.get().severity + (dark ? -0.25f : 0.4f));
+  }
   if (!def.hediff_givers.empty() && every_60) {
     self.sync();
     givers_on_interval_passed(world, pawn, rand, def.hediff_givers);
@@ -585,7 +594,10 @@ void post_add(World& world, Pawn& pawn, Rand& rand, int load_id, const DamageInf
   if (has_comps(self.get())) {
     for (const Poly<HediffCompProperties>& props : def.comps) {
       const CompKind kind = comp_kind(*props);
-      if (kind == CompKind::SeverityPerDay) {
+      if (kind == CompKind::SeverityPerSecond) {
+        const auto& props_per_second = props_as<HediffCompProperties_SeverityPerSecond>(*props);
+        self.get().severity_per_second = props_per_second.severity_per_second_range.random_in_range(rand);
+      } else if (kind == CompKind::SeverityPerDay) {
         const auto& per_day = props_as<HediffCompProperties_SeverityPerDay>(*props);
         HediffRecord& hediff = self.get();
         hediff.severity_per_day = per_day.severity_per_day + per_day.severity_per_day_range.random_in_range(rand);
@@ -715,6 +727,11 @@ void post_removed(World& world, Pawn& pawn, const HediffRecord& removed) {
       continue;
     }
     if (!is_disappears_kind(kind)) continue;
+    // HediffComp_DisappearsAndKills_Shambler also kills on early removal.
+    if (props->as<HediffCompProperties_DisappearsAndKills>() != nullptr && !removed.disappears_disabled &&
+        !pawn.dead() && (removed.ticks_to_disappear <= 0 || props->comp_class == "HediffComp_DisappearsAndKills_Shambler")) {
+      health::kill(world, pawn, nullptr);
+    }
     if (props_as<HediffCompProperties_Disappears>(*props).leave_fresh_wounds) continue;
     if (const BodyPartRecord* part = part_of(pawn, removed)) mark_missing_parts_not_fresh(pawn, *part);
   }
@@ -734,6 +751,11 @@ void post_tick(World& world, Pawn& pawn, Rand& rand, int load_id, std::size_t in
           --hediff.tend_ticks_left;
         }
         break;
+      case CompKind::SeverityPerSecond: {
+        const HediffStage* stage = hediff_stage(hediff);
+        adjustment += hediff.severity_per_second / 60.0f * (stage == nullptr ? 1.0f : stage->severity_gain_factor);
+        break;
+      }
       case CompKind::Disappears:
         --hediff.ticks_to_disappear;
         break;
@@ -823,7 +845,8 @@ void tick_interval(World& world, Pawn& pawn, Rand& rand, int load_id, std::size_
 bool should_remove(const World& world, const Pawn& pawn, const HediffRecord& hediff) {
   // Hediff_MissingPart.ShouldRemove is false and skips the comps;
   // Hediff_Level.ShouldRemove is level == 0 alone.
-  if (is_missing_part(hediff)) return false;
+  if (is_missing_part(hediff) || hediff.def->hediff_class == "Hediff_LightExposure") return false;
+  if (hediff.def->hediff_class == "Hediff_RapidRegeneration") return hediff.regeneration_hp <= 0.0f;
   if (hediff.hediff_class == HediffClass::Psylink) return hediff.level == 0;
   // HediffWithComps.ShouldRemove: any CompShouldRemove, then the base.
   if (has_comps(hediff)) {

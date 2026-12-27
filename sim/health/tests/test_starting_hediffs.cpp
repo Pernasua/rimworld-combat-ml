@@ -33,7 +33,7 @@ TEST_CASE("a cult escapee gets its tentacle on a random shoulder half the time")
     probe.value();
     const std::string side = probe.range(0, 2) == 0 ? "left" : "right";
 
-    health::add_starting_hediffs(scene.world, pawn);
+    health::add_starting_hediffs(scene.world, pawn, kind_def_of(pawn).starting_hediffs);
     CHECK(!pawn.health.generating);
     if (!gets) {
       CHECK(pawn.health.hediffs.empty());

@@ -390,8 +390,8 @@ std::unique_ptr<Toil> follow_and_melee_attack(JobDriver& driver, TargetIndex tar
         pather_start_path(world, actor, destination, mode);
       }
     } else if (pawn_can_reach_immediate(actor, target, PathEndMode::Touch)) {
-      // Mutants that attack while crawling are deferred with mutants.
-      if (target_pawn != nullptr && target_pawn->downed() && !job.kill_incapped_target) {
+      if (target_pawn != nullptr && target_pawn->downed() && !job.kill_incapped_target &&
+          (!can_attack_while_crawling(*target_pawn) || threat_disabled(world, *target_pawn, nullptr))) {
         driver.ready_for_next_toil();
         return;
       }

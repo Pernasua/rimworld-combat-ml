@@ -135,6 +135,7 @@ enum class CompKind : std::uint8_t {
   DisappearsPausableLethalInjuries,
   DisappearsOnDeath,
   SeverityPerDay,
+  SeverityPerSecond,
   ReactOnDamage,
   DissolveGearOnDeath,
   HealPermanentWounds,
@@ -164,6 +165,7 @@ inline std::optional<CompKind> modelled_comp_kind(const HediffCompProperties& pr
     case HediffCompClass::DisappearsPausableLethalInjuries: return CompKind::DisappearsPausableLethalInjuries;
     case HediffCompClass::DisappearsOnDeath: return CompKind::DisappearsOnDeath;
     case HediffCompClass::SeverityPerDay: return CompKind::SeverityPerDay;
+    case HediffCompClass::SeverityPerSecond: return CompKind::SeverityPerSecond;
     case HediffCompClass::ReactOnDamage: return CompKind::ReactOnDamage;
     case HediffCompClass::DissolveGearOnDeath: return CompKind::DissolveGearOnDeath;
     case HediffCompClass::HealPermanentWounds: return CompKind::HealPermanentWounds;

@@ -36,6 +36,7 @@
 #include "rwsim/world/path_finder.hpp"
 #include "rwsim/world/path_follower.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/ai/anomaly.hpp"
 #include "rwsim/world/thing_class.hpp"
 
 namespace rwsim::game {
@@ -164,6 +165,12 @@ void hash_pawn(Fnv1a64& h, const Pawn& pawn) {
     h.f32(combat.shield->energy);
     h.i32(combat.shield->ticks_to_reset);
   }
+  if (combat.digestion) {
+    h.i32(combat.digestion->victim->id);
+    h.i32(combat.digestion->ticks);
+    h.i32(combat.digestion->duration);
+    h.u8(combat.digestion->was_drafted);
+  }
   if (combat.mounted_turret) {
     const MountedTurretState& turret = *combat.mounted_turret;
     h.i32(turret.gun->id);
@@ -213,6 +220,11 @@ void hash_pawn(Fnv1a64& h, const Pawn& pawn) {
     h.f32(gene.resource_max);
   }
 
+  if (pawn.flight.airborne() || pawn.flight.cooldown > 0) {
+    h.u8(static_cast<std::uint8_t>(pawn.flight.phase));
+    h.i32(pawn.flight.ticks);
+    h.i32(pawn.flight.cooldown);
+  }
   const PathFollowerState& pather = pawn.pather;
   h.boolean(pather.moving);
   hash_cell(h, pather.next_cell);
@@ -245,6 +257,16 @@ void hash_pawn(Fnv1a64& h, const Pawn& pawn) {
   h.i32(ai.mind.melee_threat != nullptr ? ai.mind.melee_threat->id : kNoThing);
   h.i32(ai.mind.last_attack_target_tick);
   h.i32(ai.mind.last_harm_tick);
+  if (ai.mind.sentry_last_sensed_tick != -99999) h.i32(ai.mind.sentry_last_sensed_tick);
+  if (ai.mind.sightstealer_last_detected != -99999) h.i32(ai.mind.sightstealer_last_detected);
+  if (ai.mind.hypnotized_by) h.i32(ai.mind.hypnotized_by->id);
+  if (combat.stunner.hypnosis_ticks_left > 0) h.i32(combat.stunner.hypnosis_ticks_left);
+  if (pawn.def->def_name == "Revenant") {
+    h.u8(static_cast<std::uint8_t>(ai.mind.revenant_state));
+    h.i32(ai.mind.next_hypnosis);
+    h.i32(ai.mind.hide_after_tick);
+    h.i32(ai.mind.escape_started);
+  }
   // Pawn_MindState.droppedWeapon, only while a downing left one.
   if (ai.mind.dropped_weapon != nullptr) h.i32(ai.mind.dropped_weapon->id);
   // Combat Extended's CompTacticalManager and its comps.
@@ -368,6 +390,7 @@ void hash_thing(Fnv1a64& h, const Thing& thing) {
   if (thing.pawn_flyer.has_value()) {
     const PawnFlyerState& flyer = *thing.pawn_flyer;
     h.i32(flyer.flying_thing != nullptr ? flyer.flying_thing->id : kNoThing);
+    if (flyer.consume_target != nullptr) h.i32(flyer.consume_target->id);
     hash_cell(h, flyer.dest_cell);
     h.i32(flyer.ticks_flight_time);
     h.i32(flyer.ticks_flying);
@@ -687,7 +710,9 @@ void Simulation::pawn_tick(Pawn& pawn) {
   }
   // Pawn.Suspended is false: a pawn on the tick list is spawned or has left
   // the map, and only a container holder suspends its contents.
+  if (pawn.spawned) entity_tick(world_, pawn);
   if (pawn.spawned) pather_tick(world_, pawn);
+  if (pawn.spawned) pawn.flight.tick(world_, pawn);
   // verbTracker.VerbsTick, Pawn_RopingTracker and Pawn_FlightTracker (not
   // modelled), natives.NativeVerbsTick and stances.StanceTrackerTick, each
   // while spawned.
@@ -767,7 +792,8 @@ void Simulation::tick_held_things(Pawn& pawn) {
     }
     return !pawn.destroyed;
   };
-  if (!tick_owner(pawn.inventory)) return;
+  if (pawn.combat.digestion) do_tick(*pawn.combat.digestion->victim);
+  if (pawn.destroyed || !tick_owner(pawn.inventory)) return;
   if (pawn.carried != nullptr) do_tick(*pawn.carried);
   if (pawn.destroyed) return;
   if (!tick_owner(pawn.equipment)) return;

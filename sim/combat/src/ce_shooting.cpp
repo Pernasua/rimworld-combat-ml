@@ -1964,7 +1964,7 @@ void require_supported_cast(const VerbDefinition& definition) {
   // building mortar jobs have separate entry points.
   if (verb_class != "Verb_ShootCE" && verb_class != "Verb_ShootCEOneUse" && verb_class != "Verb_ShootCEOneUseStatic" &&
       verb_class != "Verb_LaunchProjectileCE" && verb_class != "Verb_LaunchProjectileStaticCE" &&
-      verb_class != "Verb_ShootMortarCE" && verb_class != "Verb_ShootFlareCE") {
+      verb_class != "Verb_ShootMortarCE" && verb_class != "Verb_ShootFlareCE" && verb_class != "Verb_AbilityShootCE") {
     throw std::logic_error("Combat Extended's " + verb_class +
                            " is not ported (docs/ARCHITECTURE.md, Combat Extended shooting, Deferred)");
   }

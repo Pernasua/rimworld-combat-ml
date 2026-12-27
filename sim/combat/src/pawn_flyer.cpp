@@ -5,6 +5,7 @@
 #include "internal.hpp"
 #include "rwsim/combat/apparel_verbs.hpp"
 #include "rwsim/combat/combat.hpp"
+#include "rwsim/combat/devourer.hpp"
 #include "rwsim/combat/projectile.hpp"
 #include "rwsim/combat/rng_purposes.hpp"
 #include "rwsim/core/gen_hash.hpp"
@@ -81,6 +82,7 @@ void respawn_pawn(World& world, Thing& flyer) {
     Rand rand = detail::open_stream(world, flyer, rng::kPawnFlyer);
     stun_for(*pawn, stun.random_in_range(rand));
   }
+  if (flyer.def->def_name == "PawnFlyer_ConsumeLeap") consume_on_landing(world, *pawn, state.consume_target);
 }
 
 }  // namespace
@@ -143,6 +145,7 @@ bool do_jump(World& world, Pawn& pawn, LocalTarget target, Thing* reloadable, co
   spawn(world, flyer, cell);
   // PawnFlyer.SpawnSetup after its base.
   PawnFlyerState& state = state_of(flyer);
+  if (def.def_name == "PawnFlyer_ConsumeLeap" && target.has_thing()) state.consume_target = as_pawn(*target.thing);
   state.ticks_flight_time = flight_ticks(def, state.flight_distance);
   state.ticks_flying = 0;
   return true;

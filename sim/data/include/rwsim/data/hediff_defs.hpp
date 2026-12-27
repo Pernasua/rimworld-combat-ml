@@ -60,6 +60,7 @@ enum class HediffCompClass : std::uint8_t {
   DisappearsPausableLethalInjuries,
   DisappearsOnDeath,
   SeverityPerDay,
+  SeverityPerSecond,
   ReactOnDamage,
   DissolveGearOnDeath,
   HealPermanentWounds,
@@ -463,7 +464,7 @@ struct HediffCompProperties_ChanceToRemove : HediffCompProperties {
   }
 };
 
-struct HediffCompProperties_DisappearsDisableable final : HediffCompProperties_Disappears {
+struct HediffCompProperties_DisappearsDisableable : HediffCompProperties_Disappears {
   static constexpr std::string_view kClassName = "HediffCompProperties_DisappearsDisableable";
 
   HediffCompProperties_DisappearsDisableable() { comp_class = "HediffComp_DisappearsDisableable"; }
@@ -474,6 +475,26 @@ struct HediffCompProperties_DisappearsDisableable final : HediffCompProperties_D
   void bind(B& b) {
     HediffCompProperties_Disappears::bind(b);
     b.field("initiallyDisabled", initially_disabled);
+  }
+};
+
+struct HediffCompProperties_DisappearsAndKills final : HediffCompProperties_DisappearsDisableable {
+  static constexpr std::string_view kClassName = "HediffCompProperties_DisappearsAndKills";
+
+  HediffCompProperties_DisappearsAndKills() { comp_class = "HediffComp_DisappearsAndKills"; }
+};
+
+struct HediffCompProperties_SeverityPerSecond final : HediffCompProperties {
+  static constexpr std::string_view kClassName = "HediffCompProperties_SeverityPerSecond";
+
+  HediffCompProperties_SeverityPerSecond() { comp_class = "HediffComp_SeverityPerSecond"; }
+
+  FloatRange severity_per_second_range = FloatRange::zero();
+
+  template <class B>
+  void bind(B& b) {
+    HediffCompProperties::bind(b);
+    b.field("severityPerSecondRange", severity_per_second_range);
   }
 };
 
@@ -647,6 +668,7 @@ struct PolyClasses<HediffCompProperties> {
                         HediffCompProperties_VerbGiver, HediffCompProperties_Discoverable,
                         HediffCompProperties_DisappearsOnDeath, HediffCompProperties_KillAfterDays,
                         HediffCompProperties_ChanceToRemove, HediffCompProperties_DisappearsDisableable,
+                        HediffCompProperties_DisappearsAndKills, HediffCompProperties_SeverityPerSecond,
                         HediffCompProperties_ReactOnDamage, HediffCompProperties_DissolveGearOnDeath,
                         HediffCompProperties_GiveHediff, HediffCompProperties_DrugEffectFactor,
                         HediffCompProperties_SeverityFromEntropy, HediffCompProperties_Invisibility,

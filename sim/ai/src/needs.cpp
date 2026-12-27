@@ -20,6 +20,7 @@
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/data/misc_defs.hpp"
+#include "rwsim/data/pawn_kind_defs.hpp"
 #include "rwsim/data/need_defs.hpp"
 #include "rwsim/data/royalty_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
@@ -908,7 +909,10 @@ bool should_have_need(const World& world, const Pawn& pawn, const NeedDef& def) 
   if (caused && !enabled) return false;
   if (def.never_on_prisoner && pawn.is_prisoner()) return false;
   if (def.never_on_slave && pawn.is_slave()) return false;
-  // Pawn.IsMutant: mutants are deferred (health).
+  if (pawn.mutant != nullptr && pawn.mutant->disable_needs) {
+    const auto& allowed = pawn.mutant->need_whitelist;
+    if (std::ranges::find(allowed, &def) == allowed.end()) return false;
+  }
   if (!def.title_required_any.empty()) {
     // Pawn_RoyaltyTracker.AllTitlesInEffectForReading.
     const bool held = std::ranges::any_of(pawn.royal_titles, [&](const RoyalTitleRecord& title) {

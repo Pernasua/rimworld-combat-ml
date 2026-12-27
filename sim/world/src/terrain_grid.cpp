@@ -73,11 +73,19 @@ int TerrainGrid::checked_index(Cell c) const {
   return indices_.cell_to_index(c);
 }
 
-void TerrainGrid::check_plants(Cell c) const {
-  const std::vector<Thing*>& things = thing_grid_->things_list_at(c);
-  if (std::ranges::any_of(things, [](const Thing* t) { return t->def->category == ThingCategory::Plant; })) {
-    throw std::logic_error("SetTerrain under a plant at " + to_string(c) +
-                           " needs TerrainGrid.DoTerrainChangedEffects, which the sim has not ported");
+// TerrainGrid.DoTerrainChangedEffects. Destruction removes a grid entry.
+void TerrainGrid::update_plants(Cell c, const TerrainDef& terrain, World* world) const {
+  const auto& things = thing_grid_->things_list_at(c);
+  for (std::size_t i = things.size(); i > 0; --i) {
+    Thing& thing = *things[i - 1];
+    if (!thing.def->plant) continue;
+    const PlantProperties& plant = *thing.def->plant;
+    const bool too_poor = !plant.completely_ignore_fertility && terrain.fertility < plant.fertility_min;
+    const bool wrong_tags = !plant.wild_terrain_tags.empty() &&
+        std::ranges::none_of(plant.wild_terrain_tags, [&](const auto& tag) { return terrain.has_tag(tag); });
+    if (!too_poor && !wrong_tags) continue;
+    if (!world) throw std::logic_error("Changing terrain under a plant requires the world at " + to_string(c));
+    destroy(*world, thing);
   }
 }
 
@@ -90,7 +98,7 @@ void TerrainGrid::terrain_changed(Cell c, const TerrainDef* old, const TerrainDe
   pathing_->recalculate_perceived_path_cost_at(c);
 }
 
-void TerrainGrid::set_terrain(Cell c, const TerrainDef* terrain) {
+void TerrainGrid::set_terrain(Cell c, const TerrainDef* terrain, World* world) {
   const int index = checked_index(c);
   if (terrain == nullptr) throw std::logic_error("SetTerrain to null at " + to_string(c));
   if (terrain->temporary) throw std::logic_error("SetTerrain of temporary terrain " + terrain->def_name + " is deferred");
@@ -98,7 +106,7 @@ void TerrainGrid::set_terrain(Cell c, const TerrainDef* terrain) {
     set_foundation(c, terrain);
     return;
   }
-  check_plants(c);
+  update_plants(c, *terrain, world);
   const TerrainDef* old = terrain_at(index);
   const TerrainDef*& top = top_grid_[index];
   const TerrainDef*& under = under_grid_[index];
@@ -119,7 +127,7 @@ void TerrainGrid::set_foundation(Cell c, const TerrainDef* foundation) {
     throw std::logic_error("SetFoundation requires a permanent foundation at " + to_string(c));
   }
   if (under_terrain_at(index) != nullptr) throw std::logic_error("SetFoundation under a floor at " + to_string(c));
-  check_plants(c);
+  update_plants(c, *foundation, nullptr);
   const TerrainDef* old = terrain_at(index);
   foundation_grid_[index] = foundation;
   terrain_changed(c, old, terrain_at(index));
@@ -153,7 +161,7 @@ void TerrainGrid::notify_terrain_burned(World& world, Cell c) {
   }
   const TerrainDef* burned = terrain_at(c)->burned_def;
   notify_terrain_destroyed(world, c);
-  if (burned != nullptr) set_terrain(c, burned);
+  if (burned != nullptr) set_terrain(c, burned, &world);
 }
 
 void TerrainGrid::notify_terrain_destroyed(World& world, Cell c) {

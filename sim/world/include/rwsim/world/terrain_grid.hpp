@@ -37,7 +37,8 @@ class TerrainGrid {
   bool can_remove_top_layer_at(Cell c) const;
   bool can_remove_foundation_at(Cell c) const;
 
-  void set_terrain(Cell c, const TerrainDef* terrain);
+  // Runtime changes need the world for plants that cannot survive the new ground.
+  void set_terrain(Cell c, const TerrainDef* terrain, World* world = nullptr);
   void set_foundation(Cell c, const TerrainDef* foundation);
   void remove_top_layer(Cell c);
   void remove_foundation(Cell c);
@@ -48,7 +49,7 @@ class TerrainGrid {
 
  private:
   int checked_index(Cell c) const;
-  void check_plants(Cell c) const;
+  void update_plants(Cell c, const TerrainDef& terrain, World* world) const;
   void terrain_changed(Cell c, const TerrainDef* old, const TerrainDef* current);
 
   CellIndices indices_;

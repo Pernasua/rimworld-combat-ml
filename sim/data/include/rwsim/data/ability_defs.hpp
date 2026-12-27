@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "rwsim/core/ranges.hpp"
+#include "rwsim/core/simple_curve.hpp"
 #include "rwsim/core/types.hpp"
 #include "rwsim/data/def.hpp"
 #include "rwsim/data/enum_util.hpp"
@@ -78,6 +79,12 @@ enum class AbilityCompClass : std::uint8_t {
   SprayLiquid,
   FireSpew,
   FireBurst,
+  ConsumeLeap,
+  AnimalRoar,
+  RequiresTrainable,
+  OnlyTargetHostiles,
+  EffecterOnCaster,
+  Explosion,
   HemogenCost,
   Burner,
   Coagulate,
@@ -157,7 +164,7 @@ struct CompProperties_AbilityEffectWithDuration : CompProperties_AbilityEffect {
 };
 
 // RimWorld.CompProperties_AbilityGiveHediff.
-struct CompProperties_AbilityGiveHediff final : CompProperties_AbilityEffectWithDuration {
+struct CompProperties_AbilityGiveHediff : CompProperties_AbilityEffectWithDuration {
   static constexpr std::string_view kClassName = "CompProperties_AbilityGiveHediff";
 
   const HediffDef* hediff_def = nullptr;
@@ -181,6 +188,11 @@ struct CompProperties_AbilityGiveHediff final : CompProperties_AbilityEffectWith
     b.field("severity", severity);
     b.field("ignoreSelf", ignore_self);
   }
+};
+
+struct CompProperties_AbilityGiveHediffPsychic final : CompProperties_AbilityGiveHediff {
+  static constexpr std::string_view kClassName = "CompProperties_AbilityGiveHediffPsychic";
+  CompProperties_AbilityGiveHediffPsychic() { comp_class = "CompAbilityEffect_GiveHediffPsychic"; }
 };
 
 // RimWorld.CompProperties_AbilityGiveMentalState. The caster and target
@@ -421,6 +433,91 @@ struct CompProperties_AbilityFireBurst final : CompProperties_AbilityEffect {
   }
 };
 
+struct CompProperties_ConsumeLeap final : CompProperties_AbilityEffect {
+  static constexpr std::string_view kClassName = "CompProperties_ConsumeLeap";
+  float max_body_size = 2.0f;
+
+  CompProperties_ConsumeLeap() { comp_class = "CompAbilityEffect_ConsumeLeap"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties_AbilityEffect::bind(b);
+    b.field("maxBodySize", max_body_size);
+  }
+};
+
+struct CompProperties_AbilityAnimalRoar final : CompProperties_AbilityEffect {
+  static constexpr std::string_view kClassName = "CompProperties_AbilityAnimalRoar";
+  SimpleCurve chance_from_hearing_curve;
+
+  CompProperties_AbilityAnimalRoar() { comp_class = "CompAbilityEffect_AnimalRoar"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties_AbilityEffect::bind(b);
+    b.field("chanceFromHearingCurve", chance_from_hearing_curve);
+  }
+};
+
+struct CompProperties_AbilityRequiresTrainable final : CompProperties_AbilityEffect {
+  static constexpr std::string_view kClassName = "CompProperties_AbilityRequiresTrainable";
+  bool ai_can_cast_without_trainable = false;
+
+  CompProperties_AbilityRequiresTrainable() { comp_class = "CompAbilityEffect_RequiresTrainable"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties_AbilityEffect::bind(b);
+    b.ignore({"trainableDef"});
+    b.field("aiCanCastWithoutTrainable", ai_can_cast_without_trainable);
+  }
+};
+
+struct CompProperties_AbilityEffecterOnCaster final : CompProperties_AbilityEffect {
+  static constexpr std::string_view kClassName = "CompProperties_AbilityEffecterOnCaster";
+
+  CompProperties_AbilityEffecterOnCaster() { comp_class = "CompAbilityEffect_EffecterOnCaster"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties_AbilityEffect::bind(b);
+    b.ignore({"effecterDef", "maintainTicks"});
+  }
+};
+
+// The pulse from a weapon trait uses the caster's cell. CE can exclude the caster.
+struct CompProperties_AbilityExplosion : CompProperties_AbilityEffect {
+  static constexpr std::string_view kClassName = "CompProperties_AbilityExplosion";
+  const DamageDef* damage_def = nullptr;
+  int damage_amount = -1;
+  float armor_penetration = -1.0f;
+  float explosion_radius = 0.0f;
+
+  CompProperties_AbilityExplosion() { comp_class = "CompAbilityEffect_Explosion"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties_AbilityEffect::bind(b);
+    b.field("damageDef", damage_def);
+    b.field("damageAmount", damage_amount);
+    b.field("armorPenetration", armor_penetration);
+    b.field("explosionRadius", explosion_radius);
+  }
+};
+
+struct CompProperties_AbilityExplosionCE final : CompProperties_AbilityExplosion {
+  static constexpr std::string_view kClassName = "CompProperties_AbilityExplosionCE";
+  bool ignore_self = false;
+
+  CompProperties_AbilityExplosionCE() { comp_class = "CompAbilityEffect_ExplosionCE"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties_AbilityExplosion::bind(b);
+    b.field("ignoreSelf", ignore_self);
+  }
+};
+
 // RimWorld.CompProperties_AbilityHemogenCost (PiercingSpine, Longjump).
 struct CompProperties_AbilityHemogenCost final : CompProperties_AbilityEffect {
   static constexpr std::string_view kClassName = "CompProperties_AbilityHemogenCost";
@@ -502,13 +599,16 @@ struct CompProperties_AbilityBurner final : CompProperties_AbilityEffect {
 template <>
 struct PolyClasses<AbilityCompProperties> {
   using type = TypeList<AbilityCompProperties, CompProperties_AbilityEffect, CompProperties_AbilityEffectWithDuration,
-                        CompProperties_AbilityGiveHediff, CompProperties_AbilityGiveMentalState,
+                        CompProperties_AbilityGiveHediff, CompProperties_AbilityGiveHediffPsychic,
+                        CompProperties_AbilityGiveMentalState,
                         CompProperties_EffectWithDest, CompProperties_AbilityTeleport, CompProperties_AbilityForceJob,
                         CompProperties_AbilityWallraise, CompProperties_AbilitySmokepop, CompProperties_AbilitySpawn,
                         CompProperties_AbilityFlashstorm, CompProperties_AbilityFleckOnTarget,
                         CompProperties_AbilityEffecterOnTarget, CompProperties_AbilityLaunchProjectile,
                         CompProperties_AbilitySprayLiquid, CompProperties_AbilityFireSpew,
-                        CompProperties_AbilityFireBurst, CompProperties_AbilityHemogenCost,
+                        CompProperties_AbilityFireBurst, CompProperties_ConsumeLeap, CompProperties_AbilityAnimalRoar,
+                        CompProperties_AbilityRequiresTrainable, CompProperties_AbilityEffecterOnCaster,
+                        CompProperties_AbilityExplosion, CompProperties_AbilityExplosionCE, CompProperties_AbilityHemogenCost,
                         CompProperties_AbilityBurner, CompProperties_AbilityCoagulate,
                         CompProperties_AbilityRequiresCapacity>;
 };

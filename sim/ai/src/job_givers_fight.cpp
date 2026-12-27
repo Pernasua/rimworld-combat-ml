@@ -20,9 +20,11 @@
 #include "rwsim/ai/lord.hpp"
 #include "rwsim/ai/mind_state.hpp"
 #include "rwsim/ai/pawn_util.hpp"
+#include "rwsim/combat/ability.hpp"
 #include "rwsim/combat/combat.hpp"
 #include "rwsim/combat/fire.hpp"
 #include "rwsim/core/unity_math.hpp"
+#include "rwsim/data/ability_defs.hpp"
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/data/job_defs.hpp"
@@ -120,8 +122,7 @@ bool is_having_mental_break(const World& world, const Pawn& pawn) {
 // ---- JobGiver_AIFightEnemy ------------------------------------------------------
 
 // RimWorld.JobGiver_AIFightEnemy. A pawn that is not a colonist tries its
-// AI-castable abilities first (GetAbilityJob, ai/abilities.hpp); no subclass
-// the sim models disables ability verbs or uses them alone.
+// AI-castable abilities first (GetAbilityJob, ai/abilities.hpp).
 class JobGiver_AIFightEnemy : public ThinkNode_JobGiver {
  public:
   float target_acquire_radius = 56.0f;
@@ -141,8 +142,7 @@ class JobGiver_AIFightEnemy : public ThinkNode_JobGiver {
     allow_turrets = f.boolean("allowTurrets", false);
     ignore_non_combatants = f.boolean("ignoreNonCombatants", false);
     humanlikes_only = f.boolean("humanlikesOnly", false);
-    // Pawn.TryGetAttackVerb's allowTurrets reaches CompTurretGun, deferred.
-    if (allow_turrets) throw std::invalid_argument(f.spec().class_name + ".allowTurrets is deferred with CompTurretGun");
+
   }
 
   std::optional<Job> try_give_job(World& world, AiContext& ctx, Pawn& pawn) const override {
@@ -154,12 +154,14 @@ class JobGiver_AIFightEnemy : public ThinkNode_JobGiver {
     if (const Pawn* enemy_pawn = as_pawn(*enemy); enemy_pawn != nullptr && is_psychologically_invisible(world, *enemy_pawn)) {
       return std::nullopt;
     }
-    // Colony subhumans are Anomaly mutants.
-    const bool allow_manual_cast = !is_colonist(world, pawn);
+    const bool colony_mutant = is_subhuman(pawn) && world.player_faction() != nullptr &&
+                               pawn.faction == world.player_faction()->id;
+    const bool allow_manual_cast = !is_colonist(world, pawn) && !colony_mutant && !is_shambler(pawn);
     if (allow_manual_cast) {
       if (std::optional<Job> ability = get_ability_job(world, ctx, pawn, *enemy)) return ability;
     }
-    const std::optional<VerbRef> verb = combat::try_get_attack_verb(world, pawn, enemy, allow_manual_cast);
+    if (ability_only()) return shooting_position_job(world, ctx, pawn, {30, 30});
+    const std::optional<VerbRef> verb = combat::try_get_attack_verb(world, pawn, enemy, allow_manual_cast, allow_turrets);
     if (!verb) return std::nullopt;
     const std::optional<combat::VerbInfo> info = info_of(world, pawn, *verb);
     if (info->properties->is_melee_attack()) return melee_attack_job(world, ctx, pawn, *enemy);
@@ -174,15 +176,19 @@ class JobGiver_AIFightEnemy : public ThinkNode_JobGiver {
       return make_job(ctx, job_def(world, "Wait_Combat"), LocalTarget::invalid(),
                       kExpiryShooterSucceeded.random_in_range(pawn_rand(world, pawn)), true);
     }
+    return shooting_position_job(world, ctx, pawn, kExpiryShooterSucceeded);
+  }
+
+  std::optional<Job> shooting_position_job(World& world, AiContext& ctx, Pawn& pawn, IntRange expiry) const {
     Cell dest;
     if (!try_find_shooting_position(world, ctx, pawn, dest)) return std::nullopt;
     if (dest == pawn.position) {
       stop_path(world, pawn);
       return make_job(ctx, job_def(world, "Wait_Combat"), LocalTarget::invalid(),
-                      kExpiryShooterSucceeded.random_in_range(pawn_rand(world, pawn)), true);
+                      expiry.random_in_range(pawn_rand(world, pawn)), true);
     }
     Job job = make_job(ctx, job_def(world, "Goto"), LocalTarget(dest));
-    job.expiry_interval = kExpiryShooterSucceeded.random_in_range(pawn_rand(world, pawn));
+    job.expiry_interval = expiry.random_in_range(pawn_rand(world, pawn));
     job.check_override_on_expire = true;
     return job;
   }
@@ -194,6 +200,8 @@ class JobGiver_AIFightEnemy : public ThinkNode_JobGiver {
   static constexpr int kTicksSinceEngageToLoseTarget = 400;
 
  protected:
+  virtual bool ability_only() const { return false; }
+  virtual bool can_target(World&, Pawn&, const Thing&) const { return true; }
   virtual bool try_find_shooting_position(World& world, AiContext& ctx, Pawn& pawn, Cell& dest) const = 0;
   virtual float get_flag_radius(World&, Pawn&) const { return 999999.0f; }
   virtual Cell get_flag_position(World&, Pawn&) const { return Cell::invalid(); }
@@ -214,16 +222,18 @@ class JobGiver_AIFightEnemy : public ThinkNode_JobGiver {
     if (need_los_to_acquire_non_pawn_targets) search.flags = search.flags | TargetScanFlags::NeedLOSToNonPawns;
     if (primary_verb_is_incendiary(world, pawn)) search.flags = search.flags | TargetScanFlags::NeedNonBurning;
     if (ignore_non_combatants) search.flags = search.flags | TargetScanFlags::IgnoreNonCombatants;
-    search.validator = [this](const Thing& t) { return extra_target_validator(t); };
+    search.only_ranged = ability_only();
+    search.validator = [&](const Thing& t) {
+      return extra_target_validator(t) && can_target(world, pawn, t);
+    };
     search.max_dist = target_acquire_radius;
     search.locus = get_flag_position(world, pawn);
     search.max_travel_radius_from_locus = get_flag_radius(world, pawn);
     return best_attack_target(world, pawn, search);
   }
 
- private:
   // JobGiver_AIFightEnemy.MeleeAttackJob.
-  static Job melee_attack_job(World& world, AiContext& ctx, Pawn& pawn, Thing& enemy) {
+  virtual Job melee_attack_job(World& world, AiContext& ctx, Pawn& pawn, Thing& enemy) const {
     Job job = make_job(ctx, job_def(world, "AttackMelee"), LocalTarget(&enemy));
     job.expiry_interval = kExpiryMelee.random_in_range(pawn_rand(world, pawn));
     job.check_override_on_expire = true;
@@ -232,7 +242,7 @@ class JobGiver_AIFightEnemy : public ThinkNode_JobGiver {
   }
 
   // JobGiver_AIFightEnemy.UpdateEnemyTarget.
-  void update_enemy_target(World& world, AiContext& ctx, Pawn& pawn) const {
+  virtual void update_enemy_target(World& world, AiContext& ctx, Pawn& pawn) const {
     Thing* thing = pawn.ai.mind.enemy_target;
     if (thing != nullptr && should_lose_target(world, pawn)) thing = nullptr;
     if (thing == nullptr) {
@@ -269,7 +279,112 @@ class JobGiver_AIFightEnemy : public ThinkNode_JobGiver {
             target_keep_radius * target_keep_radius) {
       return true;
     }
-    return is_attack_target(enemy) && threat_disabled(world, enemy, &pawn);
+    return (is_attack_target(enemy) && threat_disabled(world, enemy, &pawn)) || !can_target(world, pawn, enemy);
+  }
+};
+
+// JobGiver_AIAbilityFight uses the configured ability's range, even when the pawn's
+// normal attack is melee. A gorehulk keeps its position between spine shots.
+class JobGiver_AIAbilityFight final : public JobGiver_AIFightEnemy {
+ public:
+  const AbilityDef* ability = nullptr;
+  bool skip_if_cant_target_now = true;
+
+  std::optional<Job> try_give_job(World& world, AiContext& ctx, Pawn& pawn) const override {
+    const auto* state = combat::get_ability(pawn, *ability);
+    if (state == nullptr || (skip_if_cant_target_now && combat::on_cooldown(*state))) return std::nullopt;
+    return JobGiver_AIFightEnemy::try_give_job(world, ctx, pawn);
+  }
+
+ protected:
+  bool ability_only() const override { return true; }
+
+  bool can_target(World& world, Pawn& pawn, const Thing& target) const override {
+    Thing* candidate = world.find(target.id);
+    if (!candidate) return false;
+    const auto& state = *combat::get_ability(pawn, *ability);
+    return combat::can_target_with_ability(world, pawn, state, LocalTarget(candidate), skip_if_cant_target_now);
+  }
+
+  bool try_find_shooting_position(World& world, AiContext& ctx, Pawn& pawn, Cell& dest) const override {
+    const auto& state = *combat::get_ability(pawn, *ability);
+    const VerbRef verb = combat::ability_verb_ref(pawn, state);
+    CastPositionRequest request;
+    request.caster = &pawn;
+    request.target = pawn.ai.mind.enemy_target;
+    request.verb = verb;
+    request.max_range_from_target = info_of(world, pawn, verb)->effective_range;
+    request.want_cover_from_target = false;
+    request.preferred_cast_position = pawn.position;
+    return try_find_cast_position(world, ctx, std::move(request), dest);
+  }
+};
+
+// MetalhorrorUtility.FindTarget and MutantUtility.FindShamblerTarget both require a reachable threat.
+class EntityMeleeFight : public JobGiver_AIFightEnemy {
+ protected:
+  Thing* find_attack_target(World& world, AiContext&, Pawn& pawn) const override {
+    AttackTargetSearch search;
+    search.flags = TargetScanFlags::NeedLOSToPawns | TargetScanFlags::NeedReachable | TargetScanFlags::NeedThreat |
+                   TargetScanFlags::NeedAutoTargetable;
+    search.max_dist = is_shambler(pawn) ? 20.0f : 29.9f;
+    search.can_bash_doors = is_shambler(pawn);
+    search.can_bash_fences = is_shambler(pawn);
+    return best_attack_target(world, pawn, search);
+  }
+
+  bool try_find_shooting_position(World&, AiContext&, Pawn&, Cell&) const override { return false; }
+};
+
+class JobGiver_ShamblerFight final : public EntityMeleeFight {
+ protected:
+  void update_enemy_target(World& world, AiContext& ctx, Pawn& pawn) const override {
+    auto& mind = pawn.ai.mind;
+    Thing* current = mind.enemy_target;
+    Thing* closer = find_attack_target_if_possible(world, ctx, pawn);
+    if (current == nullptr || current->destroyed || !current->spawned || threat_disabled(world, *current, &pawn) ||
+        (closer != nullptr && pawn.position.distance_to(closer->position) < pawn.position.distance_to(current->position) / 2.0f)) {
+      mind.enemy_target = closer;
+      if (closer != nullptr) mind_notify_engaged_target(world, pawn);
+    }
+  }
+
+  Job melee_attack_job(World& world, AiContext& ctx, Pawn& pawn, Thing& enemy) const override {
+    if (world.player_faction() != nullptr && pawn.faction == world.player_faction()->id) {
+      return JobGiver_AIFightEnemy::melee_attack_job(world, ctx, pawn, enemy);
+    }
+    const auto parms = TraverseParms::for_mode(TraverseMode::PassAllDestroyablePlayerOwnedThings);
+    const auto path = find_path_now(*pawn.map, pawn.position, LocalTarget(enemy.position), PathEndMode::OnCell, parms);
+    const int expiry = pawn_rand(world, pawn).range_inclusive(240, 540);
+    if (!path) return make_job(ctx, job_def(world, "Wait"), expiry);
+    Thing* blocker = first_blocking_building(*pawn.map, *path, pawn);
+    Job job = make_job(ctx, job_def(world, "AttackMelee"), LocalTarget(blocker != nullptr ? blocker : &enemy));
+    job.expiry_interval = expiry;
+    job.check_override_on_expire = true;
+    job.expire_requires_enemies_nearby = true;
+    return job;
+  }
+};
+
+class JobGiver_SightstealerAttack final : public ThinkNode_JobGiver {
+ public:
+  int target_acquire_radius = -1;
+
+  std::optional<Job> try_give_job(World& world, AiContext& ctx, Pawn& pawn) const override {
+    AttackTargetSearch search;
+    search.flags = TargetScanFlags::NeedThreat | TargetScanFlags::NeedAutoTargetable;
+    search.validator = [](const Thing& thing) {
+      const Pawn* other = as_pawn(thing);
+      return other != nullptr && race_props(*other).intelligence >= Intelligence::ToolUser;
+    };
+    if (target_acquire_radius > 0) search.max_dist = static_cast<float>(target_acquire_radius);
+    Thing* target = best_attack_target(world, pawn, search);
+    if (target == nullptr) return std::nullopt;
+    Job job = make_job(ctx, job_def(world, "AttackMelee"), LocalTarget(target));
+    job.max_num_melee_attacks = 1;
+    job.expiry_interval = pawn_rand(world, pawn).range(420, 900);
+    job.attack_door_if_target_lost = true;
+    return job;
   }
 };
 
@@ -928,6 +1043,21 @@ std::unique_ptr<ThinkNode> defend_pawn(ThinkNodeFields& f, ThinkTreeBuilder&) {
 }  // namespace
 
 void add_fight_job_giver_factories(Table& table) {
+  table["JobGiver_AIAbilityFight"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+    auto node = std::make_unique<JobGiver_AIAbilityFight>();
+    node->bind_fields(f);
+    node->ability = f.def<AbilityDef>("ability");
+    if (node->ability == nullptr) throw std::invalid_argument("JobGiver_AIAbilityFight needs an ability");
+    node->skip_if_cant_target_now = f.boolean("skipIfCantTargetNow", true);
+    return node;
+  };
+  table["JobGiver_ShamblerFight"] = &fight_enemy<JobGiver_ShamblerFight>;
+  table["JobGiver_MetalhorrorFight"] = &fight_enemy<EntityMeleeFight>;
+  table["JobGiver_SightstealerAttack"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+    auto node = std::make_unique<JobGiver_SightstealerAttack>();
+    node->target_acquire_radius = f.integer("targetAcquireRadius", -1);
+    return node;
+  };
   table["JobGiver_AIFightEnemies"] = &fight_enemy<JobGiver_AIFightEnemies>;
   table["JobGiver_AIDefendPoint"] = &fight_enemy<JobGiver_AIDefendPoint>;
   table["JobGiver_AIDefendSelf"] = &defend_pawn<JobGiver_AIDefendSelf>;

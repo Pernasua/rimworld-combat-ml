@@ -389,10 +389,11 @@ float cost_to_move_into_cell(World& world, Pawn& pawn, Cell cell) {
   return std::max(cost, 1.0f);
 }
 
-// Pawn_PathFollower.CostToPayThisTick (flight is not modelled).
+// Pawn_PathFollower.CostToPayThisTick.
 float cost_to_pay_this_tick(const Pawn& pawn) {
   float cost = 1.0f;
   if (pawn.combat.stagger_ticks_left > 0) cost *= pawn.combat.stagger_move_speed_factor;
+  if (pawn.flight.airborne()) cost *= race_props(pawn).flight_speed_factor;
   cost = std::max(cost, pawn.pather.next_cell_cost_total / static_cast<float>(kMaxMoveTicks));
   return cost;
 }

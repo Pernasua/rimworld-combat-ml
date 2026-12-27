@@ -43,7 +43,8 @@ constexpr int kMentalStateTickInterval = 30;
 // JobGiver_AIFightEnemies, then JobGiver_WanderAnywhere).
 bool modelled_state_class(std::string_view name) {
   return name == "MentalState_PanicFlee" || name == "MentalState_Berserk" || name == "MentalState_WanderConfused" ||
-         name == "MentalState_ShellShock" || name == "MentalState_CombatFrenzy" || name == "MentalState_Manhunter";
+         name == "MentalState_ShellShock" || name == "MentalState_CombatFrenzy" || name == "MentalState_Manhunter" ||
+         name == "MentalState_Terror";
 }
 
 // MentalStateWorker_WanderOwnRoom.StateCanOccur wants, past the base checks,
@@ -100,7 +101,7 @@ bool try_start_mental_state(World& world, AiContext& ctx, Pawn& pawn, const Ment
                             const MentalStateStart& start) {
   require_modelled(def, start.forced);
   if (!start.forced && mental_breaks_blocked(pawn)) return false;
-  // Mutants' preventsMentalBreaks is deferred with mutants.
+  if (pawn.mutant != nullptr && pawn.mutant->prevents_mental_breaks) return false;
   if (pawn.mental_state_def() == &def || (!start.force_wake && !combat::awake(world, pawn))) return false;
   if (!start.forced && !mental_state_can_occur(world, pawn, def)) return false;
   if (pawn.in_mental_state() && !start.transition_silently) recover_from_mental_state(world, ctx, pawn);

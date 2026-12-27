@@ -317,7 +317,7 @@ TEST_CASE("generator: a forced death kills the generated pawn, which passes the 
   CHECK(pawn.dead());
 }
 
-TEST_CASE("generator: creepjoiner and mutant kinds fail before any draw") {
+TEST_CASE("generator: creepjoiners require an explicit request") {
   Scene scene;
   Rand rand = scene.pawn_rand(1);
   try {
@@ -327,10 +327,20 @@ TEST_CASE("generator: creepjoiner and mutant kinds fail before any draw") {
     CHECK(error.last_error() ==
           "Attempted to generate creepjoiner kindDef (LoneGenius) when request didn't enable creepjoiners");
   }
-  CHECK_THROWS_AS(scenario::generate_pawn(scene.world, scene.request("ShamblerSwarmer", scene.pirates), rand),
-                  std::logic_error);
   CHECK(rand.draws() == 0);
   CHECK(pawns_made(scene).live == 0);
+}
+
+TEST_CASE("generator: a mutant uses its replacement jobs, attacks and health condition") {
+  Scene scene;
+  Rand rand = scene.pawn_rand(1);
+  for (const char* kind : {"ShamblerSwarmer", "ShamblerGorehulk", "Ghoul"}) {
+    Pawn& pawn = scenario::generate_pawn(scene.world, scene.request(kind, scene.pirates), rand);
+    REQUIRE(pawn.mutant != nullptr);
+    CHECK(&pawn_tools(pawn) == &pawn.mutant->tools);
+    CHECK(can_attack_while_crawling(pawn) == (pawn.mutant->def_name == "Shambler"));
+    CHECK(std::ranges::any_of(pawn.health.hediffs, [&](const auto& h) { return h.def == pawn.mutant->hediff; }));
+  }
 }
 
 TEST_CASE("generator: the same seeds give the same pawns, other seeds other pawns") {

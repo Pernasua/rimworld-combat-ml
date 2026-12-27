@@ -1,5 +1,7 @@
 #include "rwsim/world/pawn.hpp"
 
+#include <algorithm>
+
 #include <stdexcept>
 
 #include "rwsim/core/ticks.hpp"
@@ -109,8 +111,8 @@ bool in_aggro_mental_state(const Pawn& pawn) {
 }
 
 bool is_colonist(const World& world, const Pawn& pawn) {
-  // Pawn.IsColonist; IsSubhuman is false because mutants are not modelled.
-  return faction_is_player(world, pawn.faction) && humanlike(pawn) && (!pawn.is_slave() || slave_is_secure(pawn));
+  return faction_is_player(world, pawn.faction) && humanlike(pawn) && !is_subhuman(pawn) &&
+         (!pawn.is_slave() || slave_is_secure(pawn));
 }
 
 bool is_free_colonist(const World& world, const Pawn& pawn) { return is_colonist(world, pawn) && pawn.is_freeman(); }
@@ -125,8 +127,9 @@ bool is_colonist_player_controlled(const World& world, const Pawn& pawn) {
 }
 
 bool affected_by_darkness(const World& world, const Pawn& pawn) {
-  // IsColonySubhumanPlayerControlled is false because mutants are not modelled.
-  return pawn.spawned && humanlike(pawn) && !pawn.downed() && is_colonist_player_controlled(world, pawn);
+  if (!pawn.spawned || !humanlike(pawn) || pawn.downed()) return false;
+  const bool colony_mutant = is_subhuman(pawn) && faction_is_player(world, pawn.faction) && pawn.mutant->can_be_drafted;
+  return colony_mutant || is_colonist_player_controlled(world, pawn);
 }
 
 bool is_prisoner_of_colony(const World& world, const Pawn& pawn) {
@@ -189,8 +192,7 @@ bool is_fighting(const Pawn& pawn) {
 }
 
 bool is_wild_man(const Pawn& pawn) {
-  // WildManUtility.IsWildMan; IsSubhuman is false because mutants are not modelled.
-  return kind_def_of(pawn).def_name == "WildMan";
+  return !is_subhuman(pawn) && kind_def_of(pawn).def_name == "WildMan";
 }
 
 bool non_humanlike_or_wild_man(const Pawn& pawn) { return !humanlike(pawn) || is_wild_man(pawn); }
@@ -201,28 +203,54 @@ bool wild_man_should_reach_outside_now(const World& world, const Pawn& pawn) {
   return !pawn.is_prisoner() || pawn.released;
 }
 
+const std::vector<Tool>& pawn_tools(const Pawn& pawn) {
+  if (pawn.mutant != nullptr && !pawn.mutant->tools.empty()) return pawn.mutant->tools;
+  return pawn.def->tools;
+}
+
+bool is_shambler(const Pawn& pawn) { return pawn.mutant != nullptr && pawn.mutant->def_name == "Shambler"; }
+
+bool is_subhuman(const Pawn& pawn) { return pawn.mutant != nullptr && pawn.mutant->considered_subhuman; }
+
+bool breathes_air(const Pawn& pawn) { return pawn.mutant == nullptr || pawn.mutant->breathes_air; }
+
+bool can_attack_while_crawling(const Pawn& pawn) {
+  return pawn.mutant != nullptr && pawn.mutant->can_attack_while_crawling;
+}
+
 bool can_open_doors(const Pawn& pawn) {
-  // Pawn.CanOpenDoors; MutantDef.canOpenDoors is deferred with the mutants.
+  if (pawn.mutant != nullptr) return pawn.mutant->can_open_doors;
   return kind_def_of(pawn).can_open_doors;
 }
 
 bool can_open_any_door(const World& world, const Pawn& pawn) {
-  // Pawn.CanOpenAnyDoor in its order; MutantDef.canOpenAnyDoor is deferred with the mutants.
+  if (pawn.mutant != nullptr && pawn.mutant->can_open_any_door) return true;
   if (wild_man_should_reach_outside_now(world, pawn)) return true;
   if (world.listener != nullptr && world.listener->lord_can_open_any_door(world, pawn)) return true;
   return kind_def_of(pawn).can_open_any_door;
 }
 
+// Pawn_GeneTracker.AffectedByDarkness.
+bool genes_ignore_darkness(const Pawn& pawn) {
+  for (const GeneRecord& gene : pawn.genes) {
+    if (gene_active(pawn, gene) && gene.def->ignore_darkness) return true;
+  }
+  return false;
+}
+
 bool gene_active(const Pawn& pawn, const GeneRecord& gene) {
-  // Gene.Active; MutantDef.disablesGenes is deferred.
+  if (pawn.mutant != nullptr) {
+    const auto& disabled = pawn.mutant->disables_genes;
+    if (std::ranges::find(disabled, gene.def) != disabled.end()) return false;
+  }
   return !gene.overridden && static_cast<float>(age_biological_years(pawn)) >= gene.def->min_age_active;
 }
 
 WorkTags combined_disabled_work_tags(const Pawn& pawn) {
   // Pawn.CombinedDisabledWorkTags with Pawn_StoryTracker.DisabledWorkTagsBackstoryTraitsAndGenes
   // and Pawn_GeneTracker.DisabledWorkTags expanded. Ideoligion roles, quest
-  // parts and mutants are deferred.
-  WorkTags tags = WorkTags::None;
+  // parts are outside the scenario.
+  WorkTags tags = pawn.mutant != nullptr ? pawn.mutant->work_disables : WorkTags::None;
   if (pawn.childhood != nullptr) tags |= pawn.childhood->work_disables;
   if (pawn.adulthood != nullptr) tags |= pawn.adulthood->work_disables;
   for (const TraitRecord& trait : pawn.traits) {

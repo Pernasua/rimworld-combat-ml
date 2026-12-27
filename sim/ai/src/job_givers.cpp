@@ -149,6 +149,8 @@ std::unique_ptr<ThinkNode> plain(ThinkNodeFields& fields, ThinkTreeBuilder&) {
 
 }  // namespace
 
+void add_revenant_job_giver_factories(std::map<std::string, ThinkNodeFactory, std::less<>>& table);
+void add_entity_job_giver_factories(std::map<std::string, ThinkNodeFactory, std::less<>>& table);
 void add_fight_job_giver_factories(std::map<std::string, ThinkNodeFactory, std::less<>>& table);
 void add_move_job_giver_factories(std::map<std::string, ThinkNodeFactory, std::less<>>& table);
 void add_ability_job_giver_factories(std::map<std::string, ThinkNodeFactory, std::less<>>& table);
@@ -160,6 +162,8 @@ void add_mortar_job_giver_factories(std::map<std::string, ThinkNodeFactory, std:
 
 void add_job_giver_factories(std::map<std::string, ThinkNodeFactory, std::less<>>& table) {
   add_fight_job_giver_factories(table);
+  add_entity_job_giver_factories(table);
+  add_revenant_job_giver_factories(table);
   add_move_job_giver_factories(table);
   add_ability_job_giver_factories(table);
   add_suppression_think_node_factories(table);

@@ -62,12 +62,14 @@ TEST_CASE("TerrainGrid reads Soil until a cell is set, and RoofGrid has no roof 
   const TerrainDef* bridge = &pack.get<TerrainDef>("Bridge");
   terrain.set_terrain({1, 1}, bridge);
   CHECK(terrain.terrain_at(Cell(1, 1)) == bridge);
-  // TerrainGrid.DoTerrainChangedEffects can destroy a plant the new terrain
-  // cannot hold; it is not ported, so a cell with a plant refuses the change.
-  // An item there is left alone by those effects.
-  scene.spawn_new("Plant_Grass", {5, 5});
+  // TerrainGrid.DoTerrainChangedEffects needs the world to destroy a plant.
+  terrain.set_terrain({5, 5}, soil);
+  Thing& grass = scene.spawn_new("Plant_Grass", {5, 5});
   CHECK_THROWS_AS(terrain.set_terrain({5, 5}, concrete), std::logic_error);
   CHECK(terrain.terrain_at(Cell(5, 5)) == soil);
+  terrain.set_terrain({5, 5}, &pack.get<TerrainDef>("InsectSludge"), &scene.world);
+  CHECK(grass.destroyed);
+  CHECK(terrain.under_terrain_at(Cell(5, 5)) == soil);
   scene.spawn_new("Steel", {6, 5});
   terrain.set_terrain({6, 5}, concrete);
   CHECK(terrain.terrain_at(Cell(6, 5)) == concrete);

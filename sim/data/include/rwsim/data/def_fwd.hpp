@@ -44,6 +44,7 @@
   X(TerrainDef)                 \
   X(RoofDef)                    \
   X(WeatherDef)                 \
+  X(MutantDef)                  \
   X(PawnKindDef)                \
   X(PawnGroupKindDef)           \
   X(BossDef)                    \

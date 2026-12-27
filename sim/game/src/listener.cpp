@@ -21,6 +21,8 @@
 #include "rwsim/combat/ce_fire.hpp"
 #include "rwsim/combat/ce_suppression.hpp"
 #include "rwsim/combat/combat.hpp"
+#include "rwsim/ai/anomaly.hpp"
+#include "rwsim/combat/devourer.hpp"
 #include "rwsim/combat/disruptor_flare.hpp"
 #include "rwsim/combat/equipment.hpp"
 #include "rwsim/combat/explosion.hpp"
@@ -124,6 +126,7 @@ void GameListener::harm_clamor(World& world, Pawn& pawn) {
 // ---- Health state ---------------------------------------------------------------
 
 void GameListener::pawn_downed(World& world, Pawn& pawn, const DamageInfo* dinfo) {
+  if (pawn.combat.digestion) combat::finish_digestion(world, pawn, true);
   // Pawn_HealthTracker.MakeDowned: the mental state recovery and the mind's
   // droppedWeapon and crawl break; then, for a spawned pawn,
   // Pawn.DropAndForbidEverything(keepInventoryAndEquipmentIfInBed: true,
@@ -258,6 +261,8 @@ void GameListener::pawn_pre_death(World& world, Pawn& pawn, const DamageInfo* di
 }
 
 void GameListener::pawn_died(World& world, Pawn& pawn, const DamageInfo* dinfo) {
+  release_revenant_victims(world, pawn);
+  if (pawn.combat.digestion) combat::finish_digestion(world, pawn, true);
   ai_on_pawn_died(world, ai_, pawn, dinfo);
   // Thing.DeSpawnOrDeselect.
   const bool was_spawned = pawn.spawned;
@@ -442,6 +447,7 @@ void GameListener::clamor_heard(World& world, Pawn& hearer, Thing& source, const
 }
 
 void GameListener::pawn_used_verb(World& world, Pawn& pawn, const VerbRef& verb, const LocalTarget& target) {
+  sightstealer_used_verb(world, pawn);
   update_pyro_verb_thought(world, pawn, verb, target);
   if (tap_ != nullptr) tap_->pawn_used_verb(world, pawn, verb, target);
 }
@@ -595,6 +601,13 @@ void GameListener::ce_clear_current_job(Pawn& pawn) {
 }
 
 // ---- Jumps ------------------------------------------------------------------------
+
+void GameListener::devourer_swallowed(World& world, Pawn& devourer, Pawn& victim) {
+  StartJobParams params;
+  params.last_job_end_condition = JobCondition::InterruptForced;
+  start_job(world, ai_, devourer, make_job(ai_, job_def(world, "DevourerDigest")), params);
+  if (tap_ != nullptr) tap_->devourer_swallowed(world, devourer, victim);
+}
 
 void GameListener::pawn_flyer_take_off(World& world, Pawn& pawn) {
   ai_on_pawn_flyer_take_off(world, ai_, pawn);

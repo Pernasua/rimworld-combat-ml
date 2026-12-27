@@ -357,6 +357,8 @@ struct WorldListener {
   // controller, so it lands undrafted); then Pawn_JobTracker.RestoreCapturedJobs
   // with the captured queue and CheckForJobOverride(0, ignoreQueue: false).
   virtual void pawn_flyer_landed(World&, Pawn&, bool was_drafted, bool could_fire_at_will) {}
+  // CompDevourer.StartDigesting starts a DevourerDigest job after taking its victim off the map.
+  virtual void devourer_swallowed(World&, Pawn& devourer, Pawn& victim) {}
 
   // CombatExtended.Verb_MeleeAttackCE.ApplyMeleeDamageToTarget: an animal's
   // critical knocked the pawn down. After combat set its Stance_Cooldown,

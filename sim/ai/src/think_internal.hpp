@@ -35,6 +35,7 @@ class ThinkNodeFields {
   std::string string(std::string_view key, std::string fallback = {});
   std::vector<std::string> strings(std::string_view key);
   IntRange int_range(std::string_view key, IntRange fallback);
+  FloatRange float_range(std::string_view key, FloatRange fallback);
   template <NamedEnum E>
   E enumeration(std::string_view key, E fallback) {
     const Json* value = take(key);

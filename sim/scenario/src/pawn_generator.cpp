@@ -150,10 +150,21 @@ Pawn* try_generate_new_pawn(World& world, const PawnGenerationRequest& request, 
   if (!ignore_validator && request.validator_post_gear && !request.validator_post_gear(pawn)) {
     return discard("Generated pawn didn't pass validator check (post-gear).");
   }
-  // Faction.Notify_PawnJoined logs an error for a humanlike in a faction
-  // that is not humanlike; mutants, creepjoiners and duplicates, which it
-  // excuses, are not generated here.
-  if (request.faction != nullptr && race.humanlike() && !request.faction->def->humanlike_faction && !pawn.dead()) {
+  // MutantUtility.SetFreshPawnAsMutant. Turning adds the mutant's abilities. A shambler
+  // retains its old abilities, but JobGiver_ShamblerFight never uses them.
+  if (kind.mutant != nullptr) {
+    pawn.mutant = kind.mutant;
+    const MutantDef& mutant = *pawn.mutant;
+    for (const AbilityDef* ability : mutant.abilities) combat::gain_ability(pawn, *ability);
+    for (const HediffDef* def : mutant.removes_hediffs) {
+      if (const auto* hediff = health::first_hediff_of_def(pawn, *def)) health::remove_hediff(world, pawn, hediff->load_id);
+    }
+    health::add_hediff(world, pawn, *mutant.hediff);
+    if (!mutant.gives_hediffs.empty()) health::add_starting_hediffs(world, pawn, mutant.gives_hediffs);
+  }
+  // Faction.Notify_PawnJoined permits mutant humanlikes in an entity faction.
+  if (request.faction != nullptr && race.humanlike() && pawn.mutant == nullptr &&
+      !request.faction->def->humanlike_faction && !pawn.dead()) {
     throw std::logic_error("Humanlike pawn of " + kind.def_name + " was added to non-humanlike faction " +
                            request.faction->def->def_name);
   }
@@ -177,10 +188,6 @@ Pawn& generate_pawn(World& world, const PawnGenerationRequest& request, Rand& ra
     throw PawnGenerationError(
         "Attempted to generate creepjoiner kindDef (" + kind.def_name + ") when request didn't enable creepjoiners",
         request);
-  }
-  if (!kind.mutant.empty()) {
-    throw std::logic_error("PawnGenerator: " + kind.def_name + " is a mutant kind (" + kind.mutant +
-                           "), and MutantUtility.SetFreshPawnAsMutant is deferred");
   }
   std::optional<GenesInOrder> genes_in_order;
   if (kind.race->race->humanlike()) genes_in_order.emplace(world.pack());

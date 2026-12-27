@@ -96,6 +96,9 @@ struct HediffRecord {
   bool disappears_disabled = false;
   // HediffComp_SeverityPerDay.severityPerDay.
   float severity_per_day = 0.0f;
+  float severity_per_second = 0.0f;
+  // Only Hediff_RapidRegeneration consumes this pool.
+  float regeneration_hp = 100.0f;
   // HediffComp_HealPermanentWounds.ticksToHeal.
   int ticks_to_heal = 0;
   // Hediff_Level.level (Hediff_Psylink).

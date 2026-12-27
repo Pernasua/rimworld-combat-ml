@@ -474,7 +474,7 @@ void generate_initial_hediffs(Rand& rand, World& world, Pawn& pawn, const PawnGe
     // and AddBlindness for a pawn past babyhood, are deferred; with no
     // ideoligion the game's two return before drawing.
     generate_fertility_hediffs(rand, world, pawn);
-    if (!kind.starting_hediffs.empty() && !newborn) health::add_starting_hediffs(world, pawn);
+    if (!kind.starting_hediffs.empty() && !newborn) health::add_starting_hediffs(world, pawn, kind.starting_hediffs);
     if (((request.allow_dead || request.force_dead) && pawn.dead()) || request.allow_downed || request.force_dead ||
         !pawn.downed()) {
       break;

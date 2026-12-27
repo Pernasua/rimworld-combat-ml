@@ -138,15 +138,15 @@ TEST_CASE("the vanilla humanlike trees build with the unmodeled classes pinned")
   options.trees = {"Humanlike", "HumanlikeConstant"};
   const ThinkTrees trees = build_think_trees(*scene.pack, {}, options);
   const std::vector<std::string> unmodeled{
-      "JobGiver_AIFollowEscortee", "JobGiver_AISapper", "JobGiver_Autofeed", "JobGiver_Berserk_Warcall",
+      "JobGiver_AIFollowEscortee", "JobGiver_AISapper", "JobGiver_AIWaitAmbush", "JobGiver_Autofeed", "JobGiver_Berserk_Warcall",
       "JobGiver_BingeDrug",
       "JobGiver_BingeFood", "JobGiver_BoardOrLeaveGravship", "JobGiver_BringBabyToSafety",
       "JobGiver_CubeSculpting", "JobGiver_DoLovin", "JobGiver_DropRandomGearOrApparel",
       "JobGiver_DropUnusedInventory", "JobGiver_DyeHair", "JobGiver_ExitMapNearDutyTarget",
-      "JobGiver_FireStartingSpree", "JobGiver_FleeAllPawns", "JobGiver_FleeFire", "JobGiver_FleeTerror",
+      "JobGiver_FireStartingSpree", "JobGiver_FleeAllPawns", "JobGiver_FleeFire",
       "JobGiver_FollowRoper", "JobGiver_GetAgeReversal", "JobGiver_GetDeathrest", "JobGiver_GetFood",
       "JobGiver_GetHemogen", "JobGiver_GetJoy", "JobGiver_GetJoyInBed", "JobGiver_GetNeuralSupercharge",
-      "JobGiver_GetRest", "JobGiver_HaulCorpseToPublicPlace", "JobGiver_IdleJoy",
+      "JobGiver_GetRest", "JobGiver_GotoTravelDestination", "JobGiver_HaulCorpseToPublicPlace", "JobGiver_IdleJoy",
       "JobGiver_InducePrisonerToEscape", "JobGiver_InduceSlaveToRebel", "JobGiver_InsultingSpree",
       "JobGiver_KeepLyingDown", "JobGiver_Learn", "JobGiver_Meditate",
       "JobGiver_MeditateInBed", "JobGiver_MoveDrugsToInventory", "JobGiver_MurderousRage",

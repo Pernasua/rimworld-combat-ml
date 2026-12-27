@@ -1,4 +1,5 @@
 #include "rwsim/combat/combat.hpp"
+#include "rwsim/combat/turret.hpp"
 #include "rwsim/combat/apparel_verbs.hpp"
 #include "internal.hpp"
 #include "ability_internal.hpp"
@@ -86,7 +87,7 @@ std::vector<VerbDefinition> pawn_definitions(const World& world, const Pawn& paw
   if (pawn.def == nullptr) throw std::logic_error(describe(pawn) + " has no ThingDef for combat verbs");
 
   std::vector<VerbDefinition> result;
-  append_def_verbs(world, result, pawn.id, VerbSource::Native, -1, pawn.def->verbs, pawn.def->tools, nullptr,
+  append_def_verbs(world, result, pawn.id, VerbSource::Native, -1, pawn.def->verbs, pawn_tools(pawn), nullptr,
                    std::nullopt, true);
 
   for (Thing* equipment : pawn.equipment) {
@@ -378,7 +379,7 @@ std::optional<VerbDefinition> resolve_pawn_verb(const World& world, const Pawn& 
   switch (ref.source) {
     case VerbSource::Native:
       if (ref.owner != pawn.id || ref.hediff_load_id != -1) return std::nullopt;
-      return def_verb_at(world, ref, pawn.def->verbs, pawn.def->tools, nullptr, std::nullopt, true);
+      return def_verb_at(world, ref, pawn.def->verbs, pawn_tools(pawn), nullptr, std::nullopt, true);
     case VerbSource::Equipment:
       if (ref.hediff_load_id != -1) return std::nullopt;
       for (Thing* equipment : pawn.equipment) {
@@ -602,7 +603,8 @@ std::vector<VerbRef> available_verbs(World& world, Pawn& pawn) {
   return result;
 }
 
-std::optional<VerbRef> try_get_attack_verb(World& world, Pawn& pawn, Thing* target, bool allow_manual_cast_weapons) {
+std::optional<VerbRef> try_get_attack_verb(World& world, Pawn& pawn, Thing* target, bool allow_manual_cast_weapons,
+                                             bool allow_turrets) {
   if (Thing* weapon = primary(pawn)) {
     const std::optional<VerbDefinition> verb = detail::equipment_primary_verb(world, *weapon);
     if (!verb) throw std::logic_error(describe(*weapon) + " has no primary verb");
@@ -626,6 +628,10 @@ std::optional<VerbRef> try_get_attack_verb(World& world, Pawn& pawn, Thing* targ
         return apparel_verb;
       }
     }
+  }
+  // Pawn.TryGetAttackVerb checks CompTurretGun after equipment and apparel, before melee.
+  if (allow_turrets) {
+    if (const auto gun = mounted_gun(world, pawn); gun && verb_available(world, pawn, *gun)) return gun;
   }
   if (kind_def_of(pawn).can_melee_attack) return try_get_melee_verb(world, pawn, target);
   return std::nullopt;

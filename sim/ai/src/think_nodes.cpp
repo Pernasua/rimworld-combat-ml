@@ -345,6 +345,28 @@ std::unique_ptr<Conditional> conditional(ThinkNodeFields& fields, Conditional::P
 }
 
 void add_conditions(Table& table) {
+  table["ThinkNode_ConditionalRevenantState"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+    auto node = conditional(f, [](World&, AiContext&, Pawn& p, const Conditional& c) {
+      using State = MindState::RevenantState;
+      switch (p.ai.mind.revenant_state) {
+        case State::Wander: return c.state_class == "Wander";
+        case State::Attack: return c.state_class == "Attack";
+        case State::Escape: return c.state_class == "Escape";
+        case State::Sleep: return c.state_class == "Sleep";
+      }
+      return false;
+    });
+    node->state_class = f.string("state");
+    return node;
+  };
+  table["ThinkNode_ConditionalSentryDroneMode"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+    auto node = conditional(f, [](World& w, AiContext&, Pawn& p, const Conditional& c) {
+      const bool attacking = w.tick() - p.ai.mind.sentry_last_sensed_tick < 3600;
+      return attacking == (c.state_class == "Attack");
+    });
+    node->state_class = f.string("mode");
+    return node;
+  };
   table["ThinkNode_ConditionalDowned"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
     return conditional(f, [](World&, AiContext&, Pawn& p, const Conditional&) { return p.downed(); });
   };
@@ -686,12 +708,16 @@ void add_structure(Table& table) {
 // trait behaviours, and the mental states other than PanicFlee, Berserk and
 // WanderConfused (docs/ARCHITECTURE.md, ai Deferred).
 constexpr std::string_view kUnmodeledClasses[] = {
+    // The encounter starts with active attackers. No holding platforms, staged travel or patrol routes.
+    "ThinkNode_ActivityModePassive", "JobGiver_ActivityDormant", "JobGiver_NociosphereDepart",
+    "ThinkNodeConditional_EscapingHoldingPlatform", "JobGiver_EscapingHoldingPlatform",
+    "JobGiver_GotoTravelDestination", "JobGiver_SentryPatrol", "JobGiver_AIWaitAmbush",
     "JobGiver_AISapper", "JobGiver_Autofeed", "JobGiver_Berserk_Warcall", "JobGiver_BingeDrug",
     "JobGiver_BingeFood", "JobGiver_BoardOrLeaveGravship", "JobGiver_BringBabyToSafety",
     "JobGiver_CubeSculpting", "JobGiver_DoLovin",
     "JobGiver_DropRandomGearOrApparel", "JobGiver_DropUnusedInventory", "JobGiver_DyeHair",
     "JobGiver_FireStartingSpree", "JobGiver_FleeAllPawns",
-    "JobGiver_FleeFire", "JobGiver_FleeTerror", "JobGiver_FollowRoper",
+    "JobGiver_FleeFire", "JobGiver_FollowRoper",
     "JobGiver_GetAgeReversal", "JobGiver_GetDeathrest", "JobGiver_GetFood",
     "JobGiver_GetHemogen", "JobGiver_GetJoy", "JobGiver_GetJoyInBed",
     "JobGiver_GetNeuralSupercharge", "JobGiver_GetRest", "JobGiver_HaulCorpseToPublicPlace",

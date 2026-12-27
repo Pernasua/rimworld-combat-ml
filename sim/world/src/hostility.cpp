@@ -12,6 +12,7 @@
 #include "rwsim/world/attack_targets_cache.hpp"
 #include "rwsim/world/faction.hpp"
 #include "rwsim/world/invisibility.hpp"
+#include "rwsim/world/listener.hpp"
 #include "rwsim/world/mannable.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/mech_power_cell.hpp"
@@ -261,16 +262,26 @@ bool threat_disabled_because_non_aggressive_roamer(const World& world, const Paw
   return true;
 }
 
+bool crawling_attacker(const World& world, const Pawn& pawn) {
+  return pawn.downed() && can_attack_while_crawling(pawn) && pawn.ai.cur_job &&
+         pawn.ai.cur_job->def->is_crawling_if_downed && world.listener != nullptr &&
+         world.listener->pawn_can_crawl(world, pawn);
+}
+
+bool attack_target_available(const World& world, const Thing& target) {
+  if (target.destroyed || !target.spawned) return false;
+  const Pawn* pawn = as_pawn(target);
+  return !pawn || (!pawn->dead() && (!pawn->downed() || !threat_disabled(world, *pawn, nullptr)));
+}
+
 bool threat_disabled(const World& world, const Thing& target, const Pawn* disabled_for) {
   if (const Pawn* pawn = as_pawn(target)) {
     // Pawn.ThreatDisabled; the rules it needs state for that the sim does not
-    // model are under "Deferred (world)" in docs/ARCHITECTURE.md. A downed pawn
-    // is always disabled: CanAttackWhileCrawling is false outside mutants, and
-    // the starving exception reads the food need, which is out of scope.
+    // model are under "Deferred (world)" in docs/ARCHITECTURE.md.
     if (!pawn->spawned) return true;
     if (pawn->ai.mind.duty.has_value() && pawn->ai.mind.duty->def->threat_disabled) return true;
     if (!pawn->ai.mind.active) return true;
-    if (pawn->downed()) return true;
+    if (pawn->downed() && !crawling_attacker(world, *pawn)) return true;
     if (is_psychologically_invisible(world, *pawn)) return true;
     if (threat_disabled_because_non_aggressive_roamer(world, *pawn, disabled_for)) return true;
     if (disabled_for != nullptr && threat_disabled_because_non_aggressive_roamer(world, *disabled_for, pawn)) {

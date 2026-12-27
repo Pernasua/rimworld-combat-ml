@@ -46,7 +46,7 @@ void add_unique(std::vector<int>& entries, int value) {
 
 bool vacuum_immune_race(const Pawn& pawn) {
   const auto& race = race_props(pawn);
-  return race.is_mechanoid() || !race.is_flesh();
+  return race.is_mechanoid() || !race.is_flesh() || !breathes_air(pawn);
 }
 
 float vacuum_resistance(const Pawn& pawn) {

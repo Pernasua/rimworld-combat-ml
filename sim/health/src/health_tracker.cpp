@@ -53,12 +53,13 @@ int random_load_id(const Pawn& pawn, Rand& rand, Pred pred) {
 }
 
 // The death on downed chance of Pawn_HealthTracker.CheckForStateChange, first
-// match wins. The mutant chance does not apply (no mutants), and the entity
+// match wins. The entity
 // curve over StorytellerUtility.DefaultThreatPointsNow is skipped because the
 // model has no threat points, so entities take the humanlike curve.
 float death_on_downed_chance(const World& world, const Pawn& pawn, bool cannot_die) {
   const HealthState& health = pawn.health;
   if (health.override_death_on_downed_chance >= 0.0f) return health.override_death_on_downed_chance;
+  if (pawn.mutant != nullptr && pawn.mutant->death_on_downed_chance >= 0.0f) return pawn.mutant->death_on_downed_chance;
   if (cannot_die && is_player_faction(world, pawn.faction)) return 0.0f;
   const PawnKindDef& kind = kind_def_of(pawn);
   if (kind.override_death_on_downed_chance) return *kind.override_death_on_downed_chance;
@@ -116,6 +117,7 @@ void restore_part_recursive(World& world, Pawn& pawn, const BodyPartRecord& part
 void make_downed(World& world, Pawn& pawn, const DamageInfo* dinfo) {
   if (pawn.downed()) return;
   pawn.health.state = PawnHealthState::Down;
+  pawn.flight.force_land();
   listener(world).pawn_downed(world, pawn, dinfo);
 }
 
@@ -186,6 +188,12 @@ void regenerate(World& world, Pawn& pawn, Rand& rand) {
       const float healed = mathf::min(amount, injury->severity);
       amount -= healed;
       heal(world, pawn, rand, load_id, healed);
+      // Hediff_RapidRegeneration.Notify_Regenerated consumes the health actually restored.
+      for (HediffRecord& hediff : pawn.health.hediffs) {
+        if (hediff.def->hediff_class == "Hediff_RapidRegeneration") {
+          hediff.regeneration_hp = mathf::max(0.0f, hediff.regeneration_hp - healed);
+        }
+      }
       if (amount <= 0.0f) break;
     }
   }

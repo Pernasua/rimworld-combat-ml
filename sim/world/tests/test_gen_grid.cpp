@@ -97,7 +97,10 @@ TEST_CASE("walkable and standable read the Normal and FenceBlocked grids and the
   CHECK(gen_grid::walkable_by({5, 5}, m, nullptr));
   CHECK(gen_grid::standable_by({8, 5}, m, &muffalo));
   CHECK(!gen_grid::standable_by({7, 5}, m, &colonist));
-  CHECK_THROWS_AS(gen_grid::walkable_by({5, 5}, m, &s.make_pawn("Chicken", s.colony)), std::logic_error);
+  Pawn& chicken = s.make_pawn("Chicken", s.colony);
+  CHECK(!gen_grid::walkable_by({5, 5}, m, &chicken));
+  chicken.flight.start();
+  CHECK(gen_grid::walkable_by({5, 5}, m, &chicken));
   CHECK(gen_grid::impassable({6, 5}, m));
   CHECK(!gen_grid::impassable({5, 5}, m));
 }

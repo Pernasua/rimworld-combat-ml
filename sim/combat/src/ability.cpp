@@ -328,7 +328,7 @@ bool can_target(const World& world, const TargetingParameters& params, LocalTarg
     }
     if (!non_humanlike_or_wild_man(pawn) && !params.can_target_humans) return false;
     if (!params.can_target_entities && race.is_anomaly_entity()) return false;
-    // Pawn.IsSubhuman needs Anomaly mutants: no pawn is one.
+    if (!params.can_target_subhumans && is_subhuman(pawn)) return false;
     if (params.only_target_controlled_pawns && !is_colonist_player_controlled(world, pawn)) return false;
     if (params.only_target_colonists && (!is_colonist(world, pawn) || pawn.host_faction != kNoFaction)) return false;
     if (params.only_target_prisoners_of_colony && !is_prisoner_of_colony(world, pawn)) return false;
@@ -400,10 +400,13 @@ VerbDefinition ability_verb_definition(const Pawn& pawn, const AbilityState& abi
 bool supported_ability_verb_class(const VerbProperties& properties) {
   return properties.verb_class == "Verb_CastAbility" || properties.verb_class == "Verb_CastPsycast" ||
          properties.verb_class == "Verb_AbilityShoot" || properties.verb_class == "Verb_AbilityShootCE" ||
+         properties.verb_class == "Verb_EntitySkip" ||
          is_jump_ability_verb(properties) || is_touch_ability_verb(properties);
 }
 
-bool is_jump_ability_verb(const VerbProperties& properties) { return properties.verb_class == "Verb_CastAbilityJump"; }
+bool is_jump_ability_verb(const VerbProperties& properties) {
+  return properties.verb_class == "Verb_CastAbilityJump" || properties.verb_class == "Verb_CastAbilityConsumeLeap";
+}
 
 bool is_touch_ability_verb(const VerbProperties& properties) {
   return properties.verb_class == "Verb_CastAbilityTouch";
@@ -429,9 +432,10 @@ bool try_cast_shot_ability(World& world, Pawn& caster, const VerbDefinition& def
   const bool jump = is_jump_ability_verb(verb_props(*ability));
   const bool activated = activate(world, caster, *ability, target, destination);
   if (!jump || !activated) return activated;
-  // Verb_CastAbilityJump.TryCastShot: after the base, JumpUtility.DoJump with
-  // no reloadable comp, in the verb's JumpFlyerDef (ThingDefOf.PawnFlyer).
-  return do_jump(world, caster, target, nullptr, &world.pack().get<ThingDef>("PawnFlyer"));
+  // Verb_CastAbilityConsumeLeap overrides JumpFlyerDef and acts on its original target on landing.
+  const bool consume = definition.properties->verb_class == "Verb_CastAbilityConsumeLeap";
+  const auto& flyer = world.pack().get<ThingDef>(consume ? "PawnFlyer_ConsumeLeap" : "PawnFlyer");
+  return do_jump(world, caster, target, nullptr, &flyer);
 }
 
 void ability_cast_starting_without_warmup(World& world, Pawn& caster, VerbRef ref) {
@@ -469,6 +473,7 @@ void gain_ability(Pawn& pawn, const AbilityDef& def) {
   ability.verb.ref = VerbRef{pawn.id, VerbSource::Ability, 0, -1, ability.id};
   ability.verb.verb_props_index = 0;
   ability.verb.is_melee_attack = properties.is_melee_attack();
+  if (properties.is_ce_launch_verb()) ability.verb.ce.emplace();
   if (def.charges > 0) {
     ability.max_charges = def.charges;
     ability.charges = def.charges;
@@ -565,8 +570,11 @@ std::vector<const AbilityState*> all_abilities_for_reading(const Pawn& pawn) {
   for (const AbilityState& ability : pawn.combat.abilities.abilities) result.push_back(&ability);
   // The primary's CompEquippableAbility.
   if (const AbilityState* equipped = checked_equipment_ability(pawn)) result.push_back(equipped);
-  // Mutant, royal title and ideoligion role abilities are deferred
-  // (docs/ARCHITECTURE.md, Deferred (combat)).
+  // Pawn_AbilityTracker.AllAbilitiesForReading applies this after collecting all sources.
+  if (pawn.mutant != nullptr && !pawn.mutant->ability_whitelist.empty()) {
+    const auto& allowed = pawn.mutant->ability_whitelist;
+    std::erase_if(result, [&](const AbilityState* a) { return std::ranges::find(allowed, a->def) == allowed.end(); });
+  }
   dotnet::sort(result, [](const AbilityState* a, const AbilityState* b) {
     const int category_a = a->def->category != nullptr ? a->def->category->display_order : 0;
     const int category_b = b->def->category != nullptr ? b->def->category->display_order : 0;
@@ -724,6 +732,12 @@ bool can_apply_on(World& world, Pawn& pawn, const AbilityState& ability, LocalTa
   const VerbProperties& properties = verb_props(ability);
   if (!properties.targetable && properties.target_params.can_target_self) return target.thing == &pawn;
   return true;
+}
+
+bool can_target_with_ability(World& world, Pawn& pawn, const AbilityState& ability, LocalTarget target,
+                             bool require_ready) {
+  return detail::can_target(world, verb_props(ability).target_params, target) &&
+         can_apply_on(world, pawn, ability, target) && (!require_ready || ai_can_target_now(world, pawn, ability, target));
 }
 
 bool ai_can_target_now(World& world, Pawn& pawn, const AbilityState& ability, LocalTarget target) {

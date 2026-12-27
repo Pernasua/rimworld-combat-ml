@@ -6,6 +6,7 @@
 #include <string>
 #include <utility>
 
+#include "revenant.hpp"
 #include "rwsim/ai/ai_context.hpp"
 #include "rwsim/ai/attack_target_finder.hpp"
 #include "rwsim/ai/gear.hpp"
@@ -15,6 +16,7 @@
 #include "rwsim/ai/toils.hpp"
 #include "rwsim/combat/ce_suppression.hpp"
 #include "rwsim/combat/combat.hpp"
+#include "rwsim/combat/devourer.hpp"
 #include "rwsim/combat/equipment.hpp"
 #include "rwsim/combat/fire.hpp"
 #include "rwsim/core/gen_hash.hpp"
@@ -842,6 +844,25 @@ bool ingesting_from_inventory(const Pawn& pawn) {
 
 namespace {
 
+class JobDriver_DevourerDigest final : public JobDriver {
+ public:
+  using JobDriver::JobDriver;
+  bool try_make_pre_toil_reservations(bool) override { return true; }
+
+ protected:
+  std::vector<std::unique_ptr<Toil>> make_new_toils() override {
+    const auto& digestion = pawn().combat.digestion;
+    auto wait = toils::wait(*this, digestion ? digestion->duration : 0);
+    wait->add_end_condition([this] {
+      return pawn().combat.digestion ? JobCondition::Ongoing : JobCondition::Incompletable;
+    });
+    wait->add_finish_action([this] { combat::finish_digestion(world(), pawn()); });
+    std::vector<std::unique_ptr<Toil>> toils;
+    toils.push_back(std::move(wait));
+    return toils;
+  }
+};
+
 using DriverFactory = std::shared_ptr<JobDriver> (*)(World&, AiContext&, Pawn&, const Job&);
 
 template <class T>
@@ -883,6 +904,11 @@ const std::map<std::string, DriverFactory, std::less<>>& driver_registry() {
       {"JobDriver_Carried", &make<JobDriver_Carried>},
       {"JobDriver_CarryDownedPawn", &make<JobDriver_CarryDownedPawn>},
       {"JobDriver_CastAbility", &make<JobDriver_CastAbility>},
+      {"JobDriver_DevourerDigest", &make<JobDriver_DevourerDigest>},
+      {"JobDriver_RevenantAttack", &make<JobDriver_Revenant>},
+      {"JobDriver_RevenantEscape", &make<JobDriver_Revenant>},
+      {"JobDriver_RevenantWander", &make<JobDriver_Revenant>},
+      {"JobDriver_RevenantSleep", &make<JobDriver_Revenant>},
       {"JobDriver_CastAbilityMelee", &make<JobDriver_CastAbilityMelee>},
       {"JobDriver_CastJump", &make<JobDriver_CastJump>},
       {"JobDriver_CastVerbOnce", &make<JobDriver_CastVerbOnce>},

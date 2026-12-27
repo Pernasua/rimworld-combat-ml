@@ -31,6 +31,8 @@
 
 namespace rwsim {
 
+struct Pawn;
+
 // Where a verb comes from: the pawn's own VerbTracker (Pawn.verbTracker: the
 // race's verbs and tools), a weapon's CompEquippable, an apparel's verb comp,
 // a HediffComp_VerbGiver, Pawn_MeleeVerbs_TerrainSource, the pawn's
@@ -209,8 +211,9 @@ struct StunHandlerState {
   std::vector<std::pair<const DamageDef*, int>> adaptation_ticks_left;
   bool disable_rotation = false;
 
-  // StunHandler.Stunned; Hypnotized needs Anomaly's hypnosis, which is not modelled.
-  bool stunned() const { return stun_ticks_left > 0; }
+  // GameComponent_Anomaly.Hypnotize is independent of physical and EMP stuns.
+  int hypnosis_ticks_left = 0;
+  bool stunned() const { return stun_ticks_left > 0 || hypnosis_ticks_left > 0; }
 };
 
 // RimWorld.CompShield, kept on the wearer so a shield's energy and reset
@@ -328,6 +331,14 @@ struct CombatState {
 
   std::optional<ShieldState> shield;
   std::optional<MountedTurretState> mounted_turret;
+  // CompDevourer stores the victim in a ThingOwner for the duration of the digest job.
+  struct Digestion {
+    Pawn* victim;
+    int ticks;
+    int duration;
+    bool was_drafted;
+  };
+  std::optional<Digestion> digestion;
 
   // CompAttachBase.attachments of the pawn (BasePawn carries the comp): the
   // fires attached to it, in attach order. FireUtility.TryAttachFire attaches
@@ -687,6 +698,7 @@ struct ApparelChargesState {
 // each (game's Simulation::do_tick).
 struct PawnFlyerState {
   Thing* flying_thing = nullptr;
+  Pawn* consume_target = nullptr;
   Vector3 start_vec;
   Cell dest_cell = Cell::invalid();
   float flight_distance = 0.0f;

@@ -210,10 +210,25 @@ StateGraph LordJob_ManTurrets::create_graph(World&, AiContext&, SeededRand&) {
 
 // ---- Lord toils --------------------------------------------------------------
 
+// Scenario assault squads can contain different kinds. Use the actual entity
+// assault duty for each pawn, while the squad retains one shared lord.
+static std::string_view assault_duty(const Pawn& pawn) {
+  if (is_shambler(pawn)) return "ShamblerSwarm";
+  const auto* main = race_props(pawn).think_tree_main;
+  if (!main) return "AssaultColony";
+  const auto& tree = main->def_name;
+  if (tree == "Gorehulk") return "GorehulkAssault";
+  if (tree == "Devourer") return "DevourerAssault";
+  if (tree == "Fleshbeast") return "FleshbeastAssault";
+  if (tree == "Sightstealer") return "SightstealerAssault";
+  if (tree == "Chimera") return "ChimeraAttack";
+  return "AssaultColony";
+}
+
 void LordToil_AssaultColony::update_all_duties(World& world, AiContext& ctx) {
-  const DutyDef& assault = duty_def(world, "AssaultColony");
   for (std::size_t i = 0; i < lord->owned_pawns.size(); ++i) {
     Pawn& pawn = *lord->owned_pawns[i];
+    const DutyDef& assault = duty_def(world, assault_duty(pawn));
     if (pawn.ai.mind.duty.has_value() && pawn.ai.mind.duty->def == &assault) continue;
     Duty duty;
     duty.def = &assault;

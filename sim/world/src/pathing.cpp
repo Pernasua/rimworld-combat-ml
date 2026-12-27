@@ -8,16 +8,14 @@
 #include "rwsim/world/gen_adj.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
-#include "rwsim/world/stat_source.hpp"
 #include "rwsim/world/thing.hpp"
 #include "rwsim/world/traverse_parms.hpp"
 #include "rwsim/world/world.hpp"
 
 namespace rwsim {
 
-Pathing::Pathing(const Map& map) : map_(&map) {
+Pathing::Pathing(const Map& map) {
   for (const PathGridDef& def : map.world().pack().defs<PathGridDef>()) {
-    if (def.flying) continue;
     if (def.worker_type != "PathGrid") {
       throw std::logic_error("the path grid " + def.def_name + " has the worker " + def.worker_type +
                              ", which the sim does not have");
@@ -26,15 +24,15 @@ Pathing::Pathing(const Map& map) : map_(&map) {
   }
   for (const PathingContext& context : contexts_) {
     if (context.path_grid.def().def_name == "Normal") normal_ = &context;
+    if (context.path_grid.def().def_name == "Flying") flying_ = &context;
     if (context.path_grid.def().def_name == "FenceBlocked") fence_blocked_ = &context;
   }
-  if (normal_ == nullptr || fence_blocked_ == nullptr) {
-    throw std::logic_error("the pack lacks the Normal or the FenceBlocked path grid");
+  if (!normal_ || !fence_blocked_ || !flying_) {
+    throw std::logic_error("the pack requires Normal, FenceBlocked and Flying path grids");
   }
 }
 
 const PathingContext& Pathing::get(const PathGridDef& def) const {
-  if (def.flying) throw std::logic_error("the path grid " + def.def_name + " is for flying pawns, which is deferred");
   for (const PathingContext& context : contexts_) {
     if (&context.path_grid.def() == &def) return context;
   }
@@ -47,13 +45,7 @@ const PathingContext& Pathing::for_traverse_parms(const TraverseParms& parms) co
 
 const PathingContext& Pathing::for_pawn(const Pawn* pawn) const {
   if (pawn == nullptr) return *normal_;
-  const World& world = map_->world();
-  if (world.stats == nullptr || world.defs().max_flight_time == nullptr) {
-    throw std::logic_error("Pathing.For(Pawn) needs a StatSource and the MaxFlightTime stat");
-  }
-  if (world.stats->stat_value(*pawn, *world.defs().max_flight_time, true) > 0.0f) {
-    throw std::logic_error(describe(*pawn) + " can fly, and the Flying path grid and flight are deferred");
-  }
+  if (pawn->flight.airborne()) return *flying_;
   const bool job_can_bash_fences = pawn->ai.cur_job.has_value() && pawn->ai.cur_job->can_bash_fences;
   return should_avoid_fences(*pawn) && !job_can_bash_fences ? *fence_blocked_ : *normal_;
 }

@@ -70,13 +70,12 @@ class PawnGenerationError : public std::runtime_error {
 //
 // Steps the sim leaves out: the other needs, names, the head, body type,
 // hair, beard, tattoos and favourite colour (cosmetic), relations, guest
-// status, ideoligions, scenario parts and mutants (docs/ARCHITECTURE.md
+// status, ideoligions and scenario parts (docs/ARCHITECTURE.md
 // "Scenario").
 //
 // Throws std::invalid_argument for a request validate_request rejects,
-// std::logic_error for a mutant kind (MutantUtility.SetFreshPawnAsMutant is
-// deferred) and for the game's error paths (a humanlike pawn of a faction
-// that is not humanlike; a pawn GeneratePawn finds dead after all), and
+// std::logic_error for the game's error paths (a non-mutant humanlike pawn
+// of a faction that is not humanlike, or a pawn GeneratePawn finds dead), and
 // PawnGenerationError after 120 failed tries, at once for a creepjoiner kind,
 // which the game refuses without the request's IsCreepJoiner (deferred).
 Pawn& generate_pawn(World& world, const PawnGenerationRequest& request, Rand& rand);

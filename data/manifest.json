@@ -11,7 +11,7 @@
     "ludeon.rimworld.anomaly",
     "ludeon.rimworld.odyssey"
   ],
-  "source_hash": "6f2834ed74f2e2f248253ef0339da2029280312bf167de7397fa33a76b44ec7c",
+  "source_hash": "4399718e81c6ea76653b99e826785b3b78e8173b2c16f8181d4a6d98c58e4f77",
   "def_counts": {
     "ClamorDef": 6,
     "StatCategoryDef": 40,
@@ -48,6 +48,7 @@
     "TerrainDef": 114,
     "RoofDef": 4,
     "WeatherDef": 24,
+    "MutantDef": 3,
     "PawnKindDef": 290,
     "PawnGroupKindDef": 20,
     "BossDef": 3,
@@ -152,7 +153,6 @@
     "MonolithLevelDef": 7,
     "MusicSequenceDef": 8,
     "MusicTransitionDef": 9,
-    "MutantDef": 3,
     "NegativeFishingOutcomeDef": 11,
     "OptionCategoryDef": 8,
     "OrbitalDebrisDef": 3,

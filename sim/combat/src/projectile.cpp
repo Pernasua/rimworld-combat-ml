@@ -360,6 +360,20 @@ void spawns_pawn_impact(World& world, Projectile& projectile) {
   spawn(world, pawn, loc);
 }
 
+// Projectile_Liquid.DoImpact and GenConstruct.CanBuildOnTerrain. Combat maps
+// have no construction blueprints. Super trees protect their cells from sludge.
+void lay_liquid_terrain(World& world, Cell cell, const ProjectileProperties& props, Rand& rand) {
+  if (!props.spawn_terrain || !rand.chance(props.terrain_chance)) return;
+  const TerrainDef& ground = gen_grid::get_terrain(cell, world.map());
+  if (!props.terrain_replaces_floors && !ground.natural && ground.is_floor()) return;
+  const auto& needed = props.spawn_terrain->terrain_affordance_needed;
+  if (!needed.empty() && std::ranges::find(ground.affordances, needed) == ground.affordances.end()) return;
+  for (const Thing* thing : world.map().thing_grid().things_list_at(cell)) {
+    if (thing->def->plant && thing->def->plant->tree_category == "Super") return;
+  }
+  world.map().terrain_grid().set_terrain(cell, props.spawn_terrain, &world);
+}
+
 // Projectile_Liquid.DoImpact on one cell (the projectile still on the map):
 // with filth, its chance and count are drawn (the filth itself is deferred
 // with filth) for a cell that is not filled; then every thing of the cell
@@ -377,6 +391,7 @@ void liquid_do_impact(World& world, Projectile& projectile, Thing* hit_thing, Ce
       rand.chance(props.filth_chance) && !gen_grid::filled(cell, map)) {
     static_cast<void>(props.filth_count.random_in_range(rand));
   }
+  lay_liquid_terrain(world, cell, props, rand);
   const std::vector<Thing*>& things = map.thing_grid().things_list_at(cell);
   for (std::size_t i = 0; i < things.size(); ++i) {
     Thing* thing = things[i];
@@ -809,11 +824,6 @@ std::optional<std::string> unsupported_projectile(const ThingDef& projectile_def
       return projectile_def.def_name + ": a Projectile_SpawnsThing that spawns no building or disruptor flare is deferred";
     }
     return std::nullopt;
-  }
-  if (liquid && props.spawn_terrain != nullptr) {
-    // TerrainGrid.SetTerrain under a liquid's cells (Odyssey's insect sludge)
-    // with GenConstruct.CanBuildOnTerrain is not ported.
-    return projectile_def.def_name + ": a Projectile_Liquid that lays terrain is deferred";
   }
   if (!spark && props.damage_def == nullptr) return projectile_def.def_name + " has no damageDef";
   return std::nullopt;

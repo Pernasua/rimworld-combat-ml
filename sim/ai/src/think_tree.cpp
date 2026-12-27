@@ -1,5 +1,7 @@
 #include "rwsim/ai/think_tree.hpp"
 
+#include "rwsim/data/pawn_kind_defs.hpp"
+
 #include <algorithm>
 #include <stdexcept>
 #include <string>
@@ -124,6 +126,14 @@ std::vector<std::string> ThinkNodeFields::strings(std::string_view key) {
   if (value == nullptr) return result;
   for (const Json& item : value->as_array()) result.push_back(item.as_string());
   return result;
+}
+
+FloatRange ThinkNodeFields::float_range(std::string_view key, FloatRange fallback) {
+  const Json* value = take(key);
+  if (value == nullptr) return fallback;
+  FloatRange out;
+  if (!parse::float_range(value->as_string(), out.min, out.max)) throw_bad_field(key);
+  return out;
 }
 
 IntRange ThinkNodeFields::int_range(std::string_view key, IntRange fallback) {
@@ -350,8 +360,13 @@ ThinkNodeSpec think_node_spec_from_json(std::string_view json) { return spec_fro
 
 // ---- The pawn's trees ---------------------------------------------------------
 
-const ThinkTreeDef* main_think_tree(const Pawn& pawn) { return race_props(pawn).think_tree_main; }
-const ThinkTreeDef* constant_think_tree(const Pawn& pawn) { return race_props(pawn).think_tree_constant; }
+const ThinkTreeDef* main_think_tree(const Pawn& pawn) {
+  return pawn.mutant != nullptr ? pawn.mutant->think_tree : race_props(pawn).think_tree_main;
+}
+
+const ThinkTreeDef* constant_think_tree(const Pawn& pawn) {
+  return pawn.mutant != nullptr ? pawn.mutant->think_tree_constant : race_props(pawn).think_tree_constant;
+}
 
 const ThinkNode& main_think_root(const AiContext& ctx, const Pawn& pawn) {
   if (ctx.trees == nullptr) throw std::logic_error("the AiContext has no think trees");

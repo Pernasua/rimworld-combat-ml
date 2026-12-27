@@ -32,11 +32,7 @@ const Building* as_door(const Thing* thing) {
 }  // namespace
 
 PathGrid::PathGrid(const Map& map, const PathGridDef& def)
-    : map_(&map), def_(&def), grid_(static_cast<std::size_t>(map.cell_indices().num_grid_cells()), 0) {
-  if (def.flying) {
-    throw std::logic_error("the path grid " + def.def_name + " is for flying pawns, which the sim has deferred");
-  }
-}
+    : map_(&map), def_(&def), grid_(static_cast<std::size_t>(map.cell_indices().num_grid_cells()), 0) {}
 
 bool PathGrid::walkable(Cell c) const { return c.in_bounds(map_->size()) && walkable_fast(c); }
 
@@ -47,12 +43,14 @@ int PathGrid::cost(Cell c) const { return grid_.at(static_cast<std::size_t>(map_
 int PathGrid::calculated_cost_at(Cell c, bool perceived_static, Cell prev_cell,
                                  std::optional<int> base_cost_override) const {
   const TerrainDef& terrain = *map_->terrain_grid().terrain_at(c);
-  if (terrain.passability == Traversability::Impassable) return kImpassableCost;
-  int cost = base_cost_override.value_or(terrain.path_cost);
+  if (terrain.passability == Traversability::Impassable &&
+      !(def_->flying && terrain.force_passable_by_flying_pawns)) return kImpassableCost;
+  int cost = base_cost_override.value_or(def_->flying ? 0 : terrain.path_cost);
   bool door_to_door = false;
   for (const Thing* thing : map_->thing_grid().things_list_at(c)) {
     const ThingDef& def = *thing->def;
-    if (def.passability == Traversability::Impassable) return kImpassableCost;
+    if (def.passability == Traversability::Impassable &&
+        !(def_->flying && def.force_passable_by_flying_pawns)) return kImpassableCost;
     if (!def_->fence_passable && def.building.has_value() && def.building->is_fence) return kImpassableCost;
     if (!is_path_cost_ignore_repeater(def) || !prev_cell.is_valid() || !contains_path_cost_ignore_repeater(prev_cell)) {
       cost = std::max(cost, def.path_cost);

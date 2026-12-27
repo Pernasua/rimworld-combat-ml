@@ -11,6 +11,7 @@
 #include "rwsim/combat/ce_ammo_thing.hpp"
 #include "rwsim/combat/ce_fire.hpp"
 #include "rwsim/combat/ce_projectile.hpp"
+#include "rwsim/combat/devourer.hpp"
 #include "rwsim/combat/disruptor_flare.hpp"
 #include "rwsim/combat/ce_smoke.hpp"
 #include "rwsim/combat/ce_suppression.hpp"
@@ -438,6 +439,9 @@ void comps_tick(World& world, Thing& thing) {
   for (const Poly<CompProperties>& comp : thing.def->comps) {
     if (comp == nullptr) continue;
     switch (comp->comp) {
+      case ThingCompClass::Devourer:
+        if (Pawn* pawn = as_pawn(thing)) digestion_tick(world, *pawn);
+        break;
       case ThingCompClass::AttachBase:
         // CompAttachBase.CompTick: the attached fires move to the parent's cell.
         if (Pawn* pawn = as_pawn(thing)) {

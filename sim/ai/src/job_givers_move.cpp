@@ -23,6 +23,7 @@
 #include "rwsim/data/misc_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/health/health.hpp"
+#include "rwsim/sight/gen_sight.hpp"
 #include "rwsim/world/attack_targets_cache.hpp"
 #include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/gen_grid.hpp"
@@ -277,6 +278,22 @@ class JobGiver_Wander : public ThinkNode_JobGiver {
   }
 };
 
+class JobGiver_ShamblerWander final : public JobGiver_Wander {
+ public:
+  JobGiver_ShamblerWander() {
+    locomotion_urgency = LocomotionUrgency::Amble;
+    ticks_between_wanders_range = IntRange(480, 900);
+  }
+
+  std::optional<Job> try_give_job(World& world, AiContext& ctx, Pawn& pawn) const override {
+    pawn.ai.mind.next_move_order_is_wait = !pawn_rand(world, pawn).chance(0.2f);
+    return JobGiver_Wander::try_give_job(world, ctx, pawn);
+  }
+
+ protected:
+  Cell wander_root(World&, Pawn& pawn) const override { return pawn.position; }
+};
+
 // Verse.AI.JobGiver_WanderAnywhere: radius 7 around the pawn, waits of 125 to 200.
 class JobGiver_WanderAnywhere final : public JobGiver_Wander {
  public:
@@ -406,6 +423,45 @@ std::optional<Job> flee_large_fire_job(World& world, AiContext& ctx, Pawn& pawn,
   return std::nullopt;
 }
 
+// JobGiver_FleeTerror always flees the pawn that triggered the state.
+class JobGiver_FleeTerror final : public ThinkNode_JobGiver {
+ public:
+  FloatRange flee_distance{50.0f, 75.0f};
+
+  std::optional<Job> try_give_job(World& world, AiContext& ctx, Pawn& pawn) const override {
+    const auto& state = pawn.ai.mind.mental_state;
+    if (!state || !state->caused_by_pawn) return std::nullopt;
+    const float distance = flee_distance.random_in_range(pawn_rand(world, pawn));
+    return flee_job(world, ctx, pawn, *state->caused_by_pawn, static_cast<int>(mathf::ceil(distance)));
+  }
+};
+
+// JobGiver_FleeForDistance and GenAI.EnemyIsNear (melee only, requiring sight).
+// A gorehulk fights back at point blank range, and runs only in the band outside it.
+class JobGiver_FleeForDistance final : public ThinkNode_JobGiver {
+ public:
+  FloatRange enemy_distance{2.9f, 7.9f};
+  FloatRange flee_distance{13.5f, 20.0f};
+
+  std::optional<Job> try_give_job(World& world, AiContext& ctx, Pawn& pawn) const override {
+    if (!pawn.spawned) return std::nullopt;
+    Thing* threat = nullptr;
+    for (Thing* thing : pawn.map->attack_targets_cache().get_potential_targets_for(pawn)) {
+      if (!pawn.position.in_hor_dist_of(thing->position, enemy_distance.max) || threat_disabled(world, *thing, &pawn)) continue;
+      if (const Pawn* enemy = as_pawn(*thing)) {
+        const Thing* weapon = primary(*enemy);
+        if (weapon != nullptr && weapon->def->is_ranged_weapon()) continue;
+      }
+      if (!gen_sight::line_of_sight_to_thing(pawn.position, *thing, *pawn.map)) continue;
+      if (pawn.position.in_hor_dist_of(thing->position, enemy_distance.min)) return std::nullopt;
+      if (threat == nullptr) threat = thing;
+    }
+    if (threat == nullptr) return std::nullopt;
+    const float distance = flee_distance.random_in_range(pawn_rand(world, pawn));
+    return flee_job(world, ctx, pawn, *threat, static_cast<int>(mathf::ceil(distance)));
+  }
+};
+
 // RimWorld.JobGiver_FleeDanger: a pawn up (or crawling) flees a large fire
 // within 4 cells, then a threat within 4 it should flee from.
 class JobGiver_FleeDanger final : public ThinkNode_JobGiver {
@@ -498,12 +554,25 @@ void add_move_job_giver_factories(Table& table) {
     node->bind_fields(f, true);
     return node;
   };
+  table["JobGiver_ShamblerWander"] = &wander<JobGiver_ShamblerWander>;
   table["JobGiver_WanderAnywhere"] = &wander<JobGiver_WanderAnywhere>;
   table["JobGiver_RunRandom"] = &wander<JobGiver_RunRandom>;
   table["JobGiver_WanderNearDutyLocation"] = &wander<JobGiver_WanderNearDutyLocation>;
   table["JobGiver_WanderNearFallbackLocation"] = &wander<JobGiver_WanderNearFallbackLocation>;
   table["JobGiver_FleePotentialExplosion"] = &plain<JobGiver_FleePotentialExplosion>;
   table["JobGiver_FindOxygen"] = &plain<JobGiver_FindOxygen>;
+  table["JobGiver_FleeTerror"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+    auto node = std::make_unique<JobGiver_FleeTerror>();
+    node->flee_distance = f.float_range("fleeDistRange", node->flee_distance);
+    return node;
+  };
+  table["JobGiver_FleeForDistance"] = [](ThinkNodeFields& f, ThinkTreeBuilder&) -> std::unique_ptr<ThinkNode> {
+    auto node = std::make_unique<JobGiver_FleeForDistance>();
+    take_report_text(f);
+    node->enemy_distance = f.float_range("enemyDistToFleeRange", node->enemy_distance);
+    node->flee_distance = f.float_range("fleeDistRange", node->flee_distance);
+    return node;
+  };
   table["JobGiver_FleeDanger"] = &plain<JobGiver_FleeDanger>;
   table["JobGiver_ExtinguishSelf"] = &plain<JobGiver_ExtinguishSelf>;
   table["JobGiver_JumpInWater"] = &plain<JobGiver_JumpInWater>;

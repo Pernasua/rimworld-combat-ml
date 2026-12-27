@@ -363,6 +363,7 @@ void stun_for(StunHandlerState& stunner, int ticks, bool disable_rotation) {
 }
 
 void stun_handler_tick(StunHandlerState& stunner, const Thing& parent) {
+  if (stunner.hypnosis_ticks_left > 0) --stunner.hypnosis_ticks_left;
   for (auto& [def, ticks] : stunner.adaptation_ticks_left) {
     if (ticks > 0) --ticks;
   }

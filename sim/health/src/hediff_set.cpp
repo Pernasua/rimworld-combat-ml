@@ -13,6 +13,7 @@
 #include "rwsim/data/damage_defs.hpp"
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/misc_defs.hpp"
+#include "rwsim/data/pawn_kind_defs.hpp"
 #include "rwsim/data/stat_defs.hpp"
 #include "rwsim/world/faction.hpp"
 #include "rwsim/world/stat_source.hpp"
@@ -776,8 +777,9 @@ float summary_health_percent(const Pawn& pawn) {
   return health.cached_summary_health_percent;
 }
 
-// Pawn_HealthTracker.CanBleed (no mutants).
+// Pawn_HealthTracker.CanBleed.
 bool can_bleed(const Pawn& pawn) {
+  if (pawn.mutant != nullptr && !pawn.mutant->can_bleed) return false;
   const RaceProperties& props = race(pawn);
   return props.blood_def != nullptr && props.bleed_rate_factor > 0.0f && props.is_flesh();
 }

@@ -300,6 +300,82 @@ struct BackstoryDef : Def {
   }
 };
 
+// RimWorld.MutantDef. Turning a pawn can replace its jobs, tools and abilities
+// without changing its race. A turned gorehulk is still a gorehulk ThingDef.
+struct MutantDef : Def {
+  static constexpr std::string_view kTypeName = "MutantDef";
+
+  const HediffDef* hediff = nullptr;
+  const ThinkTreeDef* think_tree = nullptr;
+  const ThinkTreeDef* think_tree_constant = nullptr;
+  std::vector<const GeneDef*> disables_genes;
+  bool can_open_doors = true;
+  bool can_open_any_door = false;
+  std::vector<Tool> tools;
+  std::vector<const AbilityDef*> abilities;
+  std::vector<const AbilityDef*> ability_whitelist;
+  bool considered_subhuman = false;
+  bool can_be_drafted = true;
+  bool can_bleed = true;
+  bool breathes_air = true;
+  bool prevents_mental_breaks = false;
+  bool disable_needs = false;
+  bool disable_flying = false;
+  std::vector<const NeedDef*> need_whitelist;
+  std::vector<StartingHediff> gives_hediffs;
+  std::vector<const HediffDef*> removes_hediffs;
+  WorkTags work_disables = WorkTags::None;
+  bool disable_apparel = false;
+  bool psychic_shock_untargetable = false;
+  bool can_attack_while_crawling = false;
+  float death_on_downed_chance = -1.0f;
+
+  template <class B>
+  void bind(B& b) {
+    Def::bind(b);
+    b.field("hediff", hediff);
+    b.field("thinkTree", think_tree);
+    b.field("thinkTreeConstant", think_tree_constant);
+    b.field("disablesGenes", disables_genes);
+    b.field("canOpenDoors", can_open_doors);
+    b.field("canOpenAnyDoor", can_open_any_door);
+    b.field("tools", tools);
+    b.field("abilities", abilities);
+    b.field("abilityWhitelist", ability_whitelist);
+    b.field("consideredSubhuman", considered_subhuman);
+    b.field("canBeDrafted", can_be_drafted);
+    b.field("canBleed", can_bleed);
+    b.field("breathesAir", breathes_air);
+    b.field("preventsMentalBreaks", prevents_mental_breaks);
+    b.field("disableNeeds", disable_needs);
+    b.field("disableFlying", disable_flying);
+    b.field("needWhitelist", need_whitelist);
+    b.field("givesHediffs", gives_hediffs);
+    b.field("removesHediffs", removes_hediffs);
+    b.field("workDisables", work_disables);
+    b.field("disableApparel", disable_apparel);
+    b.field("psychicShockUntargetable", psychic_shock_untargetable);
+    b.field("canAttackWhileCrawling", can_attack_while_crawling);
+    b.field("deathOnDownedChance", death_on_downed_chance);
+    // Graphics, colony management and changes applied when raising an existing corpse.
+    b.ignore({"allowEatingCorpses", "allowedDevelopmentalStages", "anomalyKnowledgeOffset", "beardTagFilter",
+              "bloodDef", "bloodSmearDef", "bodyTypeGraphicPaths", "canBeCapturedToHoldingPlatform",
+              "canCarryPawns", "canGainXP", "canOwnCaravan", "canTend", "canTravelInCaravan", "canUseDrugs",
+              "clearMutantStatusOnDeath", "clearsEgo", "codexEntry", "deathLetter", "deathLetterExtra",
+              "defaultFaction", "disableAging", "disableEatingAtTable",
+              "disableHostilityResponse", "disableOwnership", "disablePolicies", "disableTitles", "disablesIdeo",
+              "drugWhitelist", "entitledToMedicalCare", "foodType", "forcedHeadTypes", "hairColorOverride",
+              "hairTagFilter", "hediffGivers", "hideLabel", "incapableOfSocialInteractions", "isConsideredCorpse",
+              "isImmuneToInfections", "knowledgeCategory", "makesFootprints", "namePrefix", "overrideFoodType",
+              "overrideInspectString", "overrideLabel", "partsCleanAndDroppable", "producesBioferrite",
+              "relativeTurnedThought", "removeAddictions", "removeAllInjuries", "removeChronicIllnesses",
+              "removePermanentInjuries", "renderNodeProperties", "respectsAllowedArea", "restoreLegs",
+              "showInScenarioEditor", "showJobReport", "skinColorOverride", "soundAttack", "soundAttackChance",
+              "soundCall", "soundDeath", "soundWounded", "standingAnimation", "tameable", "terminatePregnancy",
+              "useCorpseGraphics", "whitelistedFloatMenuProviders", "woundColor"});
+  }
+};
+
 struct PawnKindDef : Def {
   static constexpr std::string_view kTypeName = "PawnKindDef";
 
@@ -312,8 +388,7 @@ struct PawnKindDef : Def {
   std::vector<TraitRequirement> forced_traits;
   std::vector<TraitRequirement> disallowed_traits_with_degree;
   std::vector<const TraitDef*> disallowed_traits;
-  // MutantDef name; mutants are not in the pack.
-  std::string mutant;
+  const MutantDef* mutant = nullptr;
   std::optional<XenotypeSet> xenotype_set;
   bool use_faction_xenotypes = true;
   std::vector<const AbilityDef*> abilities;

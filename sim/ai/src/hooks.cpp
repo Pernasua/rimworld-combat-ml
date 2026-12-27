@@ -8,6 +8,7 @@
 #include "rwsim/ai/pawn_util.hpp"
 #include "rwsim/combat/combat.hpp"
 #include "rwsim/data/job_defs.hpp"
+#include "rwsim/health/health.hpp"
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/gen_radial.hpp"
 #include "rwsim/world/map.hpp"
@@ -37,8 +38,11 @@ void remember_dropped_weapon(Pawn& pawn, Thing* weapon) { pawn.ai.mind.dropped_w
 void ai_on_pawn_downed(World& world, AiContext& ctx, Pawn& pawn, const DamageInfo* dinfo) {
   // Pawn_HealthTracker.MakeDowned's ai steps after the drops, in its order.
   // PawnUtility.DutyActiveWhenDown(onlyInBed: true): no pawn is in a bed.
-  clear_mind(world, ctx, pawn, true, false);
-  lord_notify_pawn_lost(world, ctx, pawn, PawnLostCondition::Incapped, dinfo);
+  // LordJob_ShamblerSwarm keeps a crawling attacker in the group.
+  if (!can_attack_while_crawling(pawn) || !health::can_crawl(world, pawn)) {
+    clear_mind(world, ctx, pawn, true, false);
+    lord_notify_pawn_lost(world, ctx, pawn, PawnLostCondition::Incapped, dinfo);
+  }
   if (pawn.drafted) set_drafted(world, ctx, pawn, false);
   // Pawn.Notify_Downed reaches only comps.
   lord_notify_pawn_downed(world, ctx, pawn);

@@ -117,6 +117,9 @@ bool can_cast(const World& world, const Pawn& pawn, const AbilityState& ability)
 bool can_queue_cast(const World& world, const Pawn& pawn, const AbilityState& ability);
 // Ability.CanApplyOn(LocalTargetInfo).
 bool can_apply_on(World& world, Pawn& pawn, const AbilityState& ability, LocalTarget target);
+// JobGiver_AIAbilityFight.CanTarget applies the verb's target parameters even beyond cast range.
+bool can_target_with_ability(World& world, Pawn& pawn, const AbilityState& ability, LocalTarget target,
+                             bool require_ready);
 // Ability.AICanTargetNow and AIGetAOETarget.
 bool ai_can_target_now(World& world, Pawn& pawn, const AbilityState& ability, LocalTarget target);
 LocalTarget ai_get_aoe_target(World& world, Pawn& pawn, const AbilityState& ability);

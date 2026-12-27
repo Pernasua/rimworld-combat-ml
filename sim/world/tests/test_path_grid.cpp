@@ -218,17 +218,16 @@ TEST_CASE("recalculating a cell sets the shared flag only when its walkability c
   bool outside = false;
   grid.recalculate_perceived_path_cost_at({-1, 5}, outside);
   CHECK(!outside);
-  CHECK_THROWS_AS(PathGrid(*s.map, path_grid_def("Flying")), std::logic_error);
 }
 
-TEST_CASE("Pathing holds the Normal and FenceBlocked contexts and refuses the Flying one") {
+TEST_CASE("Pathing holds all three path grids") {
   Scene s;
   const Pathing& pathing = s.map->pathing();
   CHECK(&pathing.get(path_grid_def("Normal")) == &pathing.normal());
   CHECK(&pathing.get(path_grid_def("FenceBlocked")) == &pathing.fence_blocked());
   CHECK(&pathing.normal().path_grid.def() == &path_grid_def("Normal"));
   CHECK(&pathing.normal().path_grid.map() == s.map);
-  CHECK_THROWS_AS(pathing.get(path_grid_def("Flying")), std::logic_error);
+  CHECK(&pathing.get(path_grid_def("Flying")) == &pathing.flying());
   PathGridDef stray;
   stray.def_name = "TestStrayGrid";
   CHECK_THROWS_AS(pathing.get(stray), std::out_of_range);
@@ -257,14 +256,43 @@ TEST_CASE("Pathing.For gives FenceBlocked to fence-blocked traversers that canno
   CHECK(&pathing.for_pawn(&muffalo) == &pathing.normal());
 }
 
-TEST_CASE("Pathing.For throws for a pawn that can fly and without a StatSource") {
-  Scene s;
-  // The Chicken's MaxFlightTime is 3, so Pawn_FlightTracker.CanEverFly holds
-  // and the pawn may be flying.
-  CHECK_THROWS_AS(s.map->pathing().for_pawn(&s.make_pawn("Chicken", s.colony)), std::logic_error);
-  Pawn& colonist = s.make_pawn("Colonist", s.colony);
-  s.world.stats = nullptr;
-  CHECK_THROWS_AS(s.map->pathing().for_pawn(&colonist), std::logic_error);
+TEST_CASE("Flight uses the flying grid through landing, then observes the full cooldown") {
+  PathScene s;
+  const Pathing& pathing = s.map->pathing();
+  Pawn& chicken = s.make_pawn("Chicken", s.colony);
+  CHECK(!pathing.for_pawn(&chicken).path_grid.def().flying);
+  s.map->terrain_grid().set_terrain({3, 3}, terrain("WaterDeep"));
+  CHECK(!pathing.normal().path_grid.walkable({3, 3}));
+  CHECK(chicken.flight.can_start(s.world, chicken));
+  chicken.flight.start();
+  const PathGrid& grid = pathing.for_pawn(&chicken).path_grid;
+  CHECK(grid.def().flying);
+  CHECK(grid.walkable({3, 3}));
+  CHECK(grid.cost({4, 4}) == 0);
+  s.spawn_building("Wall", {5, 5}, s.colony, "Steel");
+  CHECK(!grid.walkable({5, 5}));
+  // Takeoff, three seconds of flight (counter starts at -1), then landing.
+  for (int tick = 0; tick < 50 + 180 + 50; ++tick) chicken.flight.tick(s.world, chicken);
+  CHECK(chicken.flight.airborne());
+  chicken.flight.tick(s.world, chicken);
+  CHECK(!chicken.flight.airborne());
+  CHECK(!chicken.flight.can_start(s.world, chicken));
+  CHECK(!pathing.for_pawn(&chicken).path_grid.walkable({3, 3}));
+  for (int tick = 0; tick < 600; ++tick) chicken.flight.tick(s.world, chicken);
+  CHECK(chicken.flight.can_start(s.world, chicken));
+}
+
+TEST_CASE("A wasp can fly in vacuum and lands early when interrupted") {
+  PathScene s;
+  s.map->enable_vacuum();
+  Pawn& chicken = s.make_pawn("Chicken", s.colony);
+  CHECK(!chicken.flight.can_start(s.world, chicken));
+  Pawn& wasp = s.make_pawn("Drone_Wasp", s.colony);
+  CHECK(wasp.flight.can_start(s.world, wasp));
+  wasp.flight.start();
+  wasp.flight.force_land();
+  for (int tick = 0; tick < 25; ++tick) wasp.flight.tick(s.world, wasp);
+  CHECK(!wasp.flight.airborne());
 }
 
 TEST_CASE("TraverseParms factories fill the game's defaults") {
