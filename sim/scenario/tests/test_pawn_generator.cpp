@@ -329,6 +329,12 @@ TEST_CASE("generator: creepjoiners require an explicit request") {
   }
   CHECK(rand.draws() == 0);
   CHECK(pawns_made(scene).live == 0);
+
+  auto request = scene.request("LoneGenius", scene.pirates);
+  request.is_creep_joiner = true;
+  const Pawn& pawn = scenario::generate_pawn(scene.world, request, rand);
+  CHECK(pawn.kind_def == request.kind);
+  CHECK(!pawn.dead());
 }
 
 TEST_CASE("generator: a mutant uses its replacement jobs, attacks and health condition") {

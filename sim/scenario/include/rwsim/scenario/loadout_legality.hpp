@@ -13,8 +13,6 @@
 // (a deferred rule, named as such). In order:
 //   - a kind or def name the pack does not have, a weapon that is not one or
 //     whose stuff cannot make it (ThingMaker and StuffProperties.CanMake);
-//   - a royal title the kind is given that grants abilities: reachable, but
-//     Pawn_RoyaltyTracker.UpdateAvailableAbilities is deferred;
 //   - a loadout field on a kind that is not humanlike: genes, a psylink and an
 //     inventory are a humanlike's (Pawn_GeneTracker, the psychic entropy
 //     tracker of a flesh pawn, Pawn_InventoryTracker);

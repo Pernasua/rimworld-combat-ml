@@ -4,7 +4,7 @@
 // can hold, a cataphract's novice title one time in twenty (royalTitleChance
 // 0.1, then freeholder or novice by commonality 1 each) with its level 1
 // psylink, the World's royal faction for a titled kind of another faction,
-// the deferred title abilities, the gear quality floor of a praetor, the
+// title abilities, the gear quality floor of a praetor, the
 // work tags of a conceited title, and the psycasts a titled Empire raider
 // can draw, which the vanilla AI never casts.
 
@@ -104,10 +104,6 @@ TEST_CASE("royal titles: the Empire's awardable titles in seniority order, and t
   CHECK((can_hold("Empire_Royal_Knight") == std::vector<std::string>{"Knight"}));
   CHECK((can_hold("Empire_Royal_Praetor") == std::vector<std::string>{"Praetor"}));
   CHECK(can_hold("Pirate").empty());
-  // The praetor's Speech is a title ability the sim does not give.
-  CHECK(deferred_title_abilities(pack.get<PawnKindDef>("Empire_Royal_Praetor")).find("grants Speech") !=
-        std::string::npos);
-  CHECK(deferred_title_abilities(pack.get<PawnKindDef>("Empire_Royal_Knight")).empty());
 }
 
 TEST_CASE("royal titles: a generated cataphract is a freeholder, or a novice with a level 1 psylink one time in twenty") {
@@ -167,8 +163,12 @@ TEST_CASE("royal titles: a trooper is a freeholder; a titled kind of another fac
   request.must_be_capable_of_violence = true;
   Rand rand = plain.pawn_rand(7);
   CHECK_THROWS_AS(generate_pawn(plain.world, request, rand), std::logic_error);
-  // A title that grants an ability (the praetor's Speech) is deferred.
-  CHECK_THROWS_AS(scene.generate("Empire_Royal_Praetor", scene.empire, 2200), std::logic_error);
+  // Speech is a real grant. It does not give a praetor a new combat order.
+  const auto& praetor = scene.generate("Empire_Royal_Praetor", scene.empire, 2200);
+  const auto& speech = scene.pack->get<AbilityDef>("Speech");
+  CHECK(combat::get_ability(praetor, speech) != nullptr);
+  CHECK(!speech.ai_can_use);
+  CHECK_EQ(health::psylink_level(praetor), current_title(praetor, scene.empire->id)->max_psylink_level);
 }
 
 TEST_CASE("royal titles: a praetor's gear is at least Normal, and a conceited acolyte does no cleaning") {

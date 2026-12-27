@@ -76,8 +76,8 @@ class PawnGenerationError : public std::runtime_error {
 // Throws std::invalid_argument for a request validate_request rejects,
 // std::logic_error for the game's error paths (a non-mutant humanlike pawn
 // of a faction that is not humanlike, or a pawn GeneratePawn finds dead), and
-// PawnGenerationError after 120 failed tries, at once for a creepjoiner kind,
-// which the game refuses without the request's IsCreepJoiner (deferred).
+// PawnGenerationError after 120 failed tries, or immediately for a
+// creepjoiner kind without the request's IsCreepJoiner.
 Pawn& generate_pawn(World& world, const PawnGenerationRequest& request, Rand& rand);
 
 }  // namespace scenario

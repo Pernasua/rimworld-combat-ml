@@ -273,7 +273,6 @@ The refusals, in the order the check meets them, with the game rule of each:
 | Refusal | Game rule |
 | --- | --- |
 | a kind, weapon, stuff, xenotype, gene, ability, apparel, medicine, drug, round or injury the pack lacks | no such def |
-| a kind given a royal title that grants abilities (an Empire kind from praetor up holds Speech) | reachable, but the title's abilities (Pawn_RoyaltyTracker.UpdateAvailableAbilities) are deferred |
 | `weapon` not a weapon; `weapon_stuff` without a weapon, missing for a weapon made from stuff, given for one that is not, or a stuff that cannot make it | ThingMaker.MakeThing, StuffProperties.CanMake |
 | `xenotype`, `genes`, `psycasts`, `apparel`, `medicine`, `drugs` or `sidearms` on a kind that is not humanlike | genes, a psylink and an inventory are a humanlike's (Pawn_GeneTracker, the psychic entropy tracker, Pawn_InventoryTracker) |
 | a sidearm that is not a weapon, or whose stuff is missing for a weapon made from stuff, given for one that is not, or cannot make it | ThingMaker.MakeThing, StuffProperties.CanMake |
@@ -781,9 +780,9 @@ Simulation with the spec's update rate and difficulty and the caller's seed
    titles (the Empire's) is generated with the title PawnGenerator draws
    for it, held in its own faction or, for another faction's kind, in a
    royal faction of the fight (FactionManager.RandomRoyalFaction; the
-   reader refuses such a kind when the fight has none), with the title's
-   psylink and its gear raised to the title's minimum quality
-   (docs/ARCHITECTURE.md, Scenario, "Royal titles"). A player squad's pawns
+   reader refuses such a kind when the fight has none). The pawn receives
+   the title's psylink and granted abilities. Speech stays out of combat
+   orders. Gear quality rises to the title's minimum. A player squad's pawns
    take its `hostility_response`, and their gear is as a saved colony holds
    it: on a Combat Extended pack set each gun's BipodComp has run
    PostLoadInit, so a drafted colonist's LMG sets its bipod up while it

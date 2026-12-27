@@ -157,7 +157,9 @@ Pawn* try_generate_new_pawn(World& world, const PawnGenerationRequest& request, 
     const MutantDef& mutant = *pawn.mutant;
     for (const AbilityDef* ability : mutant.abilities) combat::gain_ability(pawn, *ability);
     for (const HediffDef* def : mutant.removes_hediffs) {
-      if (const auto* hediff = health::first_hediff_of_def(pawn, *def)) health::remove_hediff(world, pawn, hediff->load_id);
+      if (const auto* hediff = health::first_hediff_of_def(pawn, *def)) {
+        health::remove_hediff(world, pawn, hediff->load_id);
+      }
     }
     health::add_hediff(world, pawn, *mutant.hediff);
     if (!mutant.gives_hediffs.empty()) health::add_starting_hediffs(world, pawn, mutant.gives_hediffs);
@@ -184,7 +186,7 @@ Pawn& generate_pawn(World& world, const PawnGenerationRequest& request, Rand& ra
   const PawnKindDef& kind = *request.kind;
   // Pawn_CreepJoinerTracker exists for a CreepJoinerFormKindDef, and every
   // try fails before drawing without the request's IsCreepJoiner.
-  if (kind.class_name == "CreepJoinerFormKindDef") {
+  if (kind.class_name == "CreepJoinerFormKindDef" && !request.is_creep_joiner) {
     throw PawnGenerationError(
         "Attempted to generate creepjoiner kindDef (" + kind.def_name + ") when request didn't enable creepjoiners",
         request);

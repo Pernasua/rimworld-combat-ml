@@ -40,9 +40,8 @@ struct PawnGenerationRequest;
 // gives it (conceited unless RoyalTitleUtility.ShouldBecomeConceitedOnNewTitle
 // says no). A title with maxPsylinkLevel adds a PsychicAmplifier to the brain
 // and raises it to that level (health's change_psylink_level and
-// set_psylink_level: one random psycast of each level). The abilities a title
-// grants (Pawn_RoyaltyTracker.UpdateAvailableAbilities: Speech, from praetor
-// up) are deferred and throw std::logic_error.
+// set_psylink_level: one random psycast of each level). Grants from the
+// title, including Speech from praetor up, join the pawn's abilities.
 void generate_royal_title(Rand& rand, World& world, Pawn& pawn, const PawnGenerationRequest& request);
 
 // Pawn_RoyaltyTracker.GetCurrentTitle: the title the pawn holds in the
@@ -61,10 +60,5 @@ QualityCategory title_gear_quality(const Pawn& pawn, QualityCategory quality);
 // kind's minTitleRequired when the chance can fail, each raised to
 // minTitleRequired. Empty for a kind that holds none.
 std::vector<const RoyalTitleDef*> titles_kind_can_hold(const PawnKindDef& kind);
-
-// Why the sim cannot generate a pawn of the kind: a title it can hold grants
-// abilities (Pawn_RoyaltyTracker.UpdateAvailableAbilities is deferred). Empty
-// when nothing stands in the way.
-std::string deferred_title_abilities(const PawnKindDef& kind);
 
 }  // namespace rwsim::scenario

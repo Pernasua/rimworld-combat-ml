@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 
+#include "rwsim/combat/ability.hpp"
 #include "rwsim/core/rng.hpp"
 #include "rwsim/core/unity_math.hpp"
 #include "rwsim/data/ability_defs.hpp"
@@ -59,12 +60,6 @@ const Faction& random_royal_faction(Rand& rand, const World& world, const PawnKi
   return *royal[static_cast<std::size_t>(rand.range(0, static_cast<int>(royal.size())))];
 }
 
-std::string title_abilities_deferred(const PawnKindDef& kind, const RoyalTitleDef& title) {
-  return kind.def_name + " is given the royal title " + title.def_name + ", which grants " +
-         title.granted_abilities.front()->def_name +
-         ", and the abilities of royal titles (Pawn_RoyaltyTracker.UpdateAvailableAbilities) are deferred";
-}
-
 // PawnKindDef.minTitleRequired raises a title of lower seniority, or none.
 const RoyalTitleDef* raised_to_minimum(const PawnKindDef& kind, const RoyalTitleDef* title) {
   const RoyalTitleDef* minimum = kind.min_title_required;
@@ -105,10 +100,9 @@ void generate_royal_title(Rand& rand, World& world, Pawn& pawn, const PawnGenera
   } else {
     pawn.royal_titles.push_back({holder.id, title, should_become_conceited(world, pawn)});
   }
-  // OnPostTitleChanged's UpdateAvailableAbilities.
-  if (!title->granted_abilities.empty()) {
-    throw std::logic_error("PawnGenerator: " + title_abilities_deferred(kind, *title));
-  }
+  // Pawn_RoyaltyTracker.UpdateAvailableAbilities. Generation gives a pawn one
+  // initial title. Speech is present on the tracker but has no combat target.
+  for (const auto* ability : title->granted_abilities) combat::gain_ability(pawn, *ability);
   // HediffMaker.MakeHediff(PsychicAmplifier) on the brain, AddHediff, then
   // Hediff_Level.SetLevelTo(maxPsylinkLevel). The pawn has no psylink yet
   // (no hediff comes before the initial hediffs), so ChangePsylinkLevel adds
@@ -157,13 +151,6 @@ std::vector<const RoyalTitleDef*> titles_kind_can_hold(const PawnKindDef& kind) 
   }
   if (can_fail) add(nullptr);
   return titles;
-}
-
-std::string deferred_title_abilities(const PawnKindDef& kind) {
-  for (const RoyalTitleDef* title : titles_kind_can_hold(kind)) {
-    if (!title->granted_abilities.empty()) return title_abilities_deferred(kind, *title);
-  }
-  return {};
 }
 
 }  // namespace rwsim::scenario

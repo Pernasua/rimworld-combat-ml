@@ -556,10 +556,7 @@ bool fight_has_royal_faction(const ScenarioSpec& spec, const DataPack& pack) {
 // The pawns' royal titles (pawn_royalty.hpp): a pawn the generator gives a
 // title holds it in its own faction when that has royal titles, else in a
 // random faction with royal titles, which the fight must have (the game's
-// world always has the Empire); and no kind a points squad's Combat groups can
-// draw may be given a title that grants abilities, which the sim does not
-// give (Pawn_RoyaltyTracker.UpdateAvailableAbilities is deferred; listed
-// pawns meet the same rule in validate_ingame_loadout).
+// world always has the Empire).
 void check_titles(const Field& teams, const ScenarioSpec& spec, const DataPack& pack) {
   const bool royal_faction = fight_has_royal_faction(spec, pack);
   const auto check_kind = [&](const PawnKindDef& kind, const FactionDef& faction, const Field& at) {
@@ -568,7 +565,6 @@ void check_titles(const Field& teams, const ScenarioSpec& spec, const DataPack& 
       at.fail(kind.def_name + " is given a royal title, and no faction of the fight has royal titles to hold it "
               "(FactionManager.RandomRoyalFaction)");
     }
-    if (const std::string reason = deferred_title_abilities(kind); !reason.empty()) at.fail(reason);
   };
   for (std::size_t t = 0; t < spec.teams.size(); ++t) {
     if (spec.teams[t].faction.empty()) continue;

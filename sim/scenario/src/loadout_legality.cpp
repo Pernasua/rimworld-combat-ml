@@ -19,10 +19,8 @@
 #include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/data/misc_defs.hpp"
 #include "rwsim/data/pawn_kind_defs.hpp"
-#include "rwsim/data/royalty_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/health/health.hpp"
-#include "rwsim/scenario/pawn_royalty.hpp"
 #include "rwsim/scenario/scenario_spec.hpp"
 #include "rwsim/world/apparel_utility.hpp"
 
@@ -53,13 +51,6 @@ const T& known(const DataPack& pack, const std::string& name, const std::string&
 }
 
 // ---- Kind and weapons ------------------------------------------------------------
-
-// The royal titles the generator gives a pawn of the kind (pawn_royalty.hpp)
-// must grant no ability: Pawn_RoyaltyTracker.UpdateAvailableAbilities is
-// deferred.
-void check_titles(const PawnKindDef& kind) {
-  if (const std::string reason = deferred_title_abilities(kind); !reason.empty()) refuse("kind", reason);
-}
 
 const ThingDef* check_weapon(const DataPack& pack, const PawnSpec& spec) {
   if (spec.weapon.empty()) {
@@ -456,7 +447,6 @@ void check_mood(const PawnSpec& spec) {
 
 void validate_ingame_loadout(const DataPack& pack, const PawnSpec& spec) {
   const PawnKindDef& kind = known<PawnKindDef>(pack, spec.kind, "kind");
-  check_titles(kind);
   const ThingDef* weapon = check_weapon(pack, spec);
   // Genes, the psylink, apparel, an inventory and a mood are a humanlike's
   // (Pawn_GeneTracker, the psychic entropy tracker of a flesh pawn, the mood

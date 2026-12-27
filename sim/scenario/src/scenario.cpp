@@ -290,6 +290,9 @@ std::vector<Pawn*> generate_squad(World& world, const ScenarioSpec& spec, const 
     Rand rand = world.rand(rng_purpose::kPawnGen, ThingId{listed_index++});
     PawnGenerationRequest request =
         group_member_request(world, pack.get<PawnKindDef>(listed.kind), faction, strategy, nullptr);
+    // Explicitly listing a creepjoiner asks for that form. Random pawn
+    // groups still respect the game's separate request flag.
+    request.is_creep_joiner = request.kind->class_name == "CreepJoinerFormKindDef";
     force_genes(pack, listed, request);
     Pawn& pawn = generate_pawn(world, request, rand);
     if (spec.chaos_kits.has_value()) {

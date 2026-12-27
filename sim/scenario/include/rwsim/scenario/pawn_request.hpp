@@ -2,9 +2,8 @@
 
 // Verse.PawnGenerationRequest: the properties the ported pawn generator reads,
 // with the constructor's defaults. World pawns, redressing, relations, names,
-// ideoligions, mutants, creepjoiners and pregnancy do not exist in the sim, so
-// the properties only those read are left out (docs/ARCHITECTURE.md
-// "Scenario").
+// ideoligions and pregnancy are outside a combat scenario. Mutants come from
+// the pawn kind. Explicit creepjoiner requests bypass random selection.
 
 #include <cstdint>
 #include <functional>
@@ -36,6 +35,7 @@ struct PawnGenerationRequest {
   const PawnKindDef* kind = nullptr;
   const Faction* faction = nullptr;
   PawnGenerationContext context = PawnGenerationContext::NonPlayer;
+  bool is_creep_joiner = false;
   bool allow_dead = false;
   bool allow_downed = false;
   bool must_be_capable_of_violence = false;
