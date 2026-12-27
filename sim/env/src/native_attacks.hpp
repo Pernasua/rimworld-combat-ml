@@ -7,7 +7,12 @@ namespace rwsim::env::detail {
 enum class NativeAttack { None, Shot, Launch, Consume, Spray, Teleport, Roar, Pulse };
 
 // These attacks are fired by the pawn's own AI, independently of policy orders.
-NativeAttack native_attack(const Pawn& enemy, const AbilityDef& ability);
+struct NativeAbility {
+  NativeAttack kind = NativeAttack::None;
+  const ThingDef* projectile = nullptr;
+};
+
+NativeAbility native_attack(const Pawn& enemy, const AbilityDef& ability);
 
 struct NativeAttacks {
   bool innate_shot = false;

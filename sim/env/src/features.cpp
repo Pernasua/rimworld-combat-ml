@@ -227,7 +227,7 @@ std::optional<VerbRef> observed_weapon_verb(const World& world, const Pawn& pawn
   if (is_shambler(pawn)) return std::nullopt;
   for (const AbilityState* ability : combat::all_abilities_for_reading(pawn)) {
     const AbilityDef& def = *ability->def;
-    if (native_attack(pawn, def) == NativeAttack::Shot) {
+    if (native_attack(pawn, def).kind == NativeAttack::Shot) {
       return combat::ability_verb_ref(pawn, *ability);
     }
   }
@@ -462,7 +462,7 @@ int ready_usables(World& world, Pawn& pawn) {
   for (const Usable& usable : usables) ready += usable_ready(world, pawn, usable) ? 1 : 0;
   for (const AbilityState* ability : combat::all_abilities_for_reading(pawn)) {
     const AbilityDef& def = *ability->def;
-    const bool native = def.def_name == "ResurrectionMech" || native_attack(pawn, def) != NativeAttack::None;
+    const bool native = def.def_name == "ResurrectionMech" || native_attack(pawn, def).kind != NativeAttack::None;
     if (native && !ability_covered(def) &&
         combat::can_cast(world, pawn, *ability) && !combat::casting(pawn, *ability)) {
       ++ready;

@@ -18,41 +18,36 @@
 
 namespace rwsim::env::detail {
 
-namespace {
-
-const ThingDef* effect_projectile(const AbilityDef& ability) {
-  for (const auto& comp : ability.comps) {
-    const auto* launch = comp->as<CompProperties_AbilityLaunchProjectile>();
-    if (launch && launch->projectile_def && launch->projectile_def->projectile) return launch->projectile_def;
-  }
-  return nullptr;
-}
-
-}  // namespace
-
-NativeAttack native_attack(const Pawn& enemy, const AbilityDef& ability) {
+NativeAbility native_attack(const Pawn& enemy, const AbilityDef& ability) {
   // JobGiver_NociosphereFight chooses its own shots, without consulting aiCanUse.
-  if (!ability.hostile || !ability.verb_properties || is_shambler(enemy)) return NativeAttack::None;
+  if (!ability.hostile || !ability.verb_properties || is_shambler(enemy)) return {};
   const auto& verb = ability.verb();
   if (!ability.ai_can_use) {
     const auto* sphere = enemy.def->comp_properties<CompProperties_Nociosphere>();
     if (!sphere || std::ranges::find(sphere->attacks, &ability, &NociosphereAttack::ability) == sphere->attacks.end()) {
-      return NativeAttack::None;
+      return {};
     }
   }
-  if (verb.launches_projectile()) return NativeAttack::Shot;
-  if (verb.verb_class == "Verb_CastAbilityConsumeLeap") return NativeAttack::Consume;
-  if (verb.verb_class == "Verb_EntitySkip") return NativeAttack::Teleport;
-  if (effect_projectile(ability)) return NativeAttack::Launch;
+  if (verb.launches_projectile()) return {NativeAttack::Shot, verb.default_projectile};
+  if (verb.verb_class == "Verb_CastAbilityConsumeLeap") return {NativeAttack::Consume};
+  if (verb.verb_class == "Verb_EntitySkip") return {NativeAttack::Teleport};
+  // Use the first combat effect, in definition order. EggSpew sprays
+  // sludge first, then launches a zero-damage egg sac.
   for (const auto& effect : ability.comps) {
-    if (effect->comp == AbilityCompClass::SprayLiquid || effect->comp == AbilityCompClass::FireSpew) {
-      return NativeAttack::Spray;
+    if (effect->comp == AbilityCompClass::LaunchProjectile) {
+      const auto* launch = effect->as<CompProperties_AbilityLaunchProjectile>();
+      if (launch && launch->projectile_def && launch->projectile_def->projectile) {
+        return {NativeAttack::Launch, launch->projectile_def};
+      }
     }
-    if (effect->comp == AbilityCompClass::AnimalRoar) return NativeAttack::Roar;
-    if (effect->comp == AbilityCompClass::Explosion) return NativeAttack::Pulse;
-    if (!ability.ai_can_use && effect->as<CompProperties_AbilityGiveHediffPsychic>()) return NativeAttack::Pulse;
+    if (effect->comp == AbilityCompClass::SprayLiquid || effect->comp == AbilityCompClass::FireSpew) {
+      return {NativeAttack::Spray};
+    }
+    if (effect->comp == AbilityCompClass::AnimalRoar) return {NativeAttack::Roar};
+    if (effect->comp == AbilityCompClass::Explosion) return {NativeAttack::Pulse};
+    if (!ability.ai_can_use && effect->as<CompProperties_AbilityGiveHediffPsychic>()) return {NativeAttack::Pulse};
   }
-  return NativeAttack::None;
+  return {};
 }
 
 NativeAttacks native_attacks(World& world, const Pawn& enemy, const Pawn& observer) {
@@ -92,7 +87,7 @@ NativeAttacks native_attacks(World& world, const Pawn& enemy, const Pawn& observ
       row.resurrecting = combat::casting(enemy, *ability);
       continue;
     }
-    const auto attack = native_attack(enemy, *ability->def);
+    const auto [attack, projectile] = native_attack(enemy, *ability->def);
     if (attack == NativeAttack::None) continue;
     const float range = combat::effective_range(world, enemy, *ability);
     const int cooldown = combat::cooldown_ticks_remaining(world, *ability);
@@ -100,8 +95,7 @@ NativeAttacks native_attacks(World& world, const Pawn& enemy, const Pawn& observ
       case NativeAttack::Shot:
       case NativeAttack::Launch:
         if (!shot || cooldown < row.innate_cooldown) {
-          shot = attack == NativeAttack::Shot ? ability->def->verb().default_projectile
-                                              : effect_projectile(*ability->def);
+          shot = projectile;
           row.innate_range = range;
           row.innate_cooldown = cooldown;
         }

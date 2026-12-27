@@ -152,6 +152,18 @@ TEST_CASE("native attacks: death refusal shows the actual charges for cultists a
   }
 }
 
+TEST_CASE("native attacks: a hive queen sprays damaging sludge before launching its egg sac") {
+  for (bool ce : {false, true}) {
+    Scene scene({30, 20}, 7, ce ? ce_pack() : world_test::vanilla_pack());
+    Pawn& observer = scene.spawn_human(scene.colony, {6, 10});
+    Pawn& queen = spawn_kind(scene, "HiveQueen", {12, 10});
+    // EggSpew's second effect creates a sac with a zero-damage projectile.
+    CHECK_NEAR(enemy_field(scene, observer, queen, "spray_range"), (ce ? 24.9f : 14.9f) / 40.0f, 1e-6f);
+    CHECK_EQ(enemy_field(scene, observer, queen, "innate_shot"), 0.0f);
+    CHECK_EQ(enemy_field(scene, observer, queen, "innate_range"), 0.0f);
+  }
+}
+
 TEST_CASE("native attacks: a projectile effect stays separate from the pawn's weapon") {
   Scene scene;
   Pawn& observer = scene.spawn_human(scene.colony, {5, 10});
