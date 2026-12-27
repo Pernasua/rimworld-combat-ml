@@ -491,10 +491,20 @@ TEST_CASE("CE pack set loads every registered type with the CE manifest's counts
                      // StatPart_BodySize, which has no fields; the stats area evaluates it as that.
                      "StatPart_Bodysize",
                      // Deferred to the slices that port their rules: CE's ammunition stat parts (the
-                     // stats area throws on them at evaluation), underbarrel launchers and CE's ability
-                     // explosion (only an Odyssey weapon trait's EMPPulse uses it).
-                     "StatPart_ExtendedMagazine", "StatPart_LoadedAmmo", "CompProperties_UnderBarrel",
-                     "CompProperties_AbilityExplosionCE"}));
+                     // stats area throws on them at evaluation) and underbarrel launchers.
+                     "StatPart_ExtendedMagazine", "StatPart_LoadedAmmo", "CompProperties_UnderBarrel"}));
+}
+
+TEST_CASE("CE pack set: the EMP pulser binds the CE explosion and its damage settings") {
+  const auto& pulse = ce_set().pack->get<AbilityDef>("EMPPulse");
+  REQUIRE(pulse.comps.size() == 1);
+  const auto* blast = pulse.comps.front()->as<CompProperties_AbilityExplosionCE>();
+  REQUIRE(blast != nullptr);
+  CHECK_EQ(blast->comp, AbilityCompClass::Explosion);
+  CHECK_EQ(blast->damage_def, &ce_set().pack->get<DamageDef>("EMP"));
+  CHECK_EQ(blast->explosion_radius, 7.9f);
+  CHECK_EQ(blast->damage_amount, 25);
+  CHECK(blast->ignore_self);
 }
 
 TEST_CASE("CE pack set: the explosion falloff curve, the prometheum comp and the filth CE's fire reads") {
