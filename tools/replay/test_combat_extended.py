@@ -33,11 +33,11 @@ NS = {"s": "http://www.w3.org/2000/svg"}
 # A vanilla fixture's embedded view and SVG at vanilla_ticks(), drawn with the 1.7 pack.
 # The two 1.6 recordings include a pack mismatch note in the view. All SVGs retain their original bytes.
 VANILLA_DIGESTS = {
-    "duel_cover": ("d0e80f308fee7d53bc4c0da13f8d561f6cd73af064ed46a09ad3497b993f7c90",
+    "duel_cover": ("22f1eb439c36f1b0ae73779ff8a1d82f5ebc56af9a683900365353d3675c6682",
                    "ee3c5d4e811e4cf4a930818954ae3cec974b4c16aba18c4b9c367a2b54e815f8"),
-    "raid_bunker_segment": ("1e4b88ae2b7c8499d4b7f319fd41ac4f1dd9625e1f44f53fcbb8e37660da4b57",
+    "raid_bunker_segment": ("5b2873d1f18e8e2e4efe5a1716550c7ca287657d0d09ae2b07fa2c7e2bf98831",
                             "f967afcad02e794416e8a9f8025f9e25002f50808c426a5ff79da5d9791fe937"),
-    "full_suite": ("79c9fd57c74780c9d91e5d850dee9ad2ce60e8f227ad08efcd5d73eb7e5c8d0d",
+    "full_suite": ("37283af6a5313858eea0b477990c7ac90dce44b19f184da6e99742bc7d2bb2ae",
                    "334fb3300b2a7aa00433938a07a1bf9cd9ee114685767e71e66b96831ba7149d"),
 }
 

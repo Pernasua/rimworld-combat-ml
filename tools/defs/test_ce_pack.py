@@ -458,7 +458,7 @@ class GeneratorTest(SyntheticCase):
         status, out, err = self.run_main()
         self.assertEqual(status, 1)
         # Four ThingDefs, the ammo set and the ammo category; Old and Moved removed.
-        self.assertIn(f"ce_pack: wrote {self.out}: 6 defs and 2 removals over the vanilla pack (7 defs in 56 types "
+        self.assertIn(f"ce_pack: wrote {self.out}: 6 defs and 2 removals over the vanilla pack (7 defs in 57 types "
                       "after), 1 defs of 1 unregistered types skipped, 0 warnings", out)
         self.assertIn(f"{self.manifest} does not exist", err)
         data = json.loads(self.out.read_text(encoding="utf-8"))
