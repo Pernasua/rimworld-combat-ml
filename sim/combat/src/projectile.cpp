@@ -166,12 +166,9 @@ float angle_to_flat(Vector3 a, Vector3 b) {
   return mathf::atan2(-(b.z - a.z), b.x - a.x) * 57.29578f;
 }
 
-// Projectile_Explosive.Explode: Destroy, then GenExplosion.DoExplosion at the
-// projectile's cell with its properties (the explosion effecter is visual).
-void explode(World& world, Projectile& projectile, Rand& rand) {
-  const ProjectileState state = projectile.projectile;
+ExplosionParams projectile_blast(World& world, const Projectile& projectile) {
+  const ProjectileState& state = projectile.projectile;
   const ProjectileProperties& props = projectile_props(projectile);
-  destroy(world, projectile);
   ExplosionParams params;
   params.center = projectile.position;
   params.radius = props.explosion_radius;
@@ -181,6 +178,26 @@ void explode(World& world, Projectile& projectile, Rand& rand) {
   params.armor_penetration = projectile_armor_penetration(world, *projectile.def, state.equipment);
   params.weapon = state.equipment_def;
   params.intended_target = state.intended_target.thing;
+  params.chance_to_start_fire = props.explosion_chance_to_start_fire;
+  params.propagation_speed = props.damage_def->explosion_propagation_speed;
+  return params;
+}
+
+// Projectile_HellsphereCannon.Impact uses the base impact, then one blast without falloff.
+void hellsphere_impact(World& world, Projectile& projectile) {
+  base_impact(world, projectile);
+  ExplosionParams blast = projectile_blast(world, projectile);
+  blast.radius = 4.9f;  // Projectile_HellsphereCannon.ExtraExplosionRadius
+  do_explosion(world, blast);
+}
+
+// Projectile_Explosive.Explode: Destroy, then GenExplosion.DoExplosion at the
+// projectile's cell with its properties (the explosion effecter is visual).
+void explode(World& world, Projectile& projectile, Rand& rand) {
+  const ProjectileState state = projectile.projectile;
+  const ProjectileProperties& props = projectile_props(projectile);
+  destroy(world, projectile);
+  ExplosionParams params = projectile_blast(world, projectile);
   params.post_explosion_spawn_thing_def = props.post_explosion_spawn_thing_def != nullptr ? props.post_explosion_spawn_thing_def
                                           : props.explosion_spawns_single_filth ? nullptr
                                                                                 : props.filth;
@@ -189,10 +206,8 @@ void explode(World& world, Projectile& projectile, Rand& rand) {
   params.apply_damage_to_explosion_cells_neighbors = props.apply_damage_to_explosion_cells_neighbors;
   params.pre_explosion_spawn_thing_def = props.pre_explosion_spawn_thing_def;
   params.pre_explosion_spawn_chance = props.pre_explosion_spawn_chance;
-  params.chance_to_start_fire = props.explosion_chance_to_start_fire;
   params.damage_falloff = props.explosion_damage_falloff;
   params.direction = angle_to_flat(state.origin, state.destination);
-  params.propagation_speed = props.damage_def->explosion_propagation_speed;
   params.post_explosion_spawn_single_thing_def = props.post_explosion_spawn_single_thing_def;
   params.pre_explosion_spawn_single_thing_def = props.pre_explosion_spawn_single_thing_def;
   params.post_explosion_gas_type = props.post_explosion_gas_type;
@@ -404,6 +419,8 @@ void impact(World& world, Projectile& projectile, Thing* hit_thing, Rand& rand, 
     spawns_thing_impact(world, projectile);
   } else if (is_a(projectile, "Projectile_Explosive")) {
     explosive_impact(world, projectile, blocked_by_shield, rand);
+  } else if (is_a(projectile, "Projectile_HellsphereCannon")) {
+    hellsphere_impact(world, projectile);
   } else if (is_a(projectile, "Projectile_DoomsdayRocket")) {
     doomsday_impact(world, projectile, rand);
   } else if (is_a(projectile, "Spark")) {
@@ -771,7 +788,8 @@ std::optional<std::string> unsupported_projectile(const ThingDef& projectile_def
   const bool spawns_pawn = is_a(thing_class, "Projectile_SpawnsPawnZeroAge") || is_a(thing_class, "Projectile_SpawnsPawn");
   const bool liquid = is_a(thing_class, "Projectile_Liquid");
   if (!is_a(thing_class, "Bullet") && !is_a(thing_class, "Projectile_Explosive") &&
-      !is_a(thing_class, "Projectile_DoomsdayRocket") && !spark && !is_a(thing_class, "FireArrow") &&
+      !is_a(thing_class, "Projectile_DoomsdayRocket") && !is_a(thing_class, "Projectile_HellsphereCannon") &&
+      !spark && !is_a(thing_class, "FireArrow") &&
       !spawns_thing && !spawns_pawn && !liquid) {
     return "the impact of " + thing_class + " (" + projectile_def.def_name +
            ") is deferred (docs/ARCHITECTURE.md, Deferred (combat))";

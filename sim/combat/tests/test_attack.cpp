@@ -203,14 +203,13 @@ TEST_CASE("Pawn.TryStartAttack picks the primary weapon and refuses a busy or no
   CHECK_EQ(shooter.combat.stance.kind, StanceKind::Warmup);
   // Pawn_StanceTracker.FullBodyBusy.
   CHECK(!combat::try_start_attack(scene.world, shooter, &target));
-  // A deferred projectile class (Projectile_HellsphereCannon) is rejected
-  // before anything changes.
+  // The Diabolus cannon is valid even though it has a specialized projectile class.
   Pawn& gunner = scene.spawn_human(scene.colony, {5, 12});
   scene.equip(gunner, "Gun_HellsphereCannon");
   const std::optional<VerbRef> cannon = combat::try_get_attack_verb(scene.world, gunner, &target);
   REQUIRE(cannon.has_value());
-  CHECK_THROWS_AS(combat::start_attack(scene.world, gunner, *cannon, &target), std::logic_error);
-  CHECK_EQ(gunner.combat.stance.kind, StanceKind::Mobile);
+  CHECK(combat::start_attack(scene.world, gunner, *cannon, &target));
+  CHECK_EQ(gunner.combat.stance.kind, StanceKind::Warmup);
 }
 
 TEST_CASE("a shot resolves as a wild miss, a miss into cover or a hit on target, rolled in that order") {

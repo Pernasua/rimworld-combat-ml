@@ -50,12 +50,11 @@ constexpr float kPawnNotifyRadius = 4.5f;
 
 // The damage workers whose explosion members are DamageWorker's (among them
 // DamageWorker_AddGlobal, which overrides only Apply), with
-// DamageWorker_Flame's ExplosionAffectCell override. DamageWorker_Vaporize
-// overrides ExplosionStart, ExplosionAffectCell and ExplosionDamageThing,
-// which are not ported.
+// the cell overrides of DamageWorker_Flame and DamageWorker_Vaporize.
 std::string explosion_worker_refusal(const DamageDef& def) {
   const std::string& worker = def.worker_class;
   if (worker == "DamageWorker" || worker == "DamageWorker_AddInjury" || worker == "DamageWorker_Flame" ||
+      worker == "DamageWorker_Vaporize" ||
       worker == "DamageWorker_Extinguish" || worker == "DamageWorker_Stun" || worker == "DamageWorker_Cut" ||
       worker == "DamageWorker_Blunt" || worker == "DamageWorker_Stab" || worker == "DamageWorker_Scratch" ||
       worker == "DamageWorker_Bite" || worker == "DamageWorker_Frostbite" || worker == "DamageWorker_Nerve" ||
@@ -219,8 +218,13 @@ void explosion_affect_cell(World& world, Explosion& explosion, Cell c, Rand& ran
       highest_full = thing->def->altitude();
     }
   }
-  for (Thing* thing : things) {
-    if (thing->def->altitude() >= highest_full) explosion_damage_thing(world, explosion, *thing, c, rand);
+  // DamageWorker_Vaporize.ExplosionDamageThing only damages things in the core.
+  // Its ExplosionAffectCell can ignite the entire blast area.
+  const bool vaporize = def.worker_class == "DamageWorker_Vaporize";
+  if (!vaporize || c.distance_to(explosion.position) <= 2.9f) {
+    for (Thing* thing : things) {
+      if (thing->def->altitude() >= highest_full) explosion_damage_thing(world, explosion, *thing, c, rand);
+    }
   }
   if (highest_full == kFloatMinValue && def.def_name == "Bomb") {
     TerrainGrid& grid = map.terrain_grid();
@@ -235,6 +239,7 @@ void explosion_affect_cell(World& world, Explosion& explosion, Cell c, Rand& ran
       if (foundation_threshold >= 0.0f && amount >= foundation_threshold) grid.notify_foundation_destroyed(world, c);
     }
   }
+  if (vaporize) try_start_fire_in(world, c, rand.range(0.4f, 0.8f), state.instigator);
   if (def.worker_class == "DamageWorker_Flame" && def.def_name == "Flame" &&
       rand.chance(chance_to_start_fire_in(world, c))) {
     try_start_fire_in(world, c, rand.range(0.2f, 0.6f), state.instigator);

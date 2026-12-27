@@ -2,6 +2,7 @@
 // Projectile_Explosive's fuse and landing warning (GenExplosion.NotifyNearbyPawnsOfDangerousExplosive),
 // the molotov's fire, Projectile_DoomsdayRocket and Verb_ShootOneUse.
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -206,6 +207,27 @@ TEST_CASE("a molotov bursts on impact and lights each flammable cell of its 1.1 
     CHECK(fire->fire.instigator == &thrower);
   }
   CHECK(fire_at(scene, {17, 10}) == nullptr);
+}
+
+TEST_CASE("a hellsphere cannon shell makes one full-strength vaporize explosion") {
+  Scene scene;
+  Pawn& gunner = scene.spawn_human(scene.colony, {5, 10});
+  Pawn& inside = scene.spawn_human(scene.pirates, {15, 12});
+  Pawn& outside = scene.spawn_human(scene.pirates, {15, 13});
+  Projectile& shell = launch_at(scene, gunner, "Bullet_HellsphereCannonGun", {15, 10});
+  REQUIRE(tick_until(scene, [&] { return shell.destroyed; }) > 0);
+  const auto explosions = scene.spawned<Explosion>(ThingKind::Explosion);
+  REQUIRE(explosions.size() == 1u);
+  const auto& blast = explosions.front()->explosion;
+  // Projectile_HellsphereCannon.Impact and DamageDef Vaporize.
+  CHECK_EQ(blast.radius, 4.9f);
+  CHECK(blast.dam_type == &scene.pack->get<DamageDef>("Vaporize"));
+  CHECK_EQ(blast.dam_amount, 800);
+  CHECK(!blast.damage_falloff);
+  REQUIRE(tick_until(scene, [&] { return explosions.front()->destroyed; }) > 0);
+  // At 3 cells the pawn can catch fire but takes no direct Vaporize hit.
+  CHECK(std::ranges::find(blast.damaged_things, &inside) != blast.damaged_things.end());
+  CHECK(std::ranges::find(blast.damaged_things, &outside) == blast.damaged_things.end());
 }
 
 TEST_CASE("a doomsday rocket's impact sets off a bomb and three flame blasts at random cells around it") {
