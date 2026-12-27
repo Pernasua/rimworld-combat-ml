@@ -257,6 +257,13 @@ const ThingDef* round_projectile(const Thing& gun, const ThingDef& round) {
 
 }  // namespace
 
+float ability_blast_radius(const AbilityDef& def, float ordinary_radius) {
+  for (const auto& comp : def.comps) {
+    if (const auto* explosion = comp->as<CompProperties_AbilityExplosion>()) return explosion->explosion_radius;
+  }
+  return ordinary_radius;
+}
+
 bool ability_covered(const AbilityDef& def, UsableSet set) {
   return ability_cast_ported(def) && ability_effects(def, set) != 0;
 }
@@ -297,6 +304,18 @@ std::uint16_t ability_effects(const AbilityDef& def, UsableSet set) {
       // schemas v4 and v4_ce show, so the ability has none in v2 and v3_ce
       // and stays hidden there (ability_covered).
       case AbilityCompClass::Coagulate: effects |= effect_bit(EffectFamily::HealOrTend); break;
+      // Native creature attacks do not add orders to the pawn action space.
+      case AbilityCompClass::AnimalRoar:
+      case AbilityCompClass::ConsumeLeap:
+        return 0;
+      case AbilityCompClass::Explosion: {
+        const auto* damage = comp->as<CompProperties_AbilityExplosion>()->damage_def;
+        if (damage && damage->def_name == "EMP") effects |= effect_bit(EffectFamily::Stun);
+        break;
+      }
+      case AbilityCompClass::RequiresTrainable:
+      case AbilityCompClass::OnlyTargetHostiles:
+      case AbilityCompClass::EffecterOnCaster:
       case AbilityCompClass::Other:
       case AbilityCompClass::FleckOnTarget:
       case AbilityCompClass::EffecterOnTarget:
@@ -738,7 +757,7 @@ UsableMechanics usable_mechanics(World& world, Pawn& pawn, const Usable& usable)
   m.max_charges = ability.max_charges;
   m.warmup_ticks = combat::warmup_ticks(world, pawn, ability);
   m.range = combat::effective_range(world, pawn, ability);
-  m.effect_radius = def.effect_radius();
+  m.effect_radius = ability_blast_radius(def, def.effect_radius());
   m.needs_los = def.verb().require_line_of_sight;
   m.psyfocus_cost = combat::final_psyfocus_cost(ability, LocalTarget::invalid());
   m.entropy_gain = def.entropy_gain();

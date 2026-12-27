@@ -74,7 +74,7 @@ const Map& DecisionContext::map() const { return world->map(); }
 std::vector<Cell> DecisionContext::objective_cells() const {
   if (!team->objectives.empty()) return team->objectives;
   for (const Pawn* enemy : enemies) {
-    if (!enemy->downed()) return {enemy->position};
+    if (attack_target_available(*world, *enemy)) return {enemy->position};
   }
   return {};
 }
@@ -91,7 +91,8 @@ std::optional<VerbRef> primary_weapon_verb(const World& world, const Pawn& pawn)
 
 std::optional<VerbRef> first_melee_verb(const World& world, const Pawn& pawn) {
   const auto find_in = [&](const ThingDef& def, ThingId owner, VerbSource source) -> std::optional<VerbRef> {
-    const auto verbs = stats::all_verb_properties(world.pack(), def.verbs, def.tools);
+    const auto& tools = source == VerbSource::Native ? pawn_tools(pawn) : def.tools;
+    const auto verbs = stats::all_verb_properties(world.pack(), def.verbs, tools);
     for (std::size_t i = 0; i < verbs.size(); ++i) {
       if (verbs[i].verb_props->is_melee_attack()) return VerbRef{owner, source, static_cast<int>(i), -1};
     }
@@ -214,7 +215,8 @@ void build_decision_context(World& world, const EpisodeView& episode, Pawn& pawn
     }
   }
   const auto enemy_less = [&](const Pawn* a, const Pawn* b) {
-    if (a->downed() != b->downed()) return !a->downed();
+    const bool active = attack_target_available(world, *a);
+    if (active != attack_target_available(world, *b)) return active;
     return nearer(a, b);
   };
   const auto attention = static_cast<std::size_t>(std::clamp(ctx.tier().max_enemies, 0, kMaxEnemies));

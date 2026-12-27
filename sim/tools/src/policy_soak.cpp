@@ -138,6 +138,7 @@ env::EnvConfig policy_soak_config(const scenario::ScenarioSpec& spec, const std:
     case PolicySchema::Space: config.observation_schema = ce ? "v4_ce_space" : "v4_space"; break;
     case PolicySchema::Mount: config.observation_schema = ce ? "v4_ce_mount" : "v4_mount"; break;
     case PolicySchema::Gear: config.observation_schema = ce ? "v4_ce_gear" : "v4_gear"; break;
+    case PolicySchema::Dlc: config.observation_schema = ce ? "v4_ce_dlc" : "v4_dlc"; break;
   }
   for (std::size_t t = 0; t < spec.teams.size(); ++t) {
     env::TeamConfig team;

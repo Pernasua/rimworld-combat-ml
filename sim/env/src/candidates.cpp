@@ -157,7 +157,7 @@ class Generation {
   Pawn* crossfire_target_ = nullptr;
   std::vector<Cell>& crossfire_refs_;
   std::vector<Cell>& objectives_;
-  // Lines of sight from each standing enemy row's cell, in row order.
+  // Lines of sight from each active enemy row's cell, in row order.
   std::vector<detail::SightView> enemy_views_;
   std::array<std::vector<int>, kCandidateGenerators>& ranked_;
 };
@@ -165,7 +165,7 @@ class Generation {
 void Generation::collect_threats() {
   threats_.clear();
   for (Pawn* enemy : ctx_.enemies) {
-    if (enemy->downed()) continue;
+    if (!attack_target_available(world_, *enemy)) continue;
     if (static_cast<int>(threats_.size()) >= kCandidateThreats) break;
     Threat threat;
     threat.pawn = enemy;
@@ -395,13 +395,13 @@ void Generation::support() {
     }
     if (enemy == nullptr) {
       for (const Pawn* candidate : ctx_.enemies) {
-        if (!candidate->downed() && candidate->position.adjacent_to_8way_or_inside(ally->position)) {
+        if (attack_target_available(world_, *candidate) && candidate->position.adjacent_to_8way_or_inside(ally->position)) {
           enemy = candidate;
           break;
         }
       }
     }
-    if (enemy != nullptr && !enemy->downed()) {
+    if (enemy && attack_target_available(world_, *enemy)) {
       fights_.push_back({ally, enemy, detail::SightView(ctx_, enemy->position)});
     }
   }
@@ -424,7 +424,7 @@ void Generation::crossfire() {
   crossfire_refs_.clear();
   int best_count = 0;
   for (Pawn* enemy : ctx_.enemies) {
-    if (enemy->downed()) continue;
+    if (!attack_target_available(world_, *enemy)) continue;
     int count = 0;
     for (const Pawn* ally : ctx_.teammates) {
       if (detail::teammate_target(ctx_, *ally) == enemy) ++count;
@@ -696,7 +696,7 @@ void Generation::features(Candidate& candidate) const {
   }
   std::size_t standing = 0;
   for (const Pawn* enemy : ctx_.enemies) {
-    if (enemy->downed()) continue;
+    if (!attack_target_available(world_, *enemy)) continue;
     if (enemy_views_[standing++].sees(c)) ++candidate.enemy_los;
     const float distance = c.distance_to(enemy->position);
     if (candidate.nearest_enemy_distance < 0.0f || distance < candidate.nearest_enemy_distance) {
@@ -845,7 +845,7 @@ void Generation::run(std::vector<Candidate>& out) {
   objectives_.clear();
   enemy_views_.clear();
   for (const Pawn* enemy : ctx_.enemies) {
-    if (!enemy->downed()) enemy_views_.emplace_back(ctx_, enemy->position);
+    if (attack_target_available(world_, *enemy)) enemy_views_.emplace_back(ctx_, enemy->position);
   }
 
   Candidate current;

@@ -6,6 +6,7 @@
 
 #include "ce_features.hpp"
 #include "env_internal.hpp"
+#include "native_attacks.hpp"
 #include "rwsim/core/unity_math.hpp"
 #include "rwsim/data/body_defs.hpp"
 #include "rwsim/data/damage_defs.hpp"
@@ -222,9 +223,10 @@ std::optional<VerbRef> observed_weapon_verb(const World& world, const Pawn& pawn
     return VerbRef{pawn.id, VerbSource::Native, 0, -1};
   }
   if (const auto gun = combat::mounted_gun(world, pawn)) return gun;
+  if (is_shambler(pawn)) return std::nullopt;
   for (const AbilityState* ability : combat::all_abilities_for_reading(pawn)) {
     const AbilityDef& def = *ability->def;
-    if (def.ai_can_use && def.hostile && def.verb_properties && def.verb().launches_projectile()) {
+    if (native_attack(pawn, def) == NativeAttack::Shot) {
       return combat::ability_verb_ref(pawn, *ability);
     }
   }
@@ -452,14 +454,17 @@ EffectTicks effect_ticks_left(const Pawn& pawn) {
 }
 
 int ready_usables(World& world, Pawn& pawn) {
+  if (is_shambler(pawn)) return 0;
   std::vector<Usable> usables;
   usable_things(world, pawn, usables);
   int ready = 0;
   for (const Usable& usable : usables) ready += usable_ready(world, pawn, usable) ? 1 : 0;
   for (const AbilityState* ability : combat::all_abilities_for_reading(pawn)) {
     const AbilityDef& def = *ability->def;
-    if (def.hostile && def.ai_can_use && !ability_covered(def) && combat::can_cast(world, pawn, *ability) &&
-        !combat::casting(pawn, *ability)) ++ready;
+    if (native_attack(pawn, def) != NativeAttack::None && !ability_covered(def) &&
+        combat::can_cast(world, pawn, *ability) && !combat::casting(pawn, *ability)) {
+      ++ready;
+    }
   }
   return ready;
 }

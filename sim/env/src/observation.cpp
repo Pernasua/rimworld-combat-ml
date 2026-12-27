@@ -10,6 +10,7 @@
 
 #include "ce_features.hpp"
 #include "env_internal.hpp"
+#include "native_attacks.hpp"
 #include "shared_work.hpp"
 #include "rwsim/ai/attack_target_finder.hpp"
 #include "rwsim/ai/gear.hpp"
@@ -97,6 +98,8 @@ std::string_view schema_format(int version) {
     case 11: return "rwsim-obs-schema-11";
     case 12: return "rwsim-obs-schema-12";
     case 13: return "rwsim-obs-schema-13";
+    case 14: return "rwsim-obs-schema-14";
+    case 15: return "rwsim-obs-schema-15";
   }
   throw std::invalid_argument("no observation schema of version " + std::to_string(version));
 }
@@ -734,6 +737,9 @@ struct EnemyRow {
   float penetrate_me_sharp = 0.0f;
   float penetrate_me_blunt = 0.0f;
   SpacePawnRow space;
+  detail::NativeAttacks native;
+  detail::WeaponSummary mounted;
+  float mounted_hit = 0.0f;
 };
 
 template <class S>
@@ -770,6 +776,32 @@ void write_enemy(S& s, const EnemyRow& r) {
   s.linear("they_can_penetrate_me_sharp", r.penetrate_me_sharp);
   s.linear("they_can_penetrate_me_blunt", r.penetrate_me_blunt);
   write_space_pawn(s, r.space);
+  s.since(14);
+  s.flag("mounted_gun", r.mounted.ranged);
+  s.linear("mounted_range", r.mounted.range, kPositionScale);
+  s.log1p("mounted_damage", r.mounted.damage, 0.1f);
+  s.linear("mounted_armor_penetration", r.mounted.armor_penetration);
+  s.log1p("mounted_dps", r.mounted.ranged_dps, 0.1f);
+  s.linear("mounted_hit_chance", r.mounted_hit);
+  s.flag("innate_shot", r.native.innate_shot);
+  s.ticks("innate_cooldown", r.native.innate_cooldown);
+  s.linear("consume_range", r.native.consume_range, kPositionScale);
+  s.ticks("consume_cooldown", r.native.consume_cooldown);
+  s.flag("consume_body_eligible", r.native.consume_body_eligible);
+  s.flag("digesting", r.native.digesting);
+  s.flag("digesting_ally", r.native.digesting_ally);
+  s.flag("shambler", r.native.shambler);
+  s.flag("ghoul", r.native.ghoul);
+  s.flag("can_attack_crawling", r.native.can_attack_crawling);
+  s.flag("crawling", r.native.crawling);
+  s.flag("airborne", r.native.airborne);
+  s.flag("hypnotizing", r.native.hypnotizing);
+  s.flag("hypnotizing_ally", r.native.hypnotizing_ally);
+  s.linear("spray_range", r.native.spray_range, kPositionScale);
+  s.ticks("spray_cooldown", r.native.spray_cooldown);
+  s.linear("entity_skip_range", r.native.entity_skip_range, kPositionScale);
+  s.linear("roar_range", r.native.roar_range, kPositionScale);
+  s.linear("pulse_range", r.native.pulse_range, kPositionScale);
 }
 
 struct StructureRow {
@@ -1422,7 +1454,7 @@ TeammateRow teammate_row(const DecisionContext& ctx, std::size_t mate_index, Paw
   row.has_shield = mate.combat.shield.has_value();
   row.combat_drugs = detail::carried_combat_drugs(mate);
   for (const Pawn* enemy : ctx.enemies) {
-    if (enemy->downed()) continue;
+    if (!attack_target_available(world, *enemy)) continue;
     row.cover = calculate_overall_block_chance(LocalTarget(&mate), enemy->position, ctx.map());
     break;
   }
@@ -1503,7 +1535,7 @@ float shot_hit_chance(World& world, Pawn& shooter, VerbRef verb, Pawn& target) {
 }
 
 EnemyRow enemy_row(const DecisionContext& ctx, const ActionMask& mask, int index, const detail::WeaponSummary& my_weapon,
-                   const Armor& my_armor) {
+                   const Armor& my_armor, bool native_attacks) {
   Pawn& enemy = *ctx.enemies[static_cast<std::size_t>(index)];
   World& world = *ctx.world;
   Pawn& pawn = *ctx.pawn;
@@ -1542,9 +1574,16 @@ EnemyRow enemy_row(const DecisionContext& ctx, const ActionMask& mask, int index
   row.their_cover = calculate_overall_block_chance(LocalTarget(&enemy), pawn.position, map);
   row.my_dps = dps_after_armor(world, my_weapon, row.my_hit_chance, armor);
   row.their_dps = dps_after_armor(world, row.weapon, row.their_hit_chance, my_armor);
-  if (const auto gun = combat::mounted_gun(world, enemy); gun && gun != ref) {
-    const auto turret = detail::ranged_weapon(world, enemy, *gun);
-    row.their_dps += dps_after_armor(world, turret, shot_hit_chance(world, enemy, *gun, pawn), my_armor);
+  if (native_attacks) row.native = detail::native_attacks(world, enemy, pawn);
+  if (const auto gun = combat::mounted_gun(world, enemy)) {
+    if (gun == ref) {
+      row.mounted = row.weapon;
+      row.mounted_hit = row.their_hit_chance;
+    } else {
+      row.mounted = detail::ranged_weapon(world, enemy, *gun);
+      row.mounted_hit = shot_hit_chance(world, enemy, *gun, pawn);
+      row.their_dps += dps_after_armor(world, row.mounted, row.mounted_hit, my_armor);
+    }
   }
   int eta = -1;
   for (const Cell offset : gen_adj::kAdjacentCellsAndInside) {
@@ -1954,6 +1993,18 @@ const ObservationSchema& ObservationSchema::v4_ce_gear() {
   return schema;
 }
 
+const ObservationSchema& ObservationSchema::v4_dlc() {
+  static const ObservationSchema schema =
+      make_schema("v4_dlc", 14, versions({1, 2, 4, 6, 8, 10, 12, 14}), Ruleset::Vanilla, &v4_gear());
+  return schema;
+}
+
+const ObservationSchema& ObservationSchema::v4_ce_dlc() {
+  static const ObservationSchema schema =
+      make_schema("v4_ce_dlc", 15, versions({1, 2, 3, 4, 6, 8, 10, 12, 14}), Ruleset::CombatExtended, &v4_ce_gear());
+  return schema;
+}
+
 const ObservationSchema& ObservationSchema::of(Ruleset ruleset) {
   return ruleset == Ruleset::CombatExtended ? v3_ce() : v2();
 }
@@ -1961,7 +2012,7 @@ const ObservationSchema& ObservationSchema::of(Ruleset ruleset) {
 const ObservationSchema* ObservationSchema::named(std::string_view name) {
   for (const ObservationSchema* schema : {&v2(), &v3_ce(), &v4(), &v4_ce(), &v4_power(), &v4_ce_power(),
                                          &v4_space(), &v4_ce_space(), &v4_mount(), &v4_ce_mount(), &v4_gear(),
-                                         &v4_ce_gear()}) {
+                                         &v4_ce_gear(), &v4_dlc(), &v4_ce_dlc()}) {
     if (schema->name == name) return schema;
   }
   return nullptr;
@@ -2306,7 +2357,7 @@ void ObservationBuilder::build(World& world, const EpisodeView& episode, Pawn& p
 
   std::vector<EnemyRow> enemies;
   for (std::size_t row = 0; row < ctx_.enemies.size(); ++row) {
-    enemies.push_back(enemy_row(ctx_, mask_, static_cast<int>(row), my_weapon, my_armor));
+    enemies.push_back(enemy_row(ctx_, mask_, static_cast<int>(row), my_weapon, my_armor, s.holds(14)));
     if (vacuum != nullptr) enemies.back().space = space_pawn_row(*ctx_.enemies[row], *vacuum);
   }
   write_rows(versions, s.family("enemy"), out, enemies, [](auto& sink, const EnemyRow& r) { write_enemy(sink, r); });

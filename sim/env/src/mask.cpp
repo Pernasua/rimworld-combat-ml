@@ -55,7 +55,7 @@ bool attack_target_allowed(const DecisionContext& ctx, LocalTarget target, bool 
   if (Thing* thing = target.thing) {
     if (!thing->spawned || thing->destroyed || thing == ctx.pawn) return false;
     if (const Pawn* victim = as_pawn(*thing)) {
-      if (victim->downed() || threat_disabled(*ctx.world, *victim, ctx.pawn)) return false;
+      if (threat_disabled(*ctx.world, *victim, ctx.pawn)) return false;
     } else {
       if (!thing->def->destroyable || !thing->def->use_hit_points) return false;
       if (is_untargetable_power_infrastructure(*thing->def)) return false;

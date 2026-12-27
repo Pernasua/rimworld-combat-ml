@@ -22,7 +22,7 @@
 //
 // Usage: rwsim_soak [--seeds N] [--first-seed S] [--only NAME[,NAME...]]
 //                   [--transforms T[,T...]] [--control vanilla|policy]
-//                   [--repeat-every N] [--schema base|v4|power|space|mount|gear] [--data DIR]
+//                   [--repeat-every N] [--schema base|v4|power|space|mount|gear|dlc] [--data DIR]
 //                   [--pack FILE] [--scenario-dir DIR] [--check-path-requests]
 //                   [--verbose] [--trace N]
 // NAME is a scenario file stem (duel_pistols or ce_duel_cover, for example)
@@ -169,7 +169,7 @@ std::vector<std::string> split(std::string_view text) {
   std::fprintf(stderr, "rwsim_soak: %s\n", message.c_str());
   std::fprintf(stderr,
                "usage: rwsim_soak [--seeds N] [--first-seed S] [--only NAME[,NAME...]] [--transforms T[,T...]] "
-               "[--control vanilla|policy] [--repeat-every N] [--schema base|v4|power|space|mount|gear] "
+               "[--control vanilla|policy] [--repeat-every N] [--schema base|v4|power|space|mount|gear|dlc] "
                "[--data DIR] [--pack FILE] "
                "[--scenario-dir DIR] [--check-path-requests] [--verbose] [--trace N]\n");
   std::exit(2);
@@ -218,8 +218,10 @@ Options parse(int argc, char** argv) {
         options.schema = tools::PolicySchema::Mount;
       } else if (schema == "gear") {
         options.schema = tools::PolicySchema::Gear;
+      } else if (schema == "dlc") {
+        options.schema = tools::PolicySchema::Dlc;
       } else {
-        usage("--schema takes base, v4, power, space, mount or gear");
+        usage("--schema takes base, v4, power, space, mount, gear or dlc");
       }
     } else if (arg == "--data") {
       options.data_dir = value();

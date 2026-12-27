@@ -76,7 +76,7 @@ struct PolicyFight {
 // The observation schema a policy soak's fights follow: the pack set
 // ruleset's default, its v4 layout, or v4 with the power, space, mount or
 // gear appends.
-enum class PolicySchema : std::uint8_t { Base, OptIn, Power, Space, Mount, Gear };
+enum class PolicySchema : std::uint8_t { Base, OptIn, Power, Space, Mount, Gear, Dlc };
 
 // The scenario's fights with every squad of every team under the policy, on
 // the scenario's pack set, at the default (high) tier, through the

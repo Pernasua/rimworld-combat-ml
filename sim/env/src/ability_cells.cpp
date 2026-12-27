@@ -17,6 +17,7 @@
 #include "rwsim/world/gen_adj.hpp"
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/gen_radial.hpp"
+#include "rwsim/world/hostility.hpp"
 #include "rwsim/world/lister_things.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/path_finder.hpp"
@@ -500,7 +501,7 @@ void CellGeneration::features(AbilityCell& cell) const {
 
 void CellGeneration::run(std::vector<AbilityCell>& out) {
   for (Pawn* enemy : ctx_.enemies) {
-    if (enemy->downed()) continue;
+    if (!attack_target_available(world_, *enemy)) continue;
     standing_.push_back(enemy);
     enemy_views_.emplace_back(ctx_, enemy->position);
     if (static_cast<int>(threats_.size()) < kCandidateThreats) threats_.push_back({enemy, enemy_views_.back()});

@@ -861,9 +861,7 @@ void Env::after_tick() {
     const PawnIntent& intent = pawn.ai.intent;
     if (intent.kind == IntentKind::Attack && !entry.intent_failed) {
       const Thing* target = intent.target.thing;
-      const Pawn* victim = target != nullptr ? as_pawn(*target) : nullptr;
-      if (target != nullptr &&
-          (target->destroyed || !target->spawned || (victim != nullptr && (victim->dead() || victim->downed())))) {
+      if (target && !attack_target_available(world, *target)) {
         controller_.fail_intent(world, ai, pawn);
         notify(member.index, DecisionEvent::TargetDown);
       }

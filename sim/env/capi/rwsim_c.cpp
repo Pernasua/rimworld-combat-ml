@@ -205,6 +205,14 @@ const std::string& schema_text(const env::ObservationSchema& schema) {
     static const std::string text = env::schema_json(env::ObservationSchema::v4_ce_gear()).dump();
     return text;
   }
+  if (&schema == &env::ObservationSchema::v4_dlc()) {
+    static const std::string text = env::schema_json(env::ObservationSchema::v4_dlc()).dump();
+    return text;
+  }
+  if (&schema == &env::ObservationSchema::v4_ce_dlc()) {
+    static const std::string text = env::schema_json(env::ObservationSchema::v4_ce_dlc()).dump();
+    return text;
+  }
   throw std::logic_error("no schema text for observation schema " + schema.name);
 }
 

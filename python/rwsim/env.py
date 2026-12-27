@@ -209,7 +209,8 @@ class Family:
 class Schema:
     """The field and action layout returned by an environment or saved with a recording."""
 
-    FORMATS = {"rwsim-obs-schema-13": "v4_ce_gear", "rwsim-obs-schema-12": "v4_gear",
+    FORMATS = {"rwsim-obs-schema-15": "v4_ce_dlc", "rwsim-obs-schema-14": "v4_dlc",
+               "rwsim-obs-schema-13": "v4_ce_gear", "rwsim-obs-schema-12": "v4_gear",
                "rwsim-obs-schema-11": "v4_ce_mount", "rwsim-obs-schema-10": "v4_mount",
                "rwsim-obs-schema-9": "v4_ce_space", "rwsim-obs-schema-8": "v4_space",
                "rwsim-obs-schema-7": "v4_ce_power", "rwsim-obs-schema-6": "v4_power",

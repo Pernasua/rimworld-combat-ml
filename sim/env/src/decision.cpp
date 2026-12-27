@@ -45,7 +45,7 @@ bool turret_crew_threatened(const World& world, const Pawn& crew, const Building
   const Cell seat = interaction_cell(turret);
   const float minimum = combat::turret_effective_min_range(world, turret);
   for (const Pawn* enemy : turret.map->map_pawns().all_pawns_spawned()) {
-    if (enemy == &crew || enemy->downed() || enemy->dead()) continue;
+    if (enemy == &crew || !attack_target_available(world, *enemy)) continue;
     const bool close = enemy->position.adjacent_to_8way_or_inside(seat) ||
                        static_cast<float>(enemy->position.distance_to_squared(turret.position)) < minimum * minimum;
     if (close && hostile_to(world, crew, *enemy)) return true;

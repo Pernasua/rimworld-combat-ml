@@ -34,7 +34,7 @@ namespace {
 
 bool next_to_participant(const DecisionContext& ctx, const Building& building) {
   const auto next_to = [&](const Pawn& pawn) {
-    return !pawn.downed() && pawn.position.adjacent_to_8way_or_inside(building.position);
+    return attack_target_available(*ctx.world, pawn) && pawn.position.adjacent_to_8way_or_inside(building.position);
   };
   if (next_to(*ctx.pawn)) return true;
   for (const Pawn* mate : ctx.teammates) {
@@ -207,7 +207,9 @@ void collect_cells(const DecisionContext& ctx, Targets& out) {
     if (std::ranges::any_of(out.cells, [&](const CellTarget& target) { return target.cell == cell; })) return;
     CellTarget target{cell};
     for (const Pawn* other : ctx.enemies) {
-      if (!other->downed() && other->position.in_hor_dist_of(target.cell, out.cell_blast_radius)) ++target.enemies_in_blast;
+      if (attack_target_available(*ctx.world, *other) && other->position.in_hor_dist_of(target.cell, out.cell_blast_radius)) {
+        ++target.enemies_in_blast;
+      }
     }
     if (ctx.pawn->position.in_hor_dist_of(target.cell, out.cell_blast_radius)) ++target.allies_in_blast;
     for (const Pawn* mate : ctx.teammates) {
@@ -217,7 +219,7 @@ void collect_cells(const DecisionContext& ctx, Targets& out) {
   };
   for (const Pawn* enemy : ctx.enemies) {
     if (static_cast<int>(out.cells.size()) >= kMaxCellTargets) break;
-    if (!enemy->downed()) append(enemy->position);
+    if (attack_target_available(*ctx.world, *enemy)) append(enemy->position);
   }
   if (out.cell_blast_radius <= 0.0f) return;
   for (int i = 0; i < out.structure_rows() && static_cast<int>(out.cells.size()) < kMaxCellTargets; ++i) {

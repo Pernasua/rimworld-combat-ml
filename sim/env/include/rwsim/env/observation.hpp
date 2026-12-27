@@ -172,6 +172,9 @@ struct ObservationSchema {
   // swapping outfits at outfit stands.
   static const ObservationSchema& v4_gear();
   static const ObservationSchema& v4_ce_gear();
+  // Native enemy attacks and mutant state, appended to the gear layouts.
+  static const ObservationSchema& v4_dlc();
+  static const ObservationSchema& v4_ce_dlc();
   // The schema a world of the ruleset observes unless its env asks for
   // another: v3_ce under Combat Extended, else v2.
   static const ObservationSchema& of(Ruleset ruleset);

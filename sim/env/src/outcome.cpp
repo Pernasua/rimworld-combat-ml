@@ -5,6 +5,8 @@
 #include "rwsim/combat/pawn_flyer.hpp"
 #include "rwsim/data/job_defs.hpp"
 #include "rwsim/world/faction.hpp"
+#include "rwsim/world/hostility.hpp"
+#include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/world.hpp"
 
@@ -63,7 +65,12 @@ std::string_view end_reason_name(EndReason reason) {
 }
 
 bool participant_active(const Pawn& pawn) {
-  return (pawn.spawned || combat::flyer_of(pawn) != nullptr) && !pawn.dead() && !pawn.downed();
+  if (pawn.dead()) return false;
+  if (pawn.downed()) return pawn.spawned && crawling_attacker(pawn.map->world(), pawn);
+  if (pawn.spawned || combat::flyer_of(pawn) != nullptr) return true;
+  // A swallowed pawn can still return to combat when the devourer is interrupted.
+  const Pawn* holder = pawn.holder != nullptr ? as_pawn(*pawn.holder) : nullptr;
+  return holder != nullptr && holder->combat.digestion && holder->combat.digestion->victim == &pawn;
 }
 
 bool leaving_toil(std::string_view toil_class) {

@@ -205,7 +205,9 @@ TEST_CASE("schema: the named schemas an env may observe in, and the format of ea
   CHECK(ObservationSchema::named("v4_ce_space") == &ObservationSchema::v4_ce_space());
   CHECK_EQ(schema_format(8), "rwsim-obs-schema-8");
   CHECK_EQ(schema_format(9), "rwsim-obs-schema-9");
-  CHECK_THROWS_AS(schema_format(14), std::invalid_argument);
+  CHECK_EQ(schema_format(14), "rwsim-obs-schema-14");
+  CHECK_EQ(schema_format(15), "rwsim-obs-schema-15");
+  CHECK_THROWS_AS(schema_format(16), std::invalid_argument);
   // The schemas before v4 name their bases as they always did.
   CHECK(ObservationSchema::v2().base == &ObservationSchema::v1());
   CHECK(ObservationSchema::v3_ce().base == &ObservationSchema::v2());

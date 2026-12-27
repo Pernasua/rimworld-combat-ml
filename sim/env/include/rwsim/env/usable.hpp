@@ -363,6 +363,9 @@ std::string usable_def_name(const Pawn& pawn, const Usable& usable);
 // with Coagulate's heal_or_tend), and whether it is covered in the set (a
 // usable thing). The target mode reads every family.
 TargetMode ability_target_mode(const AbilityDef& def);
+// CompAbilityEffect_Explosion reads the component radius directly, even
+// for self-casts without Ability_EffectRadius (the Odyssey EMP pulser).
+float ability_blast_radius(const AbilityDef& def, float ordinary_radius);
 std::uint16_t ability_effects(const AbilityDef& def, UsableSet set = UsableSet::Base);
 bool ability_covered(const AbilityDef& def, UsableSet set = UsableSet::Base);
 

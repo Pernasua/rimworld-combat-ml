@@ -15,6 +15,7 @@
 #include "rwsim/data/job_defs.hpp"
 #include "rwsim/world/faction.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/hostility.hpp"
 #include "rwsim/world/world.hpp"
 
 namespace rwsim::env {
@@ -154,8 +155,7 @@ class JobGiverExternalIntent final : public ThinkNode_JobGiver {
   static bool attack_runnable(World& world, Pawn& pawn, const PawnIntent& intent) {
     if (!intent.target.is_valid() || !intent.verb.is_valid()) return false;
     if (const Thing* thing = intent.target.thing) {
-      if (thing->destroyed || !thing->spawned || thing->map != pawn.map) return false;
-      if (const Pawn* victim = as_pawn(*thing); victim != nullptr && (victim->dead() || victim->downed())) return false;
+      if (thing->map != pawn.map || !attack_target_available(world, *thing)) return false;
     }
     if (!combat::verb_info(world, pawn, intent.verb, intent.target)) return false;
     return combat::verb_available(world, pawn, intent.verb);
