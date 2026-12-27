@@ -237,10 +237,14 @@ TEST_CASE("VerbProperties defaults match the C# field initializers") {
   CHECK(verb.launches_projectile());
   verb.verb_class = "Verb_LaunchProjectileStaticOneUse";
   CHECK(verb.launches_projectile());
-  verb.verb_class = "Verb_ShootBeam";
-  CHECK(!verb.launches_projectile());
-  verb.verb_class = "Verb_ArcSprayProjectile";
-  CHECK(!verb.launches_projectile());
+  CHECK(verb.ranged());
+  for (const auto* name : {"Verb_ShootBeam", "Verb_SpewFire", "Verb_ArcSprayIncinerator", "Verb_ArcSprayProjectile"}) {
+    verb.verb_class = name;
+    CHECK(!verb.launches_projectile());
+    CHECK(verb.ranged());
+  }
+  verb.verb_class = "Verb_CastAbility";
+  CHECK(!verb.ranged());
 }
 
 TEST_CASE("Tool defaults match the C# field initializers") {

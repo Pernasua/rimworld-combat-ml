@@ -105,6 +105,11 @@ CeVerbFeatures ce_verb_features(const DecisionContext& ctx, int ce_verb_slot) {
     out.has_ammo_for_burst = true;
     return out;
   }
+  if (!slot.aim_mode) {
+    out.has_ammo_for_burst = true;
+    out.pellets = 1;
+    return out;
+  }
   const Thing* gun = verb.info.equipment_source;
   const ThingDef* projectile = verb.info.projectile;
   const int shots = combat::ce::shots_per_burst(world, pawn, verb.ref);

@@ -136,6 +136,10 @@ void fill_ce_verb_slots(const World& world, DecisionContext& ctx) {
       if (std::ranges::find(offered, mode) == offered.end()) continue;
       ctx.ce_verbs[static_cast<std::size_t>(slot)] = CeVerbSlot{true, kVerbSlotPrimary, mode};
     }
+  } else if (primary.present && primary.info.properties->ranged()) {
+    // CE leaves some ranged attacks, including the Tesseron's beam, to
+    // Verse. They have one fire action and no aim mode to set.
+    ctx.ce_verbs[kCeVerbSlotSnapshot] = CeVerbSlot{true, kVerbSlotPrimary, std::nullopt};
   }
   if (ctx.verbs[kVerbSlotMelee].present) {
     ctx.ce_verbs[kCeVerbSlotMelee] = CeVerbSlot{true, kVerbSlotMelee, std::nullopt};

@@ -126,6 +126,7 @@ bool ce_attack_legal(const DecisionContext& ctx, LocalTarget target, int ce_verb
       target.thing->def->fillage() == FillCategory::None && !ce_ranged_can_damage_zero_fill(ctx, slot)) {
     return false;
   }
+  if (!melee && !slot.aim_mode) return attack_legal(ctx, target, slot.verb);
   return combat::ce::attack_mode_legal(*ctx.world, *ctx.pawn, attack_mode_of_slot(ce_verb_slot), target);
 }
 

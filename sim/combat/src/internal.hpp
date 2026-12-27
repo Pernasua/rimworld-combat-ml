@@ -134,13 +134,10 @@ void warmup_complete(World& world, Thing& caster, VerbRef ref);
 void try_cast_next_burst_shot(World& world, Thing& caster, VerbRef ref);
 void verb_tick(World& world, Thing& caster, VerbRef ref);
 
-// Verb_ShootBeam and Verb_ArcSprayIncinerator (beam.cpp): whether the verb
-// class is one of them, their WarmupComplete (the spray, the path, the first
-// shot) and TryCastShot.
-bool is_beam_verb(const VerbProperties& properties);
 // LocalTargetInfo.CenterVector3: a spawned thing's draw position, a held
 // thing's holder's cell centre, else the cell's centre.
 Vector3 center_vector3(const World& world, LocalTarget target);
+// Verb_ShootBeam and Verb_ArcSprayIncinerator (beam.cpp).
 void beam_warmup_complete(World& world, Thing& caster, const VerbDefinition& definition);
 bool try_cast_shot_beam(World& world, Thing& caster, const VerbDefinition& definition);
 

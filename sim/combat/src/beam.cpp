@@ -221,10 +221,6 @@ Vector3 center_vector3(const World& world, LocalTarget target) {
   return {};
 }
 
-bool is_beam_verb(const VerbProperties& properties) {
-  return properties.verb_class == "Verb_ShootBeam" || properties.verb_class == "Verb_ArcSprayIncinerator";
-}
-
 void beam_warmup_complete(World& world, Thing& caster, const VerbDefinition& definition) {
   const VerbProperties& properties = *definition.properties;
   // Verb_ArcSprayIncinerator.WarmupComplete spawns its spray before the base.

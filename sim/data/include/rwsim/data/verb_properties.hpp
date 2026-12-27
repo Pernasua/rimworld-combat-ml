@@ -222,6 +222,16 @@ struct VerbProperties {
            is_ce_launch_verb();
   }
 
+  bool shoots_beam() const {
+    return verb_class == "Verb_ShootBeam" || verb_class == "Verb_ArcSprayIncinerator";
+  }
+
+  // VerbProperties.Ranged also includes the Verb_Spray family.
+  bool ranged() const {
+    return launches_projectile() || shoots_beam() || verb_class == "Verb_SpewFire" ||
+           verb_class == "Verb_Spray" || verb_class == "Verb_ArcSpray" || verb_class == "Verb_ArcSprayProjectile";
+  }
+
   // Whether verbClass derives from CombatExtended.Verb_LaunchProjectileCE
   // (CombatExtended.dll 1.6.7.4.0). Those verbs read their VerbPropertiesCE
   // unconditionally and every one of the Combat Extended pack has them, so a

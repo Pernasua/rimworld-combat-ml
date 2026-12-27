@@ -1,3 +1,5 @@
+#include <cmath>
+
 #include "../../game/tests/game_fixture.hpp"
 #include "ce_env_fixture.hpp"
 #include "env_fixture.hpp"
@@ -37,6 +39,88 @@ float enemy_field(Scene& scene, Pawn& observer, Pawn& enemy, std::string_view fi
 }
 
 }  // namespace
+
+TEST_CASE("native attacks: beams and flame are ranged both in combat and in equipment comparisons") {
+  // VerbProperties.Ranged includes ShootBeam and SpewFire even though neither
+  // launches a projectile. Beam and Flame have a default damage of 10.
+  for (const bool ce : {false, true}) {
+    Scene scene({32, 20}, 7, ce ? ce_pack() : world_test::vanilla_pack());
+    Pawn& observer = scene.spawn_human(scene.colony, {5, 10});
+    const auto check = [&](Pawn& enemy, std::string_view gun, float range, float penetration, float dps) {
+      const auto& weapon = scene.equip(enemy, gun);
+      const auto& layout = ce ? env::ObservationSchema::v4_ce_dlc() : env::ObservationSchema::v4_dlc();
+      Buffers observation(layout);
+      scene.builder.build(scene.world, skirmish({&observer}, {&enemy}), observer, observation.view(), nullptr, &layout);
+      const auto& enemies = layout.family("enemy");
+      const auto field = [&](std::string_view name) {
+        return observation.features.at(static_cast<std::size_t>(enemies.feature_offset + enemies.field(name).offset));
+      };
+      CHECK_EQ(field("weapon_ranged"), 1.0f);
+      CHECK_NEAR(field("weapon_range"), range / 40.0f, 1e-6f);
+      CHECK_NEAR(field("weapon_damage"), std::log1p(1.0f), 1e-6f);
+      CHECK_NEAR(field("weapon_armor_penetration"), penetration, 1e-6f);
+      CHECK_NEAR(field("weapon_ranged_dps"), std::log1p(0.1f * dps), 1e-5f);
+      const auto description = env::describe_weapon(scene.world, weapon);
+      CHECK_NEAR(description.range, range, 1e-5f);
+      CHECK_NEAR(description.dps, dps, 1e-5f);
+      CHECK_NEAR(description.armor_penetration, penetration, 1e-6f);
+      despawn(scene.world, enemy);
+    };
+    // Five shots, 60 warmup + 102 cooldown + 4 * 22 ticks. CE changes the cycle to 101 ticks.
+    check(spawn_kind(scene, "Mech_Tesseron", {8, 10}), "Gun_BeamGraser", ce ? 40.0f : 24.9f, 0.5f,
+          3000.0f / (ce ? 101.0f : 250.0f));
+    if (!ce) {
+      // The Scorcher fires ten shots with 240 cooldown + 9 * 4 ticks. CE gives it a projectile instead.
+      check(spawn_kind(scene, "Mech_Scorcher", {8, 10}), "Gun_MiniFlameblaster", 4.9f, 0.0f, 6000.0f / 276.0f);
+    }
+  }
+}
+
+TEST_CASE("native attacks: a Tesseron can fire its beam in the CE snapshot slot") {
+  Scene scene({32, 20}, 7, ce_pack());
+  Pawn& target = scene.spawn_human(scene.colony, {6, 10});
+  Pawn& mech = spawn_kind(scene, "Mech_Tesseron", {13, 10});
+  auto& gun = scene.equip(mech, "Gun_BeamGraser");
+  const auto& layout = env::ObservationSchema::v4_ce_dlc();
+  Buffers output(layout);
+  const auto fight = skirmish({&mech}, {&target});
+  scene.builder.build(scene.world, fight, mech, output.view(), nullptr, &layout);
+  // The first target is in range. There is no CE aim selector on a Verse beam.
+  const auto& mask = scene.builder.mask();
+  CHECK_EQ(mask.attack[env::kCeVerbSlotAimedShot], 0);
+  CHECK_EQ(mask.attack[env::kCeVerbSlotSuppressFire], 0);
+  REQUIRE(mask.attack[env::kCeVerbSlotSnapshot] == 1);
+  const auto action = scene.builder.resolve({env::ActionKind::Attack, env::kCeVerbSlotSnapshot});
+  CHECK_EQ(action.verb.owner, gun.id);
+  CHECK(!action.aim_mode);
+  REQUIRE(action.target.thing == &target);
+  CHECK(combat::start_attack(scene.world, mech, action.verb, action.target));
+}
+
+TEST_CASE("native attacks: CE spine damage per second includes the ability cooldown") {
+  Scene scene({32, 20}, 7, ce_pack());
+  Pawn& target = scene.spawn_human(scene.colony, {6, 10});
+  Pawn& foe = spawn_kind(scene, "Gorehulk", {13, 10});
+  // The attack cannot repeat faster than its own 130-tick cooldown, even
+  // with zero warmup. The row uses log1p(dps / 10).
+  const auto read = [&](std::string_view field) { return enemy_field(scene, target, foe, field); };
+  const float dps = 10.0f * std::expm1(read("weapon_ranged_dps"));
+  const float damage = 10.0f * std::expm1(read("weapon_damage"));
+  const float shots = 10.0f * read("weapon_burst_shots");
+  CHECK_NEAR(read("weapon_cooldown"), std::log1p(130.0f / 60.0f), 1e-5f);
+  CHECK(dps > 0.0f);
+  CHECK(dps <= damage * shots * 60.0f / 130.0f);
+}
+
+TEST_CASE("native attacks: firefoam extinguishing strength is not hit damage") {
+  Scene scene;
+  Thing& foam = make_thing(scene.world, &scene.def("Gun_TurretFoam"));
+  const auto description = env::describe_weapon(scene.world, foam);
+  CHECK(description.ranged);
+  CHECK_NEAR(description.range, 19.9f, 1e-5f);
+  CHECK_EQ(description.dps, 0.0f);
+  CHECK_EQ(description.armor_penetration, 0.0f);
+}
 
 TEST_CASE("native attacks: the threat row distinguishes a full carrier from a ready resurrection") {
   Scene scene;
@@ -80,6 +164,20 @@ TEST_CASE("native attacks: a nociosphere skips up to 19.9 cells and can use Agon
   Pawn& sphere = spawn_kind(scene, "Nociosphere", {12, 10});
   CHECK_NEAR(enemy_field(scene, observer, sphere, "entity_skip_range"), 19.9f / 40.0f, 1e-6f);
   CHECK_NEAR(enemy_field(scene, observer, sphere, "pulse_range"), 24.9f / 40.0f, 1e-6f);
+  // Heatspikes, Fleshmelter Bolt, Agony Pulse and Entity Skip.
+  CHECK_NEAR(enemy_field(scene, observer, sphere, "ready_abilities_count"), 4.0f / 4.0f, 1e-6f);
+}
+
+TEST_CASE("native attacks: an alpha thrumbo's roar is unavailable during cooldown") {
+  Scene scene;
+  Pawn& observer = scene.spawn_human(scene.colony, {6, 10});
+  Pawn& thrumbo = spawn_kind(scene, "AlphaThrumbo", {12, 10});
+  auto* roar = combat::get_ability(thrumbo, scene.pack->get<AbilityDef>("TerrorRoar"));
+  REQUIRE(roar != nullptr);
+  CHECK_NEAR(enemy_field(scene, observer, thrumbo, "roar_range"), 23.9f / 40.0f, 1e-6f);
+  CHECK_NEAR(enemy_field(scene, observer, thrumbo, "ready_abilities_count"), 0.25f, 1e-6f);
+  combat::start_cooldown(scene.world, *roar, 120);
+  CHECK_EQ(enemy_field(scene, observer, thrumbo, "ready_abilities_count"), 0.0f);
 }
 
 TEST_CASE("native attacks: a drone taking off changes the airborne observation") {

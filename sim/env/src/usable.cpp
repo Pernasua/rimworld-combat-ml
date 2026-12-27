@@ -24,7 +24,7 @@
 #include "rwsim/combat/ce_ammo.hpp"
 #include "rwsim/combat/equipment.hpp"
 #include "rwsim/combat/fire.hpp"
-#include "rwsim/combat/projectile.hpp"
+#include "rwsim/combat/combat.hpp"
 #include "rwsim/core/ticks.hpp"
 #include "rwsim/core/unity_math.hpp"
 #include "rwsim/data/ability_defs.hpp"
@@ -575,7 +575,7 @@ WeaponDescription describe_weapon(World& world, const Thing& weapon) {
   const auto entry = stats::first_primary_verb_properties(world.pack(), def.verbs, def.tools);
   if (!entry) return out;
   const VerbProperties& verb = *entry->second.verb_props;
-  out.range = verb.range;
+  out.range = verb.range * world.stats->stat_value(weapon, defs.ranged_weapon_range_multiplier, true);
   const ThingDef* projectile = verb.default_projectile;
   if (combat::ce::has_ammo_user(weapon)) {
     if (const ThingDef* loaded = combat::ce::cur_ammo_projectile(weapon)) {
@@ -584,22 +584,14 @@ WeaponDescription describe_weapon(World& world, const Thing& weapon) {
       projectile = selected;
     }
   }
-  if (projectile == nullptr || !projectile->projectile || projectile->projectile->damage_def == nullptr) return out;
-  const DamageDef* damage = projectile->projectile->damage_def;
-  const float per_shot = static_cast<float>(combat::projectile_damage_amount(world, *projectile, &weapon));
-  if (projectile->projectile->ce != nullptr) {
-    const combat::ce::Penetration penetration = combat::ce::round_penetration(world, *projectile, &weapon);
-    const bool sharp = damage->armor_category != nullptr && damage->armor_category->armor_rating_stat ==
-                                                                &defs.armor_rating_sharp;
-    out.armor_penetration = sharp ? penetration.sharp : penetration.blunt;
-  } else {
-    out.armor_penetration = combat::projectile_armor_penetration(world, *projectile, &weapon);
-  }
+  const auto hit = combat::ranged_hit(world, verb, &weapon, projectile);
+  if (!hit.type) return out;
+  out.armor_penetration = hit.armor_penetration;
   const int burst = mathf::max(verb.burst_shot_count, 1);
   const int cycle = ticks::seconds_to_ticks(verb.warmup_time) +
                     ticks::seconds_to_ticks(world.stats->stat_value(weapon, defs.ranged_weapon_cooldown, true)) +
                     (burst - 1) * verb.ticks_between_burst_shots;
-  out.dps = cycle > 0 ? per_shot * static_cast<float>(burst) * 60.0f / static_cast<float>(cycle) : 0.0f;
+  out.dps = cycle > 0 ? hit.damage * static_cast<float>(burst) * 60.0f / static_cast<float>(cycle) : 0.0f;
   return out;
 }
 

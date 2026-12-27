@@ -99,7 +99,7 @@ bool try_cast_shot(World& world, Thing& caster, const VerbDefinition& definition
     detail::verb_instance(world, caster, definition.ref).last_shot_tick = world.tick();
     return true;
   }
-  if (detail::is_beam_verb(*definition.properties)) return detail::try_cast_shot_beam(world, caster, definition);
+  if (definition.properties->shoots_beam()) return detail::try_cast_shot_beam(world, caster, definition);
   if (definition.properties->is_melee_attack()) {
     // Verb_MeleeAttack.TryCastShot reads CasterPawn; no turret gun has a melee verb.
     Pawn* pawn = as_pawn(caster);
@@ -200,7 +200,7 @@ void require_supported_cast(const VerbDefinition& definition) {
     return;
   }
   if (verb_class == "Verb_SpewFire") return;
-  if (is_beam_verb(properties)) {
+  if (properties.shoots_beam()) {
     // Verb_ShootBeam.ApplyDamage names EquipmentSource's def; every beam verb is a weapon's.
     if (definition.equipment == nullptr) throw std::logic_error(verb_class + " without an EquipmentSource");
     return;
@@ -309,7 +309,7 @@ void warmup_complete(World& world, Thing& caster, VerbRef ref) {
     ce::warmup_complete(world, caster, definition);
     return;
   }
-  if (is_beam_verb(*definition.properties)) {
+  if (definition.properties->shoots_beam()) {
     beam_warmup_complete(world, caster, definition);
     return;
   }
@@ -344,7 +344,7 @@ bool start_attack(World& world, Thing& caster, VerbRef ref, LocalTarget target, 
   const VerbDefinition definition = detail::require_verb(world, caster, ref);
   detail::require_supported_cast(definition);
   // Verb_ShootBeam.TryStartCastOn: a beam that targets the ground casts at the cell.
-  if (detail::is_beam_verb(*definition.properties) && definition.properties->beam_targets_ground) {
+  if (definition.properties->shoots_beam() && definition.properties->beam_targets_ground) {
     target = LocalTarget(target.cell_of());
   }
   if (detail::verb_instance(world, caster, ref).state == VerbState::Bursting ||

@@ -210,7 +210,7 @@ void melee_hit(World& world, const Pawn& pawn, const std::optional<combat::VerbI
   if (!info) return;
   row.hit_damage = info->damage_amount;
   row.hit_armor_penetration = info->armor_penetration;
-  row.hit_damage_def = info->properties->melee_damage_def;
+  row.hit_damage_def = info->damage_def;
   if (world.ruleset() == Ruleset::CombatExtended) {
     row.hit_penetration = combat::ce::melee_penetration(world, pawn, info->ref);
   }
@@ -220,7 +220,7 @@ void melee_hit(World& world, const Pawn& pawn, const std::optional<combat::VerbI
 
 std::optional<VerbRef> observed_weapon_verb(const World& world, const Pawn& pawn) {
   if (primary(pawn) != nullptr && primary(pawn)->def->is_ranged_weapon()) return primary_weapon_verb(world, pawn);
-  if (primary(pawn) == nullptr && pawn.def->verbs.size() == 1 && pawn.def->verbs.front().launches_projectile()) {
+  if (primary(pawn) == nullptr && pawn.def->verbs.size() == 1 && pawn.def->verbs.front().ranged()) {
     return VerbRef{pawn.id, VerbSource::Native, 0, -1};
   }
   if (const auto gun = combat::mounted_gun(world, pawn)) return gun;
@@ -253,18 +253,19 @@ WeaponSummary weapon_summary(World& world, const Pawn& pawn) {
 
 WeaponSummary ranged_weapon(World& world, const Pawn& pawn, VerbRef ref, WeaponSummary row) {
   const bool combat_extended = world.ruleset() == Ruleset::CombatExtended;
-  const auto info = combat::verb_info(world, pawn, ref, LocalTarget::invalid());
-  if (!info || !info->properties->launches_projectile()) return row;
+  auto info = combat::verb_info(world, pawn, ref, LocalTarget::invalid());
+  if (!info || !info->properties->ranged()) return row;
   const VerbProperties& verb = *info->properties;
   row.ranged = true;
   row.range = info->effective_range;
   row.min_range = info->effective_min_range;
   row.warmup_ticks = info->warmup_ticks;
-  row.cooldown_ticks = info->cooldown_ticks;
   if (ref.source == VerbSource::Ability) {
+    // The ability also limits repeated shots in CE's sustained damage calculation.
     const IntRange cooldown = combat::find_ability(pawn, ref.ability_id)->def->cooldown_ticks_range;
-    row.cooldown_ticks = std::max(row.cooldown_ticks, (cooldown.min + cooldown.max) / 2);
+    info->cooldown_ticks = std::max(info->cooldown_ticks, (cooldown.min + cooldown.max) / 2);
   }
+  row.cooldown_ticks = info->cooldown_ticks;
   row.burst_shots = combat_extended && verb.is_ce_launch_verb() ? combat::ce::shots_per_burst(world, pawn, ref)
                                                                 : info->burst_shot_count;
   row.burst_interval_ticks = info->ticks_between_burst_shots;
@@ -277,12 +278,11 @@ WeaponSummary ranged_weapon(World& world, const Pawn& pawn, VerbRef ref, WeaponS
   if (projectile != nullptr && projectile->projectile) {
     row.stopping_power = projectile->projectile->stopping_power;
     row.explosion_radius = projectile->projectile->explosion_radius;
-    const DamageDef* damage = projectile->projectile->damage_def;
-    row.hit_damage_def = damage;
-    if (damage != nullptr && damage->armor_category != nullptr) {
-      const std::string& category = damage->armor_category->def_name;
-      row.armor_stat = category == "Sharp" ? "ArmorRating_Sharp" : category == "Blunt" ? "ArmorRating_Blunt" : "ArmorRating_Heat";
-    }
+  }
+  row.hit_damage_def = info->damage_def;
+  if (info->damage_def && info->damage_def->armor_category) {
+    const auto* stat = info->damage_def->armor_category->armor_rating_stat;
+    if (stat) row.armor_stat = stat->def_name;
   }
   row.hit_damage = row.damage;
   row.hit_armor_penetration = row.armor_penetration;

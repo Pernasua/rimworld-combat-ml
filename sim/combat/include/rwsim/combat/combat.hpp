@@ -31,7 +31,7 @@ enum class BusyCancelMode : std::uint8_t { Soft, Hard };
 std::vector<VerbRef> available_verbs(World& world, Pawn& pawn);
 bool verb_is_melee(const Pawn& pawn, VerbRef verb);
 
-// Pawn.TryGetAttackVerb with allowTurrets false (CompTurretGun is deferred):
+// Pawn.TryGetAttackVerb checks the mounted gun only when allow_turrets is set:
 // the primary weapon's primary verb when it is available, else with
 // allow_manual_cast_weapons the worn apparel's first verb when it is
 // available (Pawn_ApparelTracker.FirstApparelVerb: a pack or an armor's
@@ -55,6 +55,15 @@ void clear_cur_melee_verb(World& world, Pawn& pawn);
 // when the race has no such verb.
 std::optional<VerbRef> beat_fire_verb(const Pawn& pawn);
 std::optional<VerbRef> ignite_verb(const Pawn& pawn);
+
+// Base hit for both an attack and an unequipped weapon. The caller resolves
+// the projectile, including any ammunition currently loaded.
+struct RangedHit {
+  const DamageDef* type = nullptr;
+  float damage = 0.0f;
+  float armor_penetration = 0.0f;
+};
+RangedHit ranged_hit(const World& world, const VerbProperties& verb, const Thing* weapon, const ThingDef* projectile);
 
 struct VerbInfo {
   VerbRef ref;
@@ -80,6 +89,7 @@ struct VerbInfo {
   // Combat Extended gun's BipodComp assigned (CastPositionFinder and
   // Toils_Combat.GotoCastPosition read it).
   float verb_props_range = 0.0f;
+  const DamageDef* damage_def = nullptr;
 };
 
 // Resolves the runtime verb data shared by AI scoring and target legality.

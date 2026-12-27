@@ -55,7 +55,7 @@ inline std::optional<combat::VerbInfo> ranged_verb(World& world, const Pawn& paw
   const std::optional<VerbRef> ref = primary_weapon_verb(world, pawn);
   if (!ref) return std::nullopt;
   std::optional<combat::VerbInfo> info = combat::verb_info(world, pawn, *ref, target);
-  if (!info || info->properties->is_melee_attack() || !info->properties->launches_projectile()) return std::nullopt;
+  if (!info || !info->properties->ranged()) return std::nullopt;
   return info;
 }
 

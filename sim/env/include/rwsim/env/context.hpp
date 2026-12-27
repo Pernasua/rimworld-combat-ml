@@ -38,11 +38,9 @@ struct VerbSlot {
 // One verb slot of schema v3_ce's Attack (limits.hpp, Combat Extended's ways
 // to attack): the pawn's verb it attacks with (kVerbSlotPrimary for the
 // primary gun's three aim modes, kVerbSlotMelee for melee) and the aim mode
-// the Attack sets on the gun. A ranged slot is present when the primary verb
-// is a Combat Extended launch verb whose gun offers the aim mode
-// (CompFireModes.AvailableAimModes); a gun without the comp fires only
-// snapshots (Verb_ShootCE.ShouldAim needs the comp, and suppressive fire
-// reads its mode). The melee slot is present with the melee verb.
+// the Attack sets on the gun. A CE launch verb uses its gun's offered modes
+// (snapshot only without CompFireModes). A Verse ranged verb uses the
+// snapshot slot with no aim mode to set.
 struct CeVerbSlot {
   bool present = false;
   int verb = kVerbSlotPrimary;

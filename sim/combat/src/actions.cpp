@@ -30,6 +30,15 @@
 namespace rwsim::combat {
 namespace {
 
+// Verb_MeleeAttackCE and ProjectileCE report mm RHA for a sharp
+// damage type and MPa for other hits.
+float ce_penetration(const World& world, const ce::Penetration& penetration, const DamageDef* damage) {
+  const auto& sharp = stats::StatDefOf::of(world.pack()).armor_rating_sharp;
+  return damage && damage->armor_category && damage->armor_category->armor_rating_stat == &sharp
+             ? penetration.sharp
+             : penetration.blunt;
+}
+
 const StatSource& require_stats(const World& world) {
   if (world.stats == nullptr) throw std::logic_error("combat verbs require World.stats");
   return *world.stats;
@@ -46,7 +55,8 @@ bool same_target(LocalTarget a, LocalTarget b) {
 }
 
 int shots_per_burst(const VerbProperties& properties) {
-  if (properties.verb_class == "Verb_Shoot" || properties.verb_class == "Verb_ShootOneUse" || is_beam_verb(properties)) {
+  if (properties.verb_class == "Verb_Shoot" || properties.verb_class == "Verb_ShootOneUse" ||
+      properties.shoots_beam()) {
     return properties.burst_shot_count;
   }
   return 1;
@@ -230,6 +240,27 @@ bool is_usable_on(const VerbDefinition& definition, const Thing* target) {
 
 }  // namespace detail
 
+RangedHit ranged_hit(const World& world, const VerbProperties& verb, const Thing* weapon, const ThingDef* projectile) {
+  if (projectile && projectile->projectile) {
+    const auto* damage = projectile->projectile->damage_def;
+    // Extinguish measures the strength of firefoam. Capsules can have no damage def.
+    if (!damage || damage->worker_class == "DamageWorker_Extinguish") return {};
+    const float penetration = projectile->projectile->ce
+        ? ce_penetration(world, ce::round_penetration(world, *projectile, weapon), damage)
+        : projectile_armor_penetration(world, *projectile, weapon);
+    return {damage, static_cast<float>(projectile_damage_amount(world, *projectile, weapon)), penetration};
+  }
+
+  const DamageDef* damage = nullptr;
+  if (verb.shoots_beam()) damage = verb.beam_damage_def;
+  if (verb.verb_class == "Verb_SpewFire") damage = &world.pack().get<DamageDef>("Flame");
+  if (!damage) return {};
+  // Verb_ShootBeam.ApplyDamage divides fixed total damage over the actual
+  // beam path. It has no per-cell amount before a target is chosen.
+  const int amount = verb.beam_total_damage > 0.0f ? 0 : std::max(0, damage->default_damage);
+  return {damage, static_cast<float>(amount), std::max(0.0f, damage->default_armor_penetration)};
+}
+
 std::optional<VerbInfo> verb_info(World& world, const Pawn& pawn, VerbRef ref, LocalTarget target) {
   const std::optional<detail::VerbDefinition> definition = detail::resolve_verb(world, pawn, ref);
   if (!definition) return std::nullopt;
@@ -237,37 +268,24 @@ std::optional<VerbInfo> verb_info(World& world, const Pawn& pawn, VerbRef ref, L
   const stats::VerbStats verb_stats(require_stats(world), defs);
   const VerbProperties& properties = *definition->properties;
 
+  const ThingDef* projectile = nullptr;
+  const DamageDef* damage = nullptr;
   float damage_amount = 0.0f;
   float armor_penetration = 0.0f;
-  const ThingDef* projectile = nullptr;
-  // Combat Extended's blows (Verb_MeleeAttackCE, the verb of every CE
-  // maneuver) and rounds (ProjectilePropertiesCE) carry CE's penetration, the
-  // sharp one in mm RHA for a sharp damage type and else the blunt one in MPa,
-  // as their DamageInfo does (Verb_MeleeAttackCE.DamageInfosToApply,
-  // ProjectileCE.PenetrationAmount).
-  const auto ce_penetration = [&](const ce::Penetration& penetration, const DamageDef* damage) {
-    const bool sharp = damage != nullptr && damage->armor_category != nullptr &&
-                       damage->armor_category->armor_rating_stat == &defs.armor_rating_sharp;
-    return sharp ? penetration.sharp : penetration.blunt;
-  };
   if (properties.is_melee_attack()) {
-    damage_amount = verb_stats.melee_damage_amount(properties, definition->tool, &pawn, definition->equipment,
-                                                    definition->hediff_source ? &*definition->hediff_source : nullptr);
+    damage = properties.melee_damage_def;
+    const auto* source = definition->hediff_source ? &*definition->hediff_source : nullptr;
+    damage_amount = verb_stats.melee_damage_amount(properties, definition->tool, &pawn, definition->equipment, source);
     armor_penetration = properties.verb_class == "Verb_MeleeAttackCE"
-                            ? ce_penetration(ce::melee_penetration(world, pawn, ref), properties.melee_damage_def)
-                            : verb_stats.armor_penetration(properties, definition->tool, &pawn, definition->equipment,
-                                                           definition->hediff_source ? &*definition->hediff_source
-                                                                                     : nullptr);
-  } else if (properties.launches_projectile()) {
-    projectile = detail::verb_projectile(*definition);
-    // A capsule without a damage def (the turret pack's) deals none.
-    if (projectile != nullptr && projectile->projectile && projectile->projectile->damage_def != nullptr) {
-      damage_amount = static_cast<float>(projectile_damage_amount(world, *projectile, definition->equipment));
-      armor_penetration = projectile->projectile->ce != nullptr
-                              ? ce_penetration(ce::round_penetration(world, *projectile, definition->equipment),
-                                               projectile->projectile->damage_def)
-                              : projectile_armor_penetration(world, *projectile, definition->equipment);
-    }
+                            ? ce_penetration(world, ce::melee_penetration(world, pawn, ref), damage)
+                            : verb_stats.armor_penetration(properties, definition->tool, &pawn,
+                                                           definition->equipment, source);
+  } else if (properties.ranged()) {
+    if (properties.launches_projectile()) projectile = detail::verb_projectile(*definition);
+    const auto hit = ranged_hit(world, properties, definition->equipment, projectile);
+    damage = hit.type;
+    damage_amount = hit.damage;
+    armor_penetration = hit.armor_penetration;
   }
 
   const float warmup = detail::warmup_time(world, *definition) * require_stats(world).stat_value(
@@ -287,6 +305,7 @@ std::optional<VerbInfo> verb_info(World& world, const Pawn& pawn, VerbRef ref, L
                   verb_stats.cooldown_ticks(properties, definition->tool, &pawn, definition->equipment),
                   properties.ticks_between_burst_shots,
                   properties.burst_shot_count};
+  info.damage_def = damage;
   info.verb_props_range = properties.is_ce_launch_verb() ? ce::verb_props_range(*definition) : properties.range;
   return info;
 }

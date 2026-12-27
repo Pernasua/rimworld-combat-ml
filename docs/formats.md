@@ -349,6 +349,12 @@ option of v2's
 primary verb legal when one of v3_ce's three ranged options at that target
 is, the melee option and the other parts as they are.
 
+Ranged weapons include beams, flames and sprays. For a beam or a Scorcher's
+flame attack, the summary uses the damage definition's base damage and
+penetration. Fixed total beam damage depends on the actual path and has no
+per-cell value before targeting. Firefoam's extinguishing power contributes
+zero hit damage. Held and spare weapons both use their own range multiplier.
+
 ### The v2 fields under Combat Extended
 
 Each v2 field keeps its definition; where it reads a rule Combat Extended
@@ -471,16 +477,15 @@ model's: the primary gun's loaded round (combat's `round_penetration`), else
 the melee slot's blow (`melee_penetration`).
 
 `verb` (four rows, after v2's `accuracy_long`): the rows are the Attack's
-verb slots, `aimed_shot`, `snapshot`, `suppress_fire` and `melee`. A ranged
-row is present when the primary verb is a Combat Extended launch verb whose
-gun offers the aim mode (CompFireModes.AvailableAimModes: AimedShot, and
-Snapshot and SuppressFire unless noSnapshot; a gun without the comp fires
-snapshots only, Verb_ShootCE.ShouldAim needing it); the melee row with the
-melee verb. The ranged rows hold the primary verb's v2 columns (`slot`
-primary), each row's `warmup`, `dps` and accuracies in its own aim mode
-(above, "The v2 fields under Combat Extended"); `burst_shots` is the same in
-each, since the Attack sets the aim mode and ShotsPerBurst follows the fire
-mode. The melee row holds the melee verb's (`slot` melee).
+verb slots, `aimed_shot`, `snapshot`, `suppress_fire` and `melee`. A CE
+gun offers the modes in CompFireModes.AvailableAimModes. Without the comp,
+only `snapshot` is available. RimWorld ranged attacks that CE leaves intact,
+including the Tesseron's beam, also use `snapshot` and require no aim change.
+
+Each ranged row holds the primary verb's v2 columns with `warmup`, `dps`
+and accuracies for that aim mode. The held mode supplies the same values in
+the weapon summary. Fire mode determines `burst_shots` across all aim modes.
+The melee row holds the melee verb's values when the pawn has one.
 
 | Field | Transform | Value |
 | --- | --- | --- |
