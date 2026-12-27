@@ -13,9 +13,8 @@
 // (a deferred rule, named as such). In order:
 //   - a kind or def name the pack does not have, a weapon that is not one or
 //     whose stuff cannot make it (ThingMaker and StuffProperties.CanMake);
-//   - a loadout field on a kind that is not humanlike: genes, a psylink and an
-//     inventory are a humanlike's (Pawn_GeneTracker, the psychic entropy
-//     tracker of a flesh pawn, Pawn_InventoryTracker);
+//   - humanlike fields on other kinds, such as genes or a psylink. CE
+//     inventory and magazines are checked separately below;
 //   - genes: one of each (Pawn_GeneTracker holds a def once), each with its
 //     prerequisite (GeneDef.prerequisite, which both of the game's gene
 //     editors require even with their restrictions off,
@@ -50,8 +49,8 @@
 //     Extended's pick-up and loadouts put weapons in an inventory); drugs the
 //     fight takes (CompProperties_Drug isCombatEnhancingDrug: the sim ingests
 //     no other), medicine
-//     (ThingDef.IsMedicine), rounds on the combat_extended ruleset (AmmoDefs,
-//     and a loaded round of the weapon's ammo set), each listed once with a
+//     (ThingDef.IsMedicine), rounds on the combat_extended ruleset (AmmoDefs
+//     carried in CompInventory, loaded round from the gun's ammo set), each listed once with a
 //     count of at least 1, carried as stacks of at most the def's stackLimit.
 //     No count or total is capped, and no load is weighed: no player path stops a pawn's
 //     inventory short of any count. Drafted pick-up away from the home map

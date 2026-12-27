@@ -340,14 +340,16 @@ void check_medicine(const DataPack& pack, const std::vector<MedicineSpec>& medic
 // a count of at least 1; and the round its weapon starts loaded with, of that
 // weapon's ammo set.
 void check_rounds(const DataPack& pack, const PawnSpec& spec, const PawnKindDef& kind) {
-  for (const std::string_view key : {"ammo", "loaded_ammo"}) {
-    const bool given = key == "ammo" ? spec.ammo.has_value() : !spec.loaded_ammo.empty();
-    if (!given) continue;
-    if (pack.ruleset() != Ruleset::CombatExtended) refuse(std::string(key), "rounds need the combat_extended ruleset");
-    // CompInventory, which carries the rounds, is a humanlike's.
-    if (!kind.race_props()->humanlike()) refuse(std::string(key), kind.def_name + " is not humanlike");
+  if (!spec.ammo && spec.loaded_ammo.empty()) return;
+  if (pack.ruleset() != Ruleset::CombatExtended) {
+    refuse(spec.ammo ? "ammo" : "loaded_ammo", "rounds need the combat_extended ruleset");
   }
   if (spec.ammo.has_value()) {
+    // CompInventory carries spare rounds on both humans and mechs. The
+    // magazine belongs to the gun, independently of its holder's inventory.
+    if (kind.race->comp_properties<CompProperties_Inventory>() == nullptr) {
+      refuse("ammo", kind.def_name + " has no CompInventory");
+    }
     const std::vector<AmmoSpec>& ammo = *spec.ammo;
     for (std::size_t i = 0; i < ammo.size(); ++i) {
       const std::string path = item("ammo", i);

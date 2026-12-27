@@ -265,6 +265,31 @@ TEST_CASE("ce loadout: a scenario pawn names its carried rounds and its gun's lo
   CHECK((stacks == std::vector<int>{ap.stack_limit, 10}));
 }
 
+TEST_CASE("ce loadout: a mech can start with its live magazine and carried rounds") {
+  // CompAmmoUser on the weapon holds the loaded round. CE also gives these
+  // mechs CompInventory and generates spare magazines for them.
+  const auto check = [](std::string_view fields, std::string_view expected, int carried) {
+    CeScene scene;
+    const ScenarioSpec spec = ScenarioSpec::from_json(ce_duel_with_pawn(fields), *scene.pack);
+    const PawnSpec& loadout = spec.teams[0].squads[0].pawns[0];
+    Pawn& mech = scene.generate(loadout.kind, 1);
+    apply_loadout(scene.world, mech, loadout);
+    const Thing* gun = primary(mech);
+    REQUIRE(gun != nullptr);
+    const ThingDef* round = ce::current_ammo(*gun);
+    REQUIRE(round != nullptr);
+    REQUIRE(ce::cur_ammo_projectile(*gun) != nullptr);
+    CHECK_EQ(ce::cur_ammo_projectile(*gun)->def_name, expected);
+    CHECK_EQ(ce::cur_mag_count(*gun), ce::mag_size(scene.world, *gun));
+    if (carried > 0) CHECK_EQ(ce::ammo_count_of_def(mech, *round), carried);
+  };
+  check(R"({"kind":"Mech_CentipedeGunner","weapon":"CE_MechanoidMinigun","loaded_ammo":"Ammo_762x51mmNATO_Sabot"})",
+        "Bullet_762x51mmNATO_Sabot", 0);
+  check(R"({"kind":"Mech_Militor","weapon":"Gun_MiniShotgun","loaded_ammo":"Ammo_410Bore_Buck",)"
+        R"("ammo":[{"def":"Ammo_410Bore_Buck","count":24}]})",
+        "Bullet_410Bore_Buck", 24);
+}
+
 TEST_CASE("ce loadout: rounds need the Combat Extended ruleset, an AmmoDef and a round of the weapon's set") {
   const DataPack& pack = *ce_pack();
   const auto refused = [&](std::string_view members, std::string_view path, std::string_view reason) {
