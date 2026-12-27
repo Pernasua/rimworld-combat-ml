@@ -24,7 +24,8 @@
 // ruleset, schema v3_ce (rwsim-obs-schema-3) on the Combat Extended ruleset,
 // and on request (rwsim-env-config-1's observation_schema) schema v4
 // (rwsim-obs-schema-4) and v4_ce (rwsim-obs-schema-5), which add the healing
-// fields and usables to v2 and to v3_ce.
+// fields and usables to v2 and to v3_ce. Later layouts add power, space,
+// turret, gear and DLC features in pairs. Each projects to its parent.
 // Families (rows, nearest or most relevant first; the trainer shuffles rows):
 //   self 1, context 1, verb 2 (kVerbSlotPrimary, kVerbSlotMelee; v3_ce 4,
 //   kCeVerbSlotAimedShot to kCeVerbSlotMelee), teammate 15, enemy 16 (with

@@ -11,43 +11,43 @@
 #include "ce_features.hpp"
 #include "env_internal.hpp"
 #include "native_attacks.hpp"
-#include "shared_work.hpp"
 #include "rwsim/ai/attack_target_finder.hpp"
 #include "rwsim/ai/gear.hpp"
 #include "rwsim/ai/mannable_jobs.hpp"
 #include "rwsim/combat/ce_ammo.hpp"
-#include "rwsim/world/mannable.hpp"
-#include "rwsim/data/job_defs.hpp"
 #include "rwsim/combat/ce_shooting.hpp"
 #include "rwsim/combat/ce_suppression.hpp"
 #include "rwsim/combat/explosive.hpp"
 #include "rwsim/combat/fire.hpp"
-#include "rwsim/combat/projectile_interceptor.hpp"
 #include "rwsim/combat/projectile.hpp"
+#include "rwsim/combat/projectile_interceptor.hpp"
 #include "rwsim/combat/turret.hpp"
 #include "rwsim/core/unity_math.hpp"
 #include "rwsim/data/damage_defs.hpp"
 #include "rwsim/data/data_pack.hpp"
+#include "rwsim/data/job_defs.hpp"
 #include "rwsim/data/job_defs.hpp"
 #include "rwsim/data/misc_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/health/drugs.hpp"
 #include "rwsim/health/hemogen.hpp"
 #include "rwsim/sight/cover.hpp"
-#include "rwsim/stats/stat_def_of.hpp"
 #include "rwsim/sight/gen_sight.hpp"
 #include "rwsim/sight/shoot_line.hpp"
 #include "rwsim/sight/shot_report.hpp"
 #include "rwsim/stats/skills.hpp"
+#include "rwsim/stats/stat_def_of.hpp"
 #include "rwsim/world/destroy_after_delay.hpp"
 #include "rwsim/world/door.hpp"
 #include "rwsim/world/faction.hpp"
 #include "rwsim/world/hostility.hpp"
 #include "rwsim/world/invisibility.hpp"
 #include "rwsim/world/lifespan.hpp"
+#include "rwsim/world/mannable.hpp"
 #include "rwsim/world/map.hpp"
-#include "rwsim/world/vacuum_grid.hpp"
 #include "rwsim/world/path_follower.hpp"
+#include "rwsim/world/vacuum_grid.hpp"
+#include "shared_work.hpp"
 
 namespace rwsim::env {
 
@@ -785,6 +785,11 @@ void write_enemy(S& s, const EnemyRow& r) {
   s.linear("mounted_hit_chance", r.mounted_hit);
   s.flag("innate_shot", r.native.innate_shot);
   s.ticks("innate_cooldown", r.native.innate_cooldown);
+  s.linear("innate_range", r.native.innate_range, kPositionScale);
+  s.log1p("innate_damage", r.native.innate_damage, 0.1f);
+  s.linear("innate_armor_penetration", r.native.innate_armor_penetration);
+  s.linear("innate_radius", r.native.innate_radius, 0.1f);
+  s.flag("innate_overhead", r.native.innate_overhead);
   s.linear("consume_range", r.native.consume_range, kPositionScale);
   s.ticks("consume_cooldown", r.native.consume_cooldown);
   s.flag("consume_body_eligible", r.native.consume_body_eligible);
@@ -802,6 +807,14 @@ void write_enemy(S& s, const EnemyRow& r) {
   s.linear("entity_skip_range", r.native.entity_skip_range, kPositionScale);
   s.linear("roar_range", r.native.roar_range, kPositionScale);
   s.linear("pulse_range", r.native.pulse_range, kPositionScale);
+  s.linear("carrier_reserve", static_cast<float>(r.native.carrier_reserve), 1.0f / 24.0f);
+  s.linear("carrier_ready", static_cast<float>(r.native.carrier_ready), 1.0f / 3.0f);
+  s.linear("resurrect_charges", static_cast<float>(r.native.resurrect_charges), 1.0f / 30.0f);
+  s.ticks("resurrect_cooldown", r.native.resurrect_cooldown);
+  s.linear("resurrect_range", r.native.resurrect_range, kPositionScale);
+  s.linear("resurrect_radius", r.native.resurrect_radius, kPositionScale);
+  s.flag("resurrecting", r.native.resurrecting);
+  s.linear("death_refusal_uses", static_cast<float>(r.native.death_refusal_uses), 0.25f);
 }
 
 struct StructureRow {

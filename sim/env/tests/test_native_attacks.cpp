@@ -1,11 +1,16 @@
+#include "../../game/tests/game_fixture.hpp"
 #include "ce_env_fixture.hpp"
 #include "env_fixture.hpp"
 #include "rwsim/combat/ability.hpp"
 #include "rwsim/combat/devourer.hpp"
+#include "rwsim/combat/mech_support.hpp"
 #include "rwsim/combat/pawn_flyer.hpp"
+#include "rwsim/core/io.hpp"
 #include "rwsim/data/ability_defs.hpp"
+#include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/env/outcome.hpp"
 #include "rwsim/env/usable.hpp"
+#include "rwsim/health/health.hpp"
 
 namespace rwsim::env_test {
 namespace {
@@ -32,6 +37,21 @@ float enemy_field(Scene& scene, Pawn& observer, Pawn& enemy, std::string_view fi
 }
 
 }  // namespace
+
+TEST_CASE("native attacks: the threat row distinguishes a full carrier from a ready resurrection") {
+  Scene scene;
+  Pawn& observer = scene.spawn_human(scene.colony, {6, 10});
+  Pawn& queen = spawn_kind(scene, "Mech_Warqueen", {12, 10});
+  CHECK_NEAR(enemy_field(scene, observer, queen, "carrier_reserve"), 1.0f, 1e-6f);
+  CHECK_NEAR(enemy_field(scene, observer, queen, "carrier_ready"), 1.0f, 1e-6f);
+  CHECK_EQ(enemy_field(scene, observer, queen, "resurrect_charges"), 0.0f);
+  despawn(scene.world, queen);
+  Pawn& boss = spawn_kind(scene, "Mech_Apocriton", {10, 10});
+  CHECK_NEAR(enemy_field(scene, observer, boss, "resurrect_charges"), 1.0f, 1e-6f);
+  CHECK_NEAR(enemy_field(scene, observer, boss, "resurrect_range"), 9.9f / 40.0f, 1e-6f);
+  CHECK_NEAR(enemy_field(scene, observer, boss, "resurrect_radius"), 5.0f / 40.0f, 1e-6f);
+  CHECK_EQ(enemy_field(scene, observer, boss, "resurrect_cooldown"), 0.0f);
+}
 
 TEST_CASE("native attacks: an EMP pulse uses its explosion radius, including under Combat Extended") {
   for (bool ce : {false, true}) {
@@ -89,6 +109,70 @@ TEST_CASE("native attacks: the centurion's mounted gun is visible but never an o
   CHECK(primary(centurion) == nullptr);
 }
 
+TEST_CASE("native attacks: the last fallen cultist keeps the fight open only while revival is possible") {
+  for (bool destroy_corpse : {false, true}) {
+    game_test::Fight fight;
+    auto& world = fight.world;
+    Pawn& observer = fight.spawn_human(fight.colony, {4, 10});
+    Pawn& enemy = fight.spawn_human(fight.pirates, {18, 10});
+    observer.drafted = true;
+    health::add_hediff(world, enemy, fight.pack->get<HediffDef>("DeathRefusal"));
+    fight.sim.start();
+    const auto episode = skirmish({&observer}, {&enemy});
+    const auto judge = [&] { return env::judge_outcome(world, fight.sim.ai(), episode, {}); };
+    health::kill(world, enemy, nullptr);
+    CHECK(!env::participant_active(enemy));
+    CHECK_EQ(judge().state, env::EpisodeState::Running);
+    REQUIRE(enemy.holder != nullptr);
+    if (destroy_corpse) {
+      destroy(world, *enemy.holder);
+    } else {
+      for (int i = 0; i < 620 && enemy.dead(); ++i) {
+        fight.sim.tick();
+        CHECK_EQ(judge().state, env::EpisodeState::Running);
+      }
+      REQUIRE(env::participant_active(enemy));
+      health::kill(world, enemy, nullptr);
+    }
+    const auto result = judge();
+    CHECK_EQ(result.reason, env::EndReason::Elimination);
+    CHECK_EQ(result.teams.front(), env::TeamResult::Win);
+  }
+}
+
+TEST_CASE("native attacks: death refusal shows the actual charges for cultists and creepjoiners") {
+  for (const bool joiner : {false, true}) {
+    Scene scene;
+    Pawn& observer = scene.spawn_human(scene.colony, {5, 10});
+    Pawn& enemy = scene.spawn_human(scene.pirates, {8, 10});
+    CHECK_EQ(enemy_field(scene, observer, enemy, "death_refusal_uses"), 0.0f);
+    const auto& def = scene.pack->get<HediffDef>(joiner ? "DeathRefusalCreepJoiner" : "DeathRefusal");
+    health::add_hediff(scene.world, enemy, def);
+    CHECK_EQ(enemy_field(scene, observer, enemy, "death_refusal_uses"), joiner ? 1.0f : 0.25f);
+  }
+}
+
+TEST_CASE("native attacks: a projectile effect stays separate from the pawn's weapon") {
+  Scene scene;
+  Pawn& observer = scene.spawn_human(scene.colony, {5, 10});
+  Pawn& enemy = scene.spawn_human(scene.pirates, {8, 10});
+  combat::gain_ability(enemy, scene.pack->get<AbilityDef>("PiercingSpine"));
+  const auto ranged = [&](std::string_view field) { return enemy_field(scene, observer, enemy, field); };
+  CHECK_EQ(ranged("weapon_ranged"), 0.0f);
+  CHECK_EQ(ranged("innate_shot"), 1.0f);
+  CHECK_NEAR(ranged("innate_range"), 3.9f / 40.0f, 1e-6f);
+  CHECK(ranged("innate_damage") > 0);
+  CHECK(ranged("innate_armor_penetration") > 0);
+  CHECK_EQ(ranged("innate_radius"), 0.0f);
+  CHECK_EQ(ranged("innate_overhead"), 0.0f);
+  // The spine costs hemogen the gunner lacks. Fire spew is both a usable
+  // and an observed attack, but it must contribute to readiness only once.
+  CHECK_EQ(ranged("ready_abilities_count"), 0.0f);
+  combat::gain_ability(enemy, scene.pack->get<AbilityDef>("FireSpew"));
+  CHECK_NEAR(ranged("spray_range"), 7.9f / 40.0f, 1e-6f);
+  CHECK_EQ(ranged("ready_abilities_count"), 0.25f);
+}
+
 TEST_CASE("native attacks: entity projectiles use their ability's range and cooldown") {
   for (std::string_view name : {"Gorehulk", "Trispike", "Toughspike", "Fingerspike"}) {
     Scene scene;
@@ -101,6 +185,9 @@ TEST_CASE("native attacks: entity projectiles use their ability's range and cool
     const float range = name == "Gorehulk" ? 17.9f : name == "Fingerspike" ? 3.9f : 5.9f;
     CHECK_EQ(scene.feature("enemy", 0, "weapon_ranged"), 1.0f);
     CHECK_NEAR(scene.feature("enemy", 0, "weapon_range"), range / 40.0f, 1e-6f);
+    CHECK_NEAR(enemy_field(scene, observer, enemy, "innate_range"), range / 40.0f, 1e-6f);
+    CHECK_NEAR(enemy_field(scene, observer, enemy, "innate_damage"),
+               scene.feature("enemy", 0, "weapon_damage"), 1e-6f);
     CHECK(scene.feature("enemy", 0, "their_hit_chance") > 0.0f);
     CHECK_EQ(scene.feature("enemy", 0, "ready_abilities_count"), 0.25f);
     auto* ability = combat::get_ability(enemy, *enemy.kind_def->abilities.front());
@@ -194,11 +281,13 @@ TEST_CASE("native attacks: consume leap swallows on landing and releases a rescu
 
 TEST_CASE("native attacks: DLC fields append to existing enemy rows and do not add orders") {
   for (const auto* schema : {&env::ObservationSchema::v4_dlc(), &env::ObservationSchema::v4_ce_dlc()}) {
+    const std::string path = "sim/env/tests/data/schema_" + schema->name + ".json";
+    CHECK_EQ(schema_json(*schema).dump() + "\n", io::read_file(test::source_path(path)));
     const auto& base = *schema->base;
     const auto& enemy = schema->family("enemy");
     CHECK_EQ(env::ObservationSchema::named(schema->name), schema);
-    CHECK_EQ(enemy.width, base.family("enemy").width + 28);
-    CHECK_EQ(schema->feature_size, base.feature_size + enemy.max_rows * 28);
+    CHECK_EQ(enemy.width, base.family("enemy").width + 42);
+    CHECK_EQ(schema->feature_size, base.feature_size + enemy.max_rows * 42);
     CHECK_EQ(schema->token_mask_size, base.token_mask_size);
     CHECK_EQ(schema->action_mask_size, base.action_mask_size);
     for (const auto& family : base.families) {

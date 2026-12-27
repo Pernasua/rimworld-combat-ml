@@ -8,7 +8,8 @@
 #include <vector>
 
 #include "env_internal.hpp"
-#include "shared_work.hpp"
+#include "rwsim/ai/gear.hpp"
+#include "rwsim/ai/mannable_jobs.hpp"
 #include "rwsim/combat/equipment.hpp"
 #include "rwsim/combat/turret.hpp"
 #include "rwsim/core/unity_math.hpp"
@@ -19,14 +20,13 @@
 #include "rwsim/world/gen_radial.hpp"
 #include "rwsim/world/hostility.hpp"
 #include "rwsim/world/lister_things.hpp"
+#include "rwsim/world/mannable.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/path_finder.hpp"
 #include "rwsim/world/path_follower.hpp"
 #include "rwsim/world/thing_request.hpp"
 #include "rwsim/world/thing_utility.hpp"
-#include "rwsim/world/mannable.hpp"
-#include "rwsim/ai/gear.hpp"
-#include "rwsim/ai/mannable_jobs.hpp"
+#include "shared_work.hpp"
 
 namespace rwsim::env {
 

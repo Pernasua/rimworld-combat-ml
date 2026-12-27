@@ -7,30 +7,31 @@
 #include "ce_features.hpp"
 #include "env_internal.hpp"
 #include "native_attacks.hpp"
+#include "rwsim/combat/ability.hpp"
+#include "rwsim/combat/ce_shooting.hpp"
+#include "rwsim/combat/mech_support.hpp"
+#include "rwsim/combat/projectile_interceptor.hpp"
+#include "rwsim/combat/turret.hpp"
 #include "rwsim/core/unity_math.hpp"
+#include "rwsim/data/ability_defs.hpp"
 #include "rwsim/data/body_defs.hpp"
+#include "rwsim/data/ce_defs.hpp"
 #include "rwsim/data/damage_defs.hpp"
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/data/job_defs.hpp"
 #include "rwsim/data/misc_defs.hpp"
+#include "rwsim/data/pawn_kind_defs.hpp"
 #include "rwsim/data/stat_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
-#include "rwsim/combat/ability.hpp"
-#include "rwsim/combat/ce_shooting.hpp"
-#include "rwsim/data/ability_defs.hpp"
-#include "rwsim/combat/turret.hpp"
-#include "rwsim/data/ce_defs.hpp"
 #include "rwsim/env/usable.hpp"
-#include "rwsim/stats/stat_def_of.hpp"
-#include "rwsim/data/pawn_kind_defs.hpp"
-#include "rwsim/combat/projectile_interceptor.hpp"
 #include "rwsim/health/health.hpp"
 #include "rwsim/health/psychic_entropy.hpp"
+#include "rwsim/stats/stat_def_of.hpp"
 #include "rwsim/world/faction.hpp"
 #include "rwsim/world/hostility.hpp"
-#include "rwsim/world/map.hpp"
 #include "rwsim/world/mannable.hpp"
+#include "rwsim/world/map.hpp"
 #include "rwsim/world/stat_source.hpp"
 
 namespace rwsim::env::detail {
@@ -457,11 +458,12 @@ int ready_usables(World& world, Pawn& pawn) {
   if (is_shambler(pawn)) return 0;
   std::vector<Usable> usables;
   usable_things(world, pawn, usables);
-  int ready = 0;
+  int ready = combat::ready_reinforcements(world, pawn) > 0 ? 1 : 0;
   for (const Usable& usable : usables) ready += usable_ready(world, pawn, usable) ? 1 : 0;
   for (const AbilityState* ability : combat::all_abilities_for_reading(pawn)) {
     const AbilityDef& def = *ability->def;
-    if (native_attack(pawn, def) != NativeAttack::None && !ability_covered(def) &&
+    const bool native = def.def_name == "ResurrectionMech" || native_attack(pawn, def) != NativeAttack::None;
+    if (native && !ability_covered(def) &&
         combat::can_cast(world, pawn, *ability) && !combat::casting(pawn, *ability)) {
       ++ready;
     }

@@ -1,0 +1,97 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_dlc_mech_support",
+  "ruleset": "combat_extended",
+  "mod_packs": [
+    "mods/combat_extended.json"
+  ],
+  "map": {
+    "generator": "open",
+    "size": 44
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 120
+                }
+              ],
+              "loaded_ammo": "Ammo_556x45mmNATO_AP"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 120
+                }
+              ],
+              "loaded_ammo": "Ammo_556x45mmNATO_AP"
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ],
+              "ammo": [
+                {
+                  "def": "Ammo_556x45mmNATO_AP",
+                  "count": 120
+                }
+              ],
+              "loaded_ammo": "Ammo_556x45mmNATO_AP"
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Mechanoid",
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mech_Warqueen"
+            },
+            {
+              "kind": "Mech_Apocriton"
+            },
+            {
+              "kind": "Mech_Militor"
+            },
+            {
+              "kind": "Mech_Lancer"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "options": {
+    "timeout_ticks": 6000
+  }
+}

@@ -8,6 +8,25 @@ import rwsim
 
 
 class DlcSchemaTests(unittest.TestCase):
+    def test_dlc_encounters_report_live_enemy_attacks(self):
+        examples = {
+            "dlc_entity_assault": ("consume_range", "shambler", "innate_shot"),
+            "dlc_mech_support": ("carrier_reserve", "resurrect_charges", "mounted_gun"),
+        }
+        for prefix, schema in (("", "v4_dlc"), ("ce_", "v4_ce_dlc")):
+            for encounter, expected in examples.items():
+                name = prefix + encounter
+                config = rwsim.env_config(name, control=["policy", "vanilla"], observation_schema=schema)
+                with self.subTest(scenario=name), rwsim.Env(config) as env:
+                    state = env.reset(seed=1)
+                    fields = env.schema.families["enemy"].fields
+                    self.assertTrue(len(state.decisions))
+                    slot = state.decisions[0]["slot"]
+                    enemies = env.schema.rows(state.features[slot])["enemy"]
+                    for field in expected:
+                        self.assertTrue(np.any(enemies[:, fields[field].offset] > 0), field)
+                    self.assertTrue(np.isfinite(state.features).all())
+
     def test_decisions_and_gear_features_survive_the_extension(self):
         for scenario, prefix in (("raid_armory_suitup", "v4"), ("ce_raid_armory_suitup", "v4_ce")):
             def config(suffix):

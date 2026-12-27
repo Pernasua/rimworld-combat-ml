@@ -305,6 +305,7 @@ std::uint16_t ability_effects(const AbilityDef& def, UsableSet set) {
       // and stays hidden there (ability_covered).
       case AbilityCompClass::Coagulate: effects |= effect_bit(EffectFamily::HealOrTend); break;
       // Native creature attacks do not add orders to the pawn action space.
+      case AbilityCompClass::ResurrectMech:
       case AbilityCompClass::AnimalRoar:
       case AbilityCompClass::ConsumeLeap:
         return 0;

@@ -1,0 +1,72 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_mech_support",
+  "map": {
+    "generator": "open",
+    "size": 44
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Mechanoid",
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mech_Warqueen"
+            },
+            {
+              "kind": "Mech_Apocriton"
+            },
+            {
+              "kind": "Mech_Militor"
+            },
+            {
+              "kind": "Mech_Lancer"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "options": {
+    "timeout_ticks": 6000
+  }
+}

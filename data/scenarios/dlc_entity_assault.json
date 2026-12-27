@@ -1,0 +1,72 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_entity_assault",
+  "map": {
+    "generator": "open",
+    "size": 44
+  },
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ]
+            },
+            {
+              "kind": "Colonist",
+              "weapon": "Gun_AssaultRifle",
+              "apparel": [
+                "Apparel_ArmorRecon",
+                "Apparel_ArmorHelmetRecon"
+              ]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "faction": "Entities",
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Gorehulk"
+            },
+            {
+              "kind": "Devourer"
+            },
+            {
+              "kind": "ShamblerSwarmer"
+            },
+            {
+              "kind": "Sightstealer"
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ]
+    }
+  ],
+  "options": {
+    "timeout_ticks": 6000
+  }
+}

@@ -62,5 +62,6 @@ The unit of simulation is a fight on one map. Long-term colony management, trave
 
 - **Mood.** The simulator tracks mood thresholds. It does not reproduce the full set of mental breaks.
 - **Combat.** Some ability effects, specialized turret behaviors and projectile classes remain unsupported. Check the [combat rules](../sim/combat/src) when adding new loadouts.
+- **Special combatants.** Independent guns, natural attacks and entity jobs run in combat. A war queen can release fighters and an apocriton can raise fallen mechs. An enemy with automatic Death Refusal keeps the fight open until it returns or its corpse is destroyed. The corpse receives no orders. Player resurrection commands, long-term dryad bonds, containment and the fleshmass heart's life cycle are outside a fight. See the [DLC observations](formats.md#dlc-observation-schemas).
 - **Combat Extended.** [The overlay](data-pack.md#the-combat-extended-pack) uses a pinned ruleset. Its tests do not establish compatibility with a particular live mod list.
 - **Replays.** The viewer reconstructs recorded events. It cannot recover an unrecorded choice or prove that the live game would make the same decision.

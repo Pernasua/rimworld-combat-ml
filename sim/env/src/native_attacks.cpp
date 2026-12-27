@@ -4,7 +4,11 @@
 
 #include "rwsim/ai/anomaly.hpp"
 #include "rwsim/combat/ability.hpp"
+#include "rwsim/combat/mech_support.hpp"
+#include "rwsim/combat/projectile.hpp"
+#include "rwsim/combat/resurrection.hpp"
 #include "rwsim/data/ability_defs.hpp"
+#include "rwsim/data/damage_defs.hpp"
 #include "rwsim/data/job_defs.hpp"
 #include "rwsim/data/pawn_kind_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
@@ -13,6 +17,18 @@
 #include "rwsim/world/faction.hpp"
 
 namespace rwsim::env::detail {
+
+namespace {
+
+const ThingDef* effect_projectile(const AbilityDef& ability) {
+  for (const auto& comp : ability.comps) {
+    const auto* launch = comp->as<CompProperties_AbilityLaunchProjectile>();
+    if (launch && launch->projectile_def && launch->projectile_def->projectile) return launch->projectile_def;
+  }
+  return nullptr;
+}
+
+}  // namespace
 
 NativeAttack native_attack(const Pawn& enemy, const AbilityDef& ability) {
   // JobGiver_NociosphereFight chooses its own shots, without consulting aiCanUse.
@@ -27,8 +43,11 @@ NativeAttack native_attack(const Pawn& enemy, const AbilityDef& ability) {
   if (verb.launches_projectile()) return NativeAttack::Shot;
   if (verb.verb_class == "Verb_CastAbilityConsumeLeap") return NativeAttack::Consume;
   if (verb.verb_class == "Verb_EntitySkip") return NativeAttack::Teleport;
+  if (effect_projectile(ability)) return NativeAttack::Launch;
   for (const auto& effect : ability.comps) {
-    if (effect->comp == AbilityCompClass::SprayLiquid) return NativeAttack::Spray;
+    if (effect->comp == AbilityCompClass::SprayLiquid || effect->comp == AbilityCompClass::FireSpew) {
+      return NativeAttack::Spray;
+    }
     if (effect->comp == AbilityCompClass::AnimalRoar) return NativeAttack::Roar;
     if (effect->comp == AbilityCompClass::Explosion) return NativeAttack::Pulse;
     if (!ability.ai_can_use && effect->as<CompProperties_AbilityGiveHediffPsychic>()) return NativeAttack::Pulse;
@@ -59,16 +78,33 @@ NativeAttacks native_attacks(World& world, const Pawn& enemy, const Pawn& observ
     row.hypnotizing_ally = row.hypnotizing && allied(*victim);
   }
 
+  row.death_refusal_uses = combat::death_refusal_uses(enemy);
   if (row.shambler) return row;
+  row.carrier_reserve = combat::carrier_reserve(enemy);
+  row.carrier_ready = combat::ready_reinforcements(world, enemy);
+  const ThingDef* shot = nullptr;
   for (const AbilityState* ability : combat::all_abilities_for_reading(enemy)) {
+    if (ability->def->def_name == "ResurrectionMech") {
+      row.resurrect_charges = ability->resurrection_charges;
+      row.resurrect_cooldown = combat::cooldown_ticks_remaining(world, *ability);
+      row.resurrect_range = combat::effective_range(world, enemy, *ability);
+      row.resurrect_radius = ability->def->effect_radius();
+      row.resurrecting = combat::casting(enemy, *ability);
+      continue;
+    }
     const auto attack = native_attack(enemy, *ability->def);
     if (attack == NativeAttack::None) continue;
     const float range = combat::effective_range(world, enemy, *ability);
     const int cooldown = combat::cooldown_ticks_remaining(world, *ability);
     switch (attack) {
       case NativeAttack::Shot:
-        if (!row.innate_shot || cooldown < row.innate_cooldown) row.innate_cooldown = cooldown;
-        row.innate_shot = true;
+      case NativeAttack::Launch:
+        if (!shot || cooldown < row.innate_cooldown) {
+          shot = attack == NativeAttack::Shot ? ability->def->verb().default_projectile
+                                              : effect_projectile(*ability->def);
+          row.innate_range = range;
+          row.innate_cooldown = cooldown;
+        }
         break;
       case NativeAttack::Consume:
         row.consume_range = range;
@@ -90,6 +126,16 @@ NativeAttacks native_attacks(World& world, const Pawn& enemy, const Pawn& observ
       case NativeAttack::Roar: row.roar_range = range; break;
       case NativeAttack::Pulse: row.pulse_range = ability_blast_radius(*ability->def, range); break;
       case NativeAttack::None: break;
+    }
+  }
+  if (shot && shot->projectile) {
+    const auto& round = *shot->projectile;
+    row.innate_shot = true;
+    row.innate_radius = round.explosion_radius;
+    row.innate_overhead = round.fly_overhead;
+    if (round.damage_def && round.damage_def->worker_class != "DamageWorker_Extinguish") {
+      row.innate_damage = static_cast<float>(combat::projectile_damage_amount(world, *shot, nullptr));
+      row.innate_armor_penetration = combat::projectile_armor_penetration(world, *shot, nullptr);
     }
   }
   return row;

@@ -207,7 +207,8 @@ void collect_cells(const DecisionContext& ctx, Targets& out) {
     if (std::ranges::any_of(out.cells, [&](const CellTarget& target) { return target.cell == cell; })) return;
     CellTarget target{cell};
     for (const Pawn* other : ctx.enemies) {
-      if (attack_target_available(*ctx.world, *other) && other->position.in_hor_dist_of(target.cell, out.cell_blast_radius)) {
+      if (attack_target_available(*ctx.world, *other) &&
+          other->position.in_hor_dist_of(target.cell, out.cell_blast_radius)) {
         ++target.enemies_in_blast;
       }
     }

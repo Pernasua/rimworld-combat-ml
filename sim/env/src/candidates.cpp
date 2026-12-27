@@ -395,7 +395,8 @@ void Generation::support() {
     }
     if (enemy == nullptr) {
       for (const Pawn* candidate : ctx_.enemies) {
-        if (attack_target_available(world_, *candidate) && candidate->position.adjacent_to_8way_or_inside(ally->position)) {
+        if (attack_target_available(world_, *candidate) &&
+            candidate->position.adjacent_to_8way_or_inside(ally->position)) {
           enemy = candidate;
           break;
         }

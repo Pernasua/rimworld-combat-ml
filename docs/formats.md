@@ -14,6 +14,7 @@ Read the schema returned by the environment before decoding a row. Changing the 
 | `rwsim-obs-schema-8`, `rwsim-obs-schema-9` | [Orbital layouts](#orbital-observation-schemas) for pressure and life support | `v4_space`, `v4_ce_space` |
 | `rwsim-obs-schema-10`, `rwsim-obs-schema-11` | [Turret layouts](#mannable-turret-observation-schemas) for crews and emplacements | `v4_mount`, `v4_ce_mount` |
 | `rwsim-obs-schema-12`, `rwsim-obs-schema-13` | [Gear layouts](#gear-observation-schemas) for apparel and outfit stands | `v4_gear`, `v4_ce_gear` |
+| `rwsim-obs-schema-14`, `rwsim-obs-schema-15` | [DLC layouts](#dlc-observation-schemas) for special attacks, entity states and mech support | `v4_dlc`, `v4_ce_dlc` |
 | `rwsim-replay-4` | one fight for the 2D viewer (`tools/replay`), the replay dump and debugging | `env/replay.hpp` |
 | `rwsim-obs-2` | the policy's decisions as it saw them, for replay through a migrated encoder | `env/observation_log.hpp` |
 | `rwsim-eval-1` | an evaluation of controllers on a scenario | `env/eval_report.hpp` |
@@ -68,7 +69,7 @@ from before them refuses one that has them by naming the field.
 | `record_replay` | boolean: record an `rwsim-replay-4` replay from the next reset | false |
 | `record_observations` | boolean: record an `rwsim-obs-2` log from the next reset | false |
 | `observation_cache` | boolean: share work between the observations and bot senses of one world state (docs/ARCHITECTURE.md, "The observation cache"); false gives the same bytes, only slower | true |
-| `observation_schema` | `v2`, `v4` or `v4_power` for Vanilla, `v3_ce`, `v4_ce` or `v4_ce_power` for Combat Extended. A schema for the other ruleset is an argument error. | `v2` or `v3_ce` by ruleset |
+| `observation_schema` | `v2` or `v4` for vanilla, `v3_ce` or `v4_ce` for Combat Extended. Either v4 layout also accepts the suffix `_power`, `_space`, `_mount`, `_gear` or `_dlc`. A schema for the other ruleset is an argument error. | `v2` or `v3_ce` by ruleset |
 | `scale_human_skill_with_stats` | in v4 and v4_ce, adjust each humanlike's decision floor, reaction and execution noise from the higher of Shooting or Melee and active combat traits | true |
 
 A team:
@@ -1268,3 +1269,51 @@ Idle, Move or Attack ends it. When the job ends, done or failed, the
 `gear_done` decision event (index 19) wakes the pawn at once. Replay commands
 and uses name the orders `wear_apparel` and `use_outfit_stand`.
 `rwsim_soak --schema gear` soaks either ruleset in the layout.
+
+## DLC observation schemas
+
+Choose `v4_dlc` (version 14) for vanilla or `v4_ce_dlc` (version 15) for
+Combat Extended. Each extends the corresponding [Gear](#gear-observation-schemas)
+layout. The 16 enemy rows each gain 42 columns. The four cooldowns use two
+columns apiece. Orders, targets, row limits and masks stay the same.
+
+| Layout | Features | Enemy width | Token mask | Action mask |
+| --- | ---: | ---: | ---: | ---: |
+| [v4_dlc](../sim/env/tests/data/schema_v4_dlc.json) | 8,089 | 131 | 139 | 893 |
+| [v4_ce_dlc](../sim/env/tests/data/schema_v4_ce_dlc.json) | 8,691 | 142 | 141 | 973 |
+
+Use the schema's field offsets and transforms. Families after the enemy rows
+have new buffer offsets. A Gear model can keep using its original layout
+or the Gear projection. A model needs training on the DLC rows to distinguish
+these additional inputs.
+
+| Enemy fields, in order | What they describe |
+| --- | --- |
+| `mounted_gun`, `mounted_range`, `mounted_damage`, `mounted_armor_penetration`, `mounted_dps`, `mounted_hit_chance` | The independent turret, including its chance to hit the observer. |
+| `innate_shot`, `innate_cooldown`, `innate_range`, `innate_damage`, `innate_armor_penetration`, `innate_radius`, `innate_overhead` | The projectile attack with the shortest remaining cooldown. |
+| `consume_range`, `consume_cooldown`, `consume_body_eligible`, `digesting`, `digesting_ally` | Whether a devourer can swallow a pawn of the observer's size and whether it already holds a victim. |
+| `shambler`, `ghoul`, `can_attack_crawling`, `crawling`, `airborne`, `hypnotizing`, `hypnotizing_ally` | Mutant type, mobility and an active revenant attack. |
+| `spray_range`, `spray_cooldown`, `entity_skip_range`, `roar_range`, `pulse_range` | Special attack reach. The skip input uses the nociosphere's actual jump limit. |
+| `carrier_reserve`, `carrier_ready` | Total war urchins affordable and number ready for immediate release, scaled by 1/24 and 1/3. |
+| `resurrect_charges`, `resurrect_cooldown`, `resurrect_range`, `resurrect_radius`, `resurrecting` | Remaining apocriton charges scaled by 1/30, timing, reach, area and casting state. |
+| `death_refusal_uses` | Remaining Death Refusal uses scaled by 1/4. |
+
+To exercise these features, start with `dlc_entity_assault` or
+`dlc_mech_support`. For CE, add the `ce_` prefix to the scenario name and
+select `v4_ce_dlc`. The scenarios put the colony first.
+
+```python
+import rwsim
+
+config = rwsim.env_config(
+    "dlc_mech_support", control=["policy", "vanilla"], observation_schema="v4_dlc"
+)
+with rwsim.Env(config) as env:
+    state = env.reset(seed=1)
+    slot = state.decisions[0]["slot"]
+    enemies = env.schema.rows(state.features[slot])["enemy"]
+    field = env.schema.families["enemy"].fields["carrier_ready"]
+    print(enemies[:, field.offset])
+```
+
+Use `rwsim_soak --schema dlc` to select the layout for each ruleset.

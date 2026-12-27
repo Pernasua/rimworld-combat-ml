@@ -7,15 +7,15 @@
 #include <vector>
 
 #include "rwsim/ai/ai.hpp"
-#include "rwsim/ai/pawn_util.hpp"
 #include "rwsim/ai/mannable_jobs.hpp"
-#include "rwsim/combat/turret.hpp"
+#include "rwsim/ai/pawn_util.hpp"
 #include "rwsim/combat/combat.hpp"
+#include "rwsim/combat/turret.hpp"
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/job_defs.hpp"
 #include "rwsim/world/faction.hpp"
-#include "rwsim/world/pawn.hpp"
 #include "rwsim/world/hostility.hpp"
+#include "rwsim/world/pawn.hpp"
 #include "rwsim/world/world.hpp"
 
 namespace rwsim::env {
