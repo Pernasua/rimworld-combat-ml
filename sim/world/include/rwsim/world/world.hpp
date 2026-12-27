@@ -30,6 +30,10 @@ struct ReplayLock;
 struct StatSource;
 struct WorldListener;
 
+// A newborn generation request also fixes chronological age. A larva
+// hatches with fixed biological age but follows the normal age generator.
+enum class SpawnAge { Newborn, ZeroBiologicalAge };
+
 // The defs the world area reads by name, the game's DefOf fields, looked up
 // once when the World is made (null when the pack lacks one or there is no
 // pack).
@@ -127,7 +131,7 @@ class World {
   WorldListener* listener = nullptr;
   // Scenario installs its pawn and weapon generators so reinforcements use
   // the same faction, weapon tags and ammunition rules as the starting squad.
-  Pawn& (*generate_newborn)(World&, const PawnKindDef&, FactionId, Rand&) = nullptr;
+  Pawn& (*generate_reinforcement)(World&, const PawnKindDef&, FactionId, SpawnAge, Rand&) = nullptr;
   void (*replace_mech_weapon)(World&, Pawn&, Rand&) = nullptr;
   // Optional stochastic combat lock installed only by `rw_live_replay --lock-stochastic`.
   ReplayLock* replay_lock = nullptr;

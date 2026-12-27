@@ -418,12 +418,17 @@ ScenarioInstance build_scenario(game::Simulation& sim, const ScenarioSpec& sourc
   instance.start_tick = world.tick();
   instance.timeout_ticks = spec.options.timeout_ticks;
 
-  // Carrier releases and mech resurrection use the same generators as the initial squads.
-  world.generate_newborn = [](World& w, const PawnKindDef& kind, FactionId side, Rand& rand) -> Pawn& {
+  // Reinforcements and mech resurrection use the same generators as the initial squads.
+  world.generate_reinforcement = [](World& w, const PawnKindDef& kind, FactionId side, SpawnAge age,
+                                    Rand& rand) -> Pawn& {
     PawnGenerationRequest request;
     request.kind = &kind;
     request.faction = w.find_faction(side);
-    request.allowed_developmental_stages = DevelopmentalStage::Newborn;
+    if (age == SpawnAge::Newborn) {
+      request.allowed_developmental_stages = DevelopmentalStage::Newborn;
+    } else {
+      request.fixed_biological_age = 0.0f;
+    }
     return generate_pawn(w, request, rand);
   };
   world.replace_mech_weapon = detail::replace_mech_weapon;

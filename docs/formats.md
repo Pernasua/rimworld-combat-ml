@@ -1298,6 +1298,11 @@ these additional inputs.
 | `resurrect_charges`, `resurrect_cooldown`, `resurrect_range`, `resurrect_radius`, `resurrecting` | Remaining apocriton charges scaled by 1/30, timing, reach, area and casting state. |
 | `death_refusal_uses` | Remaining Death Refusal uses scaled by 1/4. |
 
+A cast with several effects is classified by its first recognized combat
+effect. For example, the hive queen's EggSpew reports its spray range and
+cooldown. The same cast launches an egg sac. Destroying the sac releases a
+larva that can become a separate enemy after landing.
+
 To exercise these features, start with `dlc_entity_assault` or
 `dlc_mech_support`. For CE, add the `ce_` prefix to the scenario name and
 select `v4_ce_dlc`. The scenarios put the colony first.

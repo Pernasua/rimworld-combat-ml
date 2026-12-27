@@ -29,12 +29,12 @@ int ready_reinforcements(const World& world, const Pawn& pawn) {
 std::vector<Pawn*> release_mechs(World& world, Pawn& pawn, Rand& rand) {
   const int count = ready_reinforcements(world, pawn);
   if (count <= 0) return {};
-  if (!world.generate_newborn) throw std::logic_error("Mech carrier needs the scenario pawn generator");
+  if (!world.generate_reinforcement) throw std::logic_error("Mech carrier needs the scenario pawn generator");
   auto& carrier = *pawn.combat.carrier;
   const auto& props = *pawn.def->comp_properties<CompProperties_MechCarrier>();
   std::vector<Pawn*> released;
   for (int i = 0; i < count; ++i) {
-    Pawn& child = world.generate_newborn(world, *props.spawn_pawn_kind, pawn.faction, rand);
+    Pawn& child = world.generate_reinforcement(world, *props.spawn_pawn_kind, pawn.faction, SpawnAge::Newborn, rand);
     spawn(world, child, pawn.position);
     carrier.stock -= props.cost_per_pawn;
     carrier.released.push_back(&child);

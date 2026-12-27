@@ -510,6 +510,7 @@ void comps_tick(World& world, Thing& thing) {
         verbs_tick_of(world, *holder, thing.id);
         break;
       }
+      case ThingCompClass::SpawnLarva:  // PostDestroy only.
       case ThingCompClass::Other:
         break;
     }

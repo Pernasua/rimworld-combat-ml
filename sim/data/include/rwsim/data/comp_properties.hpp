@@ -34,6 +34,7 @@ enum class ThingCompClass : std::uint8_t {
   HunterDrone,
   ReleaseGas,
   MechCarrier,
+  SpawnLarva,
   MechPowerCell,
   ProjectileInterceptor,
   DestroyAfterDelay,

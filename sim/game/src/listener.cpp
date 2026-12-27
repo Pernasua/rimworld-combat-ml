@@ -14,6 +14,7 @@
 #include "rwsim/ai/lord.hpp"
 #include "rwsim/ai/lord_jobs.hpp"
 #include "rwsim/ai/needs.hpp"
+#include "rwsim/ai/nest.hpp"
 #include "rwsim/ai/orders.hpp"
 #include "rwsim/ai/packs.hpp"
 #include "rwsim/ai/pawn_util.hpp"
@@ -408,6 +409,10 @@ void GameListener::thing_comps_post_despawn(World& world, Thing& thing, DestroyM
 
 void GameListener::thing_comps_post_destroy(World& world, Thing& thing, DestroyMode mode) {
   combat::notify_comps_post_destroy(world, thing, mode);
+  if (mode == DestroyMode::KillFinalize && thing.kind == ThingKind::Building) {
+    const auto* props = thing.def->comp_properties<CompProperties_SpawnPawnOnDestroyed>();
+    if (props && props->comp == ThingCompClass::SpawnLarva) hatch_larva(world, ai_, thing, *props);
+  }
   if (tap_ != nullptr) tap_->thing_comps_post_destroy(world, thing, mode);
 }
 

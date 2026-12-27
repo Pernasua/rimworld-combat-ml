@@ -845,6 +845,22 @@ struct CompProperties_ReleaseGas final : CompProperties {
   }
 };
 
+// RimWorld.CompProperties_SpawnPawnOnDestroyed. An EggSac uses CompSpawnLarva.
+struct CompProperties_SpawnPawnOnDestroyed final : CompProperties {
+  static constexpr std::string_view kClassName = "CompProperties_SpawnPawnOnDestroyed";
+  const PawnKindDef* pawn_kind = nullptr;
+  std::string lord_job;
+
+  CompProperties_SpawnPawnOnDestroyed() { comp_class = "CompSpawnPawnOnDestroyed"; }
+
+  template <class B>
+  void bind(B& b) {
+    CompProperties::bind(b);
+    b.field("pawnKind", pawn_kind);
+    b.type_name("lordJob", lord_job);
+  }
+};
+
 // RimWorld.CompProperties_MechCarrier. Only the fixed ingredient can be
 // consumed in a battle. Player hauling and refills belong to colony work.
 struct CompProperties_MechCarrier final : CompProperties {
@@ -956,7 +972,7 @@ struct PolyClasses<CompProperties> {
                         CompProperties_ApparelVerbOwnerCharged, CompProperties_ApparelReloadable,
                         CompProperties_AIUSablePack, CompProperties_DisruptorFlarePack,
                         CompProperties_HunterDrone, CompProperties_ReleaseGas, CompProperties_MechCarrier,
-                        CompProperties_MechPowerCell,
+                        CompProperties_MechPowerCell, CompProperties_SpawnPawnOnDestroyed,
                         CompProperties_EquippableAbility, CompProperties_EquippableAbilityReloadable,
                         // Combat Extended's (data/ce_comp_properties.hpp).
                         CompProperties_AmmoUser, CompProperties_FireModes, CompProperties_Fragments,

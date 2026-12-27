@@ -21,6 +21,7 @@ void CompProperties::post_load() {
       {"CompHunterDrone", ThingCompClass::HunterDrone},
       {"CompReleaseGas", ThingCompClass::ReleaseGas},
       {"CompMechCarrier", ThingCompClass::MechCarrier},
+      {"CompSpawnLarva", ThingCompClass::SpawnLarva},
       {"CompMechPowerCell", ThingCompClass::MechPowerCell},
       {"CompProjectileInterceptor", ThingCompClass::ProjectileInterceptor},
       {"CompDestroyAfterDelay", ThingCompClass::DestroyAfterDelay},

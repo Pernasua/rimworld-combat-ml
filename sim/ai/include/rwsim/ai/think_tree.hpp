@@ -154,7 +154,7 @@ struct ThinkTreeBuildOptions {
                                   "ExitMapBestAndDefendSelf", "ExitMapNearDutyTarget", "Idle",
                                   "IdleNoInteraction",     "WanderClose_NoNeeds", "ManClosestTurret",
                                   "GorehulkAssault", "DevourerAssault", "FleshbeastAssault", "ChimeraAttack",
-                                  "SightstealerAssault", "ShamblerSwarm"};
+                                  "SightstealerAssault", "ShamblerSwarm", "WanderNest"};
 };
 
 // The resolved trees: one root per built ThinkTreeDef (Verse.ThinkTreeDef.

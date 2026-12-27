@@ -9,4 +9,6 @@ inline constexpr std::uint16_t kAiPawn = kAi + 0;
 // lord.hpp). Lord.SetJob's graph draws use the game's own generator reseeded
 // with loadID * 193 instead (SeededRand), as the game does.
 inline constexpr std::uint16_t kAiLord = kAi + 1;
+// CompSpawnLarva.PostDestroy generates a larva and chooses where it lands.
+inline constexpr std::uint16_t kAiHatch = kAi + 2;
 }  // namespace rwsim::rng_purpose
