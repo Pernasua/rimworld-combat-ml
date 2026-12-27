@@ -1609,7 +1609,8 @@ EnemyRow enemy_row(const DecisionContext& ctx, const ActionMask& mask, int index
   for (const Cell cell : gen_sight::points_on_line_of_sight(pawn.position, enemy.position)) {
     if (cell == pawn.position || cell == enemy.position) continue;
     for (const Pawn* mate : ctx.teammates) {
-      if (!mate->downed() && mate->position == cell && combat::intercept_chance_factor_from_distance(origin, cell) > 0.0f) {
+      if (!mate->downed() && mate->position == cell &&
+          (ctx.combat_extended || combat::intercept_chance_factor_from_distance(origin, cell) > 0.0f)) {
         row.ally_in_line_of_fire = true;
       }
     }
@@ -1875,6 +1876,13 @@ void hazard_rows(const DecisionContext& ctx, std::vector<HazardRow>& out) {
       row.radius = combat::explosive_radius(*thing);
       row.ticks_to_blast = thing->explosive->wick_ticks_left;
       row.damage = damage_kind(&combat::explosive_damage_type(world, *thing));
+    } else if (thing->hunter_drone && thing->hunter_drone->wick_started) {
+      // CompHunterDrone carries its own fuse even after losing its melee tool.
+      const auto& props = *thing->def->comp_properties<CompProperties_HunterDrone>();
+      row.kind = 1;
+      row.radius = props.explosion_radius;
+      row.ticks_to_blast = thing->hunter_drone->wick_ticks;
+      row.damage = props.explosion_damage_type ? damage_kind(props.explosion_damage_type) : 0;
     } else if (const Building* building = as_building(*thing);
                building != nullptr && building->power && building->power->battery_wick_ticks > 0) {
       // Building_Battery.Tick detonates a flame explosion of radius in [1.5, 3.0].

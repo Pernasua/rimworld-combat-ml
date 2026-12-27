@@ -7,6 +7,7 @@
 #include <optional>
 
 #include "env_fixture.hpp"
+#include "rwsim/combat/combat.hpp"
 #include "rwsim/combat/explosive.hpp"
 #include "rwsim/combat/projectile.hpp"
 #include "rwsim/test/test.hpp"
@@ -180,6 +181,43 @@ TEST_CASE("buffers: a thrown frag grenade, a lit wick and a fire are hazards") {
   CHECK(wick);
   CHECK(fire);
   check_padding(scene);
+}
+
+TEST_CASE("buffers: a hunter drone is a blast hazard only while its fuse is lit") {
+  Scene scene({24, 20});
+  Pawn& defender = scene.spawn_human(scene.colony, {5, 10});
+  Pawn& raider = scene.spawn_human(scene.pirates, {15, 10});
+  const EpisodeView episode = skirmish({&defender}, {&raider});
+  const PawnKindDef& kind = scene.pack->get<PawnKindDef>("Drone_Hunter");
+  Pawn& drone = *as_pawn(make_thing(scene.world, kind.race));
+  drone.kind_def = &kind;
+  drone.faction = raider.faction;
+  spawn(scene.world, drone, {6, 10});
+  REQUIRE(drone.hunter_drone.has_value());
+
+  scene.observe(episode, defender);
+  CHECK_EQ(scene.valid_rows("hazard"), 0);
+
+  // CompHunterDrone checks proximity every 30 ticks. The stockpile encounter
+  // was saved 29 ticks into its 120 tick fuse.
+  combat::comps_tick_interval(scene.world, drone, 30);
+  REQUIRE(drone.hunter_drone->wick_started);
+  for (int i = 0; i < 29; ++i) scene.tick_world();
+  REQUIRE(drone.hunter_drone->wick_ticks == 91);
+  scene.observe(episode, defender);
+  REQUIRE(scene.valid_rows("hazard") == 1);
+  CHECK_EQ(scene.feature("hazard", 0, "kind", 1), 1.0f);
+  CHECK_NEAR(scene.feature("hazard", 0, "blast_radius"), 0.29f, 1e-6f);
+  CHECK_NEAR(scene.feature("hazard", 0, "ticks_to_blast"), std::log1p(91.0f / 60.0f), 1e-5f);
+  CHECK_EQ(scene.feature("hazard", 0, "inside_blast"), 1.0f);
+  CHECK_EQ(scene.feature("hazard", 0, "damage", 0), 1.0f);
+  scene.observe(episode, raider);
+  CHECK_EQ(scene.feature("hazard", 0, "inside_blast"), 0.0f);
+
+  for (int i = 0; i < 91; ++i) scene.tick_world();
+  REQUIRE(drone.destroyed);
+  scene.observe(episode, raider);
+  CHECK_EQ(scene.valid_rows("hazard"), 0);
 }
 
 TEST_CASE("buffers: buffers smaller than the schema are refused") {
