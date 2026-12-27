@@ -91,6 +91,9 @@ struct WeaponSummary {
 // (combat's verb_info), and melee_armor_penetration that of the melee slot's
 // verb (CE's MeleeArmorPenetration stat only displays its tools').
 WeaponSummary weapon_summary(World& world, const Pawn& pawn);
+WeaponSummary ranged_weapon(World& world, const Pawn& pawn, VerbRef ref, WeaponSummary row = {});
+// An independently fired gun or an innate projectile is a threat, never an ordered weapon slot.
+std::optional<VerbRef> observed_weapon_verb(const World& world, const Pawn& pawn);
 
 // A pawn's overall armor (overall_armor) for the three armor stats. Under
 // Combat Extended the overall armor is ITab_Inventory's average of the parts

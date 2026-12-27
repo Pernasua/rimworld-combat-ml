@@ -171,7 +171,7 @@ void Generation::collect_threats() {
     threat.pawn = enemy;
     threat.range = 1.42f;
     threat.view = detail::SightView(ctx_, enemy->position);
-    if (const std::optional<VerbRef> ref = primary_weapon_verb(world_, *enemy)) {
+    if (const std::optional<VerbRef> ref = detail::observed_weapon_verb(world_, *enemy)) {
       const std::optional<combat::VerbInfo> info = combat::verb_info(world_, *enemy, *ref, LocalTarget(&me_));
       if (info && !info->properties->is_melee_attack() && info->properties->launches_projectile()) {
         threat.verb = info;

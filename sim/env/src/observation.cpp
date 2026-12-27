@@ -1536,13 +1536,16 @@ EnemyRow enemy_row(const DecisionContext& ctx, const ActionMask& mask, int index
   if (mine.present && !mine.melee) {
     row.my_hit_chance = shot_hit_chance(world, pawn, mine.ref, enemy);
   }
-  if (const std::optional<VerbRef> ref = primary_weapon_verb(world, enemy); ref && row.weapon.ranged) {
-    row.their_hit_chance = shot_hit_chance(world, enemy, *ref, pawn);
-  }
+  const auto ref = detail::observed_weapon_verb(world, enemy);
+  if (ref && row.weapon.ranged) row.their_hit_chance = shot_hit_chance(world, enemy, *ref, pawn);
   row.my_cover = calculate_overall_block_chance(LocalTarget(&pawn), enemy.position, map);
   row.their_cover = calculate_overall_block_chance(LocalTarget(&enemy), pawn.position, map);
   row.my_dps = dps_after_armor(world, my_weapon, row.my_hit_chance, armor);
   row.their_dps = dps_after_armor(world, row.weapon, row.their_hit_chance, my_armor);
+  if (const auto gun = combat::mounted_gun(world, enemy); gun && gun != ref) {
+    const auto turret = detail::ranged_weapon(world, enemy, *gun);
+    row.their_dps += dps_after_armor(world, turret, shot_hit_chance(world, enemy, *gun, pawn), my_armor);
+  }
   int eta = -1;
   for (const Cell offset : gen_adj::kAdjacentCellsAndInside) {
     const int ticks = ctx.travel_ticks(enemy.position + offset);

@@ -12,12 +12,17 @@
 // turretBurstCooldownTime). game ticks a turret through tick_thing
 // (combat.hpp).
 
+#include <optional>
+
 #include "rwsim/combat/combat_state.hpp"
 #include "rwsim/data/def_fwd.hpp"
 #include "rwsim/world/thing.hpp"
 #include "rwsim/world/world.hpp"
 
 namespace rwsim::combat {
+
+// CompTurretGun.AttackVerb, absent when the turret's linked parts have been destroyed.
+std::optional<VerbRef> mounted_gun(const World& world, const Pawn& pawn);
 
 // Building_TurretGun.TryStartShootSomethingIntervalTicks.
 inline constexpr int kTryStartShootSomethingIntervalTicks = 15;

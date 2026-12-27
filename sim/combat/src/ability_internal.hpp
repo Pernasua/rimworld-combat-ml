@@ -20,10 +20,8 @@ const AbilityState* ability_of_verb(const Pawn& pawn, VerbRef ref);
 VerbDefinition ability_verb_definition(const Pawn& pawn, const AbilityState& ability);
 // Verb_CastAbility.TryCastShot: ability.Activate(currentTarget,
 // currentDestination).
-bool try_cast_shot_ability(World& world, Pawn& caster, VerbRef ref);
-// Whether a verb class is one whose cast the sim runs: Verb_CastAbility,
-// Verb_CastPsycast, Verb_CastAbilityJump and Verb_CastAbilityTouch. The other
-// ability verbs (Verb_AbilityShoot and the Anomaly ones) are deferred.
+bool try_cast_shot_ability(World& world, Pawn& caster, const VerbDefinition& definition);
+// Whether the sim runs the ability's cast, including innate projectile attacks.
 bool supported_ability_verb_class(const VerbProperties& properties);
 // Verb_CastAbilityTouch (Biotech's Coagulate, Bloodfeed and
 // ReimplantXenogerm): its ValidateTarget asks only IsApplicableTo and the

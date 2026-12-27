@@ -64,7 +64,9 @@ void self_consume(World& world, const VerbDefinition& definition) {
 
 bool try_cast_shot(World& world, Thing& caster, const VerbDefinition& definition) {
   // Verb_CastAbility.TryCastShot (Verb_CastPsycast inherits it).
-  if (definition.ref.source == VerbSource::Ability) return detail::try_cast_shot_ability(world, *as_pawn(caster), definition.ref);
+  if (definition.ref.source == VerbSource::Ability) {
+    return detail::try_cast_shot_ability(world, *as_pawn(caster), definition);
+  }
   // Verb_ShootCE.TryCastShot and the CE launch verbs'.
   if (definition.properties->is_ce_launch_verb()) return ce::try_cast_shot(world, caster, definition);
   const std::string& verb_class = definition.properties->verb_class;

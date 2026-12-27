@@ -15,7 +15,9 @@
 #include "rwsim/data/misc_defs.hpp"
 #include "rwsim/data/stat_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
+#include "rwsim/combat/ability.hpp"
 #include "rwsim/combat/ce_shooting.hpp"
+#include "rwsim/data/ability_defs.hpp"
 #include "rwsim/combat/turret.hpp"
 #include "rwsim/data/ce_defs.hpp"
 #include "rwsim/env/usable.hpp"
@@ -214,6 +216,21 @@ void melee_hit(World& world, const Pawn& pawn, const std::optional<combat::VerbI
 
 }  // namespace
 
+std::optional<VerbRef> observed_weapon_verb(const World& world, const Pawn& pawn) {
+  if (primary(pawn) != nullptr && primary(pawn)->def->is_ranged_weapon()) return primary_weapon_verb(world, pawn);
+  if (primary(pawn) == nullptr && pawn.def->verbs.size() == 1 && pawn.def->verbs.front().launches_projectile()) {
+    return VerbRef{pawn.id, VerbSource::Native, 0, -1};
+  }
+  if (const auto gun = combat::mounted_gun(world, pawn)) return gun;
+  for (const AbilityState* ability : combat::all_abilities_for_reading(pawn)) {
+    const AbilityDef& def = *ability->def;
+    if (def.ai_can_use && def.hostile && def.verb_properties && def.verb().launches_projectile()) {
+      return combat::ability_verb_ref(pawn, *ability);
+    }
+  }
+  return std::nullopt;
+}
+
 WeaponSummary weapon_summary(World& world, const Pawn& pawn) {
   const bool combat_extended = world.ruleset() == Ruleset::CombatExtended;
   const stats::StatDefOf& defs = stats::StatDefOf::of(world.pack());
@@ -223,20 +240,29 @@ WeaponSummary weapon_summary(World& world, const Pawn& pawn) {
   row.melee_armor_penetration = !combat_extended ? stat_value(world, pawn, defs.melee_armor_penetration)
                                 : melee           ? melee->armor_penetration
                                                   : 0.0f;
-  const std::optional<VerbRef> ref = primary_weapon_verb(world, pawn);
-  const std::optional<combat::VerbInfo> info =
-      ref ? combat::verb_info(world, pawn, *ref, LocalTarget::invalid()) : std::nullopt;
-  if (!info || info->properties->is_melee_attack() || !info->properties->launches_projectile()) {
-    melee_hit(world, pawn, combat_extended ? melee : melee_slot_verb(world, pawn), row);
-    return row;
+  if (const auto ref = observed_weapon_verb(world, pawn)) {
+    row = ranged_weapon(world, pawn, *ref, row);
+    if (row.ranged) return row;
   }
+  melee_hit(world, pawn, combat_extended ? melee : melee_slot_verb(world, pawn), row);
+  return row;
+}
+
+WeaponSummary ranged_weapon(World& world, const Pawn& pawn, VerbRef ref, WeaponSummary row) {
+  const bool combat_extended = world.ruleset() == Ruleset::CombatExtended;
+  const auto info = combat::verb_info(world, pawn, ref, LocalTarget::invalid());
+  if (!info || !info->properties->launches_projectile()) return row;
   const VerbProperties& verb = *info->properties;
   row.ranged = true;
   row.range = info->effective_range;
   row.min_range = info->effective_min_range;
   row.warmup_ticks = info->warmup_ticks;
   row.cooldown_ticks = info->cooldown_ticks;
-  row.burst_shots = combat_extended && verb.is_ce_launch_verb() ? combat::ce::shots_per_burst(world, pawn, *ref)
+  if (ref.source == VerbSource::Ability) {
+    const IntRange cooldown = combat::find_ability(pawn, ref.ability_id)->def->cooldown_ticks_range;
+    row.cooldown_ticks = std::max(row.cooldown_ticks, (cooldown.min + cooldown.max) / 2);
+  }
+  row.burst_shots = combat_extended && verb.is_ce_launch_verb() ? combat::ce::shots_per_burst(world, pawn, ref)
                                                                 : info->burst_shot_count;
   row.burst_interval_ticks = info->ticks_between_burst_shots;
   row.damage = info->damage_amount;
@@ -272,7 +298,7 @@ WeaponSummary weapon_summary(World& world, const Pawn& pawn) {
     // The gun in the aim mode it holds: CE's warmup with the aim, its
     // sustained damage and its accuracy (CE's guns have no accuracy stats).
     const CeModeNumbers numbers =
-        ce_mode_numbers(world, pawn, *info, current_aim_mode(world, *ref), row.burst_shots, row.damage);
+        ce_mode_numbers(world, pawn, *info, current_aim_mode(world, ref), row.burst_shots, row.damage);
     row.warmup_ticks = numbers.warmup_ticks;
     row.ranged_dps = numbers.dps;
     row.accuracy_touch = numbers.accuracy[0];
@@ -430,6 +456,11 @@ int ready_usables(World& world, Pawn& pawn) {
   usable_things(world, pawn, usables);
   int ready = 0;
   for (const Usable& usable : usables) ready += usable_ready(world, pawn, usable) ? 1 : 0;
+  for (const AbilityState* ability : combat::all_abilities_for_reading(pawn)) {
+    const AbilityDef& def = *ability->def;
+    if (def.hostile && def.ai_can_use && !ability_covered(def) && combat::can_cast(world, pawn, *ability) &&
+        !combat::casting(pawn, *ability)) ++ready;
+  }
   return ready;
 }
 

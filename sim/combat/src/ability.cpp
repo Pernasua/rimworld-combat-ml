@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "ability_internal.hpp"
+#include "ce_internal.hpp"
 #include "rwsim/combat/combat.hpp"
 #include "rwsim/health/health.hpp"
 #include "rwsim/combat/fire.hpp"
@@ -398,6 +399,7 @@ VerbDefinition ability_verb_definition(const Pawn& pawn, const AbilityState& abi
 
 bool supported_ability_verb_class(const VerbProperties& properties) {
   return properties.verb_class == "Verb_CastAbility" || properties.verb_class == "Verb_CastPsycast" ||
+         properties.verb_class == "Verb_AbilityShoot" || properties.verb_class == "Verb_AbilityShootCE" ||
          is_jump_ability_verb(properties) || is_touch_ability_verb(properties);
 }
 
@@ -407,9 +409,21 @@ bool is_touch_ability_verb(const VerbProperties& properties) {
   return properties.verb_class == "Verb_CastAbilityTouch";
 }
 
-bool try_cast_shot_ability(World& world, Pawn& caster, VerbRef ref) {
-  AbilityState* ability = ability_of_verb(caster, ref);
+bool try_cast_shot_ability(World& world, Pawn& caster, const VerbDefinition& definition) {
+  AbilityState* ability = ability_of_verb(caster, definition.ref);
   if (ability == nullptr) return false;
+  // Verb_AbilityShoot.TryCastShot fires a normal projectile. It bypasses Ability.Activate
+  // and only starts the cooldown after the shot succeeds.
+  if (definition.properties->launches_projectile()) {
+    const bool fired = definition.properties->is_ce_launch_verb()
+                           ? ce::try_cast_shot(world, caster, definition)
+                           : try_cast_shot_launch_projectile(world, caster, definition.ref);
+    if (fired) {
+      Rand rand = open_stream(world, caster, rng::kAbility);
+      start_cooldown(world, *ability, ability->def->cooldown_ticks_range.random_in_range(rand));
+    }
+    return fired;
+  }
   const LocalTarget target = ability->verb.current_target;
   const LocalTarget destination = ability->verb.current_destination;
   const bool jump = is_jump_ability_verb(verb_props(*ability));

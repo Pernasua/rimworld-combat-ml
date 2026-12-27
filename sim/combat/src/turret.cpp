@@ -377,6 +377,22 @@ void turret_tick(World& world, Building& turret) {
   }
 }
 
+static std::optional<combat::detail::VerbDefinition> mounted_attack(const World& world, const Pawn& pawn) {
+  if (!pawn.combat.mounted_turret) return std::nullopt;
+  const auto attack = detail::equipment_primary_verb(world, *pawn.combat.mounted_turret->gun);
+  if (!attack) throw std::logic_error(describe(pawn) + " has no mounted turret verb");
+  const VerbProperties& props = *attack->properties;
+  if (props.ensure_linked_body_parts_group_always_usable && props.linked_body_parts_group != nullptr &&
+      health::natural_parts_average_efficiency(pawn, *props.linked_body_parts_group) <= 0.0f) return std::nullopt;
+  return attack;
+}
+
+std::optional<VerbRef> mounted_gun(const World& world, const Pawn& pawn) {
+  const auto attack = mounted_attack(world, pawn);
+  if (!attack) return std::nullopt;
+  return attack->ref;
+}
+
 // RimWorld.CompTurretGun.CompTick: an awake, unstunned mech's gun searches
 // for a target every ten ticks, then fires on the following tick. It has its
 // own burst and cooldown, so it can shoot while the pawn is moving or meleeing.
@@ -384,11 +400,9 @@ void detail::mounted_turret_tick(World& world, Pawn& pawn) {
   if (!pawn.spawned || pawn.dead() || pawn.downed() || pawn.combat.stunner.stunned() ||
       !awake(world, pawn) || !comp_can_be_dormant_awake(world, pawn)) return;
   MountedTurretState& state = *pawn.combat.mounted_turret;
-  const auto attack = equipment_primary_verb(world, *state.gun);
-  if (!attack) throw std::logic_error(describe(*state.gun) + " has no mounted turret verb");
+  const auto attack = mounted_attack(world, pawn);
+  if (!attack) return;
   const VerbProperties& props = *attack->properties;
-  if (props.ensure_linked_body_parts_group_always_usable && props.linked_body_parts_group != nullptr &&
-      health::natural_parts_average_efficiency(pawn, *props.linked_body_parts_group) <= 0.0f) return;
 
   const auto cooldown = [&] { return ticks::seconds_to_ticks(props.default_cooldown_time); };
   const bool was_bursting = verb_instance(world, pawn, attack->ref).state == VerbState::Bursting;
