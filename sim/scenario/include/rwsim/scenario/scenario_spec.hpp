@@ -234,10 +234,12 @@ struct PawnSpec {
   std::optional<std::vector<SidearmSpec>> sidearms;
   // Under the Combat Extended ruleset: the rounds the pawn carries, which
   // replace the generated ones (every AmmoDef in its inventory), and the
-  // round its weapon is loaded with, a full magazine (the spec's weapon
-  // only).
+  // round and count in its explicit weapon (a full magazine by default).
   std::optional<std::vector<AmmoSpec>> ammo;
   std::string loaded_ammo;
+  std::optional<int> loaded_rounds;
+  // A saved position in the final arena, instead of a draw in the side zone.
+  std::optional<Cell> start_cell;
   // The fight's starting conditions, applied once every pawn stands on the
   // map with its lord and its draft: the injuries the pawn has (a pawn they
   // down starts downed), and a fire of the size burning on it (0 for none;

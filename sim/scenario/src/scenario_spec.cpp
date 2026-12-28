@@ -368,9 +368,10 @@ std::vector<InjurySpec> parse_injuries(const Field& field) {
 PawnSpec parse_pawn(const Field& field, const DataPack& pack) {
   field.expect_object({"kind", "weapon", "weapon_stuff", "vip_value", "xenotype", "genes", "psycasts", "implants",
                        "apparel", "allow_blocked_shots", "medicine", "drugs", "sidearms", "ammo", "loaded_ammo",
-                       "injuries", "fire_size", "mood", "mood_offset"});
+                       "loaded_rounds", "start_cell", "injuries", "fire_size", "mood", "mood_offset"});
   PawnSpec pawn;
   pawn.kind = def_name(field.at("kind"));
+  if (field.has("start_cell")) pawn.start_cell = field.at("start_cell").cell();
   if (field.has("weapon")) pawn.weapon = def_name(field.at("weapon"));
   if (field.has("weapon_stuff")) pawn.weapon_stuff = def_name(field.at("weapon_stuff"));
   if (field.has("vip_value")) {
@@ -388,6 +389,7 @@ PawnSpec parse_pawn(const Field& field, const DataPack& pack) {
   if (field.has("sidearms")) pawn.sidearms = parse_sidearms(field.at("sidearms"));
   if (field.has("ammo")) pawn.ammo = parse_stacks<AmmoSpec>(field.at("ammo"));
   if (field.has("loaded_ammo")) pawn.loaded_ammo = def_name(field.at("loaded_ammo"));
+  if (field.has("loaded_rounds")) pawn.loaded_rounds = field.at("loaded_rounds").integer();
   if (field.has("injuries")) pawn.injuries = parse_injuries(field.at("injuries"));
   if (field.has("fire_size")) {
     pawn.fire_size = field.at("fire_size").number();
@@ -720,6 +722,7 @@ Json squad_json(const SquadSpec& squad) {
     for (const PawnSpec& pawn : squad.pawns) {
       Json entry = Json::object();
       entry.set("kind", pawn.kind);
+      if (pawn.start_cell) entry.set("start_cell", json_fields::cell_json(*pawn.start_cell));
       if (!pawn.weapon.empty()) entry.set("weapon", pawn.weapon);
       if (!pawn.weapon_stuff.empty()) entry.set("weapon_stuff", pawn.weapon_stuff);
       if (pawn.vip_value != 0.0f) entry.set("vip_value", pawn.vip_value);
@@ -773,6 +776,7 @@ Json squad_json(const SquadSpec& squad) {
       }
       if (pawn.ammo.has_value()) entry.set("ammo", stacks_json(*pawn.ammo));
       if (!pawn.loaded_ammo.empty()) entry.set("loaded_ammo", pawn.loaded_ammo);
+      if (pawn.loaded_rounds) entry.set("loaded_rounds", *pawn.loaded_rounds);
       if (!pawn.injuries.empty()) {
         Json injuries = Json::array();
         for (const InjurySpec& injury : pawn.injuries) {
@@ -877,6 +881,11 @@ ScenarioSpec ScenarioSpec::from_json(const Json& json, const DataPack& pack) {
     if (team.side == TeamSide::Edge) {
       for (std::size_t s = 0; s < team.squads.size(); ++s) {
         const SquadSpec& squad = team.squads[s];
+        for (std::size_t p = 0; p < squad.pawns.size(); ++p) {
+          if (squad.pawns[p].start_cell) {
+            squads[s].at("pawns")[p].at("start_cell").fail("the raid arrival mode places edge teams");
+          }
+        }
         if (all_manhunter) continue;
         // A siege's crew starts at the raid's own emplacements, which a map
         // file places (a siege camp), and mans them.

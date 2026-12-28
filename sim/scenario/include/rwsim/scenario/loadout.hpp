@@ -55,7 +55,8 @@ void force_genes(const DataPack& pack, const PawnSpec& spec, PawnGenerationReque
 //      Combat Extended ruleset a weapon with CompAmmoUser gets a full
 //      magazine (CompAmmoUser.ResetAmmoCount) of loaded_ammo, else of its
 //      selected round, as the generator loads the weapons it gives
-//      (LoadoutPropertiesExtension.LoadWeaponWithRandAmmo).
+//      (LoadoutPropertiesExtension.LoadWeaponWithRandAmmo). An explicit
+//      loaded_rounds then restores the count within the live capacity.
 void apply_loadout(World& world, Pawn& pawn, const PawnSpec& spec);
 
 // The fight-start convention for the gear of a player faction's pawn, once

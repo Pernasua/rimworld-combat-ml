@@ -1,5 +1,7 @@
 #include "rwsim/scenario/loadout.hpp"
 
+#include <optional>
+#include <stdexcept>
 #include <vector>
 
 #include "rwsim/combat/ability.hpp"
@@ -113,10 +115,9 @@ void carry_sidearms(World& world, Pawn& pawn, const std::vector<SidearmSpec>& si
 // Pawn_EquipmentTracker.DestroyEquipment of the primary, then AddEquipment
 // of the scenario's weapon (ThingMaker.MakeThing: Normal quality) with its
 // Notify_EquipmentAdded (a CompEquippableAbility's ability, and Verb.caster
-// for CompAmmoUser.Wielder); a Combat Extended gun starts with a full
-// magazine.
+// for CompAmmoUser.Wielder). Restore the count after CE selects the round.
 void replace_primary(World& world, Pawn& pawn, const ThingDef& weapon, const ThingDef* stuff,
-                     const ThingDef* loaded_ammo) {
+                     const ThingDef* loaded_ammo, std::optional<int> loaded_rounds) {
   if (Thing* current = primary(pawn)) destroy(world, *current);
   Thing& made = make_thing(world, &weapon, stuff);
   pawn.equipment.push_back(&made);
@@ -124,6 +125,14 @@ void replace_primary(World& world, Pawn& pawn, const ThingDef& weapon, const Thi
   combat::notify_equipped(pawn, made);
   if (combat::ce::has_ammo_user(made)) {
     combat::ce::reset_ammo_count(world, made, loaded_ammo);
+    if (loaded_rounds) {
+      // CompAmmoUser.MagSize uses the equipped weapon's MagazineCapacity stat.
+      const int capacity = combat::ce::mag_size(world, made);
+      if (capacity <= 0 || *loaded_rounds > capacity) {
+        throw std::invalid_argument("loaded_rounds: count does not fit " + weapon.def_name + "'s magazine");
+      }
+      combat::ce::set_cur_mag_count(world, made, *loaded_rounds);
+    }
     if (combat::ce::has_inventory(pawn)) combat::ce::update_inventory(world, pawn);
   }
 }
@@ -200,7 +209,8 @@ void apply_loadout(World& world, Pawn& pawn, const PawnSpec& spec) {
   if (spec.ammo.has_value()) carry_ammo(world, pawn, *spec.ammo);
   if (!spec.weapon.empty()) {
     const ThingDef* loaded = spec.loaded_ammo.empty() ? nullptr : &pack.get<ThingDef>(spec.loaded_ammo);
-    replace_primary(world, pawn, pack.get<ThingDef>(spec.weapon), stuff_of(pack, spec.weapon_stuff), loaded);
+    replace_primary(world, pawn, pack.get<ThingDef>(spec.weapon), stuff_of(pack, spec.weapon_stuff), loaded,
+                    spec.loaded_rounds);
   }
   // The overrides are GenerateGearFor's gear, so Combat Extended's postfix of
   // it holds after them: a pawn given a two-handed primary wears no shield,

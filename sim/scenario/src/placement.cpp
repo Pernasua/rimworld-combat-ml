@@ -2,12 +2,14 @@
 
 #include <algorithm>
 #include <limits>
+#include <set>
 #include <stdexcept>
 #include <string>
 
 #include "rwsim/core/rng.hpp"
 #include "rwsim/scenario/map_file.hpp"
 #include "rwsim/world/cell_finder.hpp"
+#include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/world.hpp"
 
@@ -53,6 +55,25 @@ std::vector<TeamPlacement> place_teams(const World& world, const ScenarioSpec& s
   std::vector<Cell> west = layout.west_zone;
   std::vector<Cell> east = layout.east_zone;
   std::vector<Cell> defender = layout.defender_zone;
+  // Reserve saved positions across all teams before drawing any random start.
+  std::set<Cell> reserved;
+  for (const TeamSpec& team : spec.teams) {
+    for (const SquadSpec& squad : team.squads) {
+      for (const PawnSpec& pawn : squad.pawns) {
+        if (!pawn.start_cell) continue;
+        const Cell cell = *pawn.start_cell;
+        if (!cell.in_bounds(size) || !gen_grid::standable(cell, world.map())) {
+          throw std::invalid_argument("start_cell: " + pawn.kind + " needs a standable cell on the map");
+        }
+        if (!reserved.insert(cell).second) throw std::invalid_argument("start_cell: two pawns share a cell");
+      }
+    }
+  }
+  if (!reserved.empty()) {
+    for (auto* zone : {&west, &east, &defender}) {
+      std::erase_if(*zone, [&](Cell c) { return reserved.contains(c); });
+    }
+  }
   const auto pool_for = [&](TeamSide side) -> std::vector<Cell>& {
     return side == TeamSide::West ? west : (side == TeamSide::East ? east : defender);
   };
@@ -69,7 +90,7 @@ std::vector<TeamPlacement> place_teams(const World& world, const ScenarioSpec& s
     std::vector<Cell>& pool = pool_for(team.side);
     TeamPlacement& placement = placements[t];
 
-    if (layout.mirrored && team.side == TeamSide::East) {
+    if (reserved.empty() && layout.mirrored && team.side == TeamSide::East) {
       for (std::size_t w = 0; w < t; ++w) {
         if (spec.teams[w].side != TeamSide::West || mirrored_from[w] || sizes[w] != sizes[t]) continue;
         TeamPlacement reflected;
@@ -93,15 +114,18 @@ std::vector<TeamPlacement> place_teams(const World& world, const ScenarioSpec& s
       if (!placement.squads.empty()) continue;
     }
 
-    if (pool.empty()) {
-      throw std::invalid_argument(team_name(t) + ": the " + std::string(side_name(team.side)) +
-                                  " zone has no free cell");
-    }
     std::vector<std::vector<Cell>> slots = squad_slots(pool, team.side, static_cast<int>(team.squads.size()), size);
     for (std::size_t s = 0; s < team.squads.size(); ++s) {
       std::vector<PawnStart>& squad = placement.squads.emplace_back();
       std::vector<Cell>& slot = slots[s];
+      const auto& pawns = team.squads[s].pawns;
       for (int p = 0; p < sizes[t][s]; ++p) {
+        const auto index_in_squad = static_cast<std::size_t>(p);
+        if (index_in_squad < pawns.size() && pawns[index_in_squad].start_cell) {
+          const Cell cell = *pawns[index_in_squad].start_cell;
+          squad.push_back({cell, facing_center(cell, size)});
+          continue;
+        }
         if (slot.empty()) {
           throw std::invalid_argument(team_name(t) + " squad " + std::to_string(s) + ": its slot of the " +
                                       std::string(side_name(team.side)) + " zone has no free cell left");

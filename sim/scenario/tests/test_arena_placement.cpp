@@ -70,6 +70,37 @@ Arena open_arena(std::uint64_t seed) { return arena_for("duel_pistols", seed); }
 
 }  // namespace
 
+TEST_CASE("placement: explicit starts preserve a close encounter and reserve cells before random placement") {
+  Arena arena = open_arena(7);
+  const World& world = arena.scene->world;
+  Json json = arena.spec.to_json();
+  const auto start = [&](std::size_t team, int x, int z) {
+    Json& pawn = json.find("teams")->as_array()[team].find("squads")->as_array()[0].find("pawns")->as_array()[0];
+    Json cell = Json::object();
+    cell.set("x", x);
+    cell.set("z", z);
+    pawn.set("start_cell", std::move(cell));
+  };
+  const auto place = [&] {
+    const ScenarioSpec spec = ScenarioSpec::from_json(json, world.pack());
+    CHECK(ScenarioSpec::from_json(spec.to_json(), world.pack()) == spec);
+    Rand rand = world.rand(rng_purpose::kSidePlacement, ThingId{0});
+    return place_teams(world, spec, arena.layout, listed_sizes(spec), rand);
+  };
+  arena.layout.west_zone = {Cell(2, 9), Cell(3, 9)};
+  start(1, 2, 9);
+  CHECK(place()[0].squads[0][0].cell == Cell(3, 9));
+  start(0, 20, 19);
+  start(1, 21, 19);
+  const auto placed = place();
+  CHECK(placed[0].squads[0][0].cell == Cell(20, 19));
+  CHECK(placed[1].squads[0][0].cell == Cell(21, 19));
+  start(1, 20, 19);
+  CHECK_THROWS_AS(place(), std::invalid_argument);
+  start(1, 40, 19);
+  CHECK_THROWS_AS(place(), std::invalid_argument);
+}
+
 TEST_CASE("placement: side teams take free standable cells of their squads' bands, facing the centre") {
   const Arena arena = arena_for("squad_4v4_rooms", 3);
   const World& world = arena.scene->world;

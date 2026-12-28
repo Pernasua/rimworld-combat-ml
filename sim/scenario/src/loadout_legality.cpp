@@ -339,10 +339,11 @@ void check_medicine(const DataPack& pack, const std::vector<MedicineSpec>& medic
 // The rounds a Combat Extended pawn carries: AmmoDefs, each listed once with
 // a count of at least 1; and the round its weapon starts loaded with, of that
 // weapon's ammo set.
-void check_rounds(const DataPack& pack, const PawnSpec& spec, const PawnKindDef& kind) {
-  if (!spec.ammo && spec.loaded_ammo.empty()) return;
+void check_rounds(const DataPack& pack, const PawnSpec& spec, const PawnKindDef& kind, const ThingDef* weapon) {
+  if (!spec.ammo && spec.loaded_ammo.empty() && !spec.loaded_rounds) return;
   if (pack.ruleset() != Ruleset::CombatExtended) {
-    refuse(spec.ammo ? "ammo" : "loaded_ammo", "rounds need the combat_extended ruleset");
+    const char* field = spec.loaded_rounds ? "loaded_rounds" : (spec.ammo ? "ammo" : "loaded_ammo");
+    refuse(field, "rounds need the combat_extended ruleset");
   }
   if (spec.ammo.has_value()) {
     // CompInventory carries spare rounds on both humans and mechs. The
@@ -361,10 +362,14 @@ void check_rounds(const DataPack& pack, const PawnSpec& spec, const PawnKindDef&
       }
     }
   }
+  const auto* props = weapon == nullptr ? nullptr : weapon->comp_properties<CompProperties_AmmoUser>();
+  if (spec.loaded_rounds) {
+    if (*spec.loaded_rounds < 0) refuse("loaded_rounds", "a magazine count cannot be negative");
+    if (props == nullptr) refuse("loaded_rounds", "name a weapon with a magazine");
+  }
   if (!spec.loaded_ammo.empty()) {
-    if (spec.weapon.empty()) refuse("loaded_ammo", "loaded_ammo needs a weapon");
+    if (weapon == nullptr) refuse("loaded_ammo", "loaded_ammo needs a weapon");
     const ThingDef& round = known<ThingDef>(pack, spec.loaded_ammo, "loaded_ammo");
-    const CompProperties_AmmoUser* props = pack.get<ThingDef>(spec.weapon).comp_properties<CompProperties_AmmoUser>();
     const bool in_set = props != nullptr && props->ammo_set != nullptr &&
                         std::ranges::any_of(props->ammo_set->ammo_types,
                                             [&](const AmmoLink& link) { return link.ammo == &round; });
@@ -471,7 +476,7 @@ void validate_ingame_loadout(const DataPack& pack, const PawnSpec& spec) {
   if (spec.drugs.has_value()) check_drugs(pack, *spec.drugs);
   if (spec.medicine.has_value()) check_medicine(pack, *spec.medicine);
   if (spec.sidearms.has_value()) check_sidearms(pack, *spec.sidearms);
-  check_rounds(pack, spec, kind);
+  check_rounds(pack, spec, kind, weapon);
   check_implants(pack, spec, body);
   check_injuries(pack, spec, *kind.race_props());
   check_mood(spec);

@@ -39,18 +39,20 @@ struct TeamPlacement {
 // or the size of the group generated from a squad's points.
 using SquadSizes = std::vector<std::vector<int>>;
 
+// Reserve each explicit start_cell before splitting the zones. Saved starts
+// consume no draws and turn off implicit mirroring for this encounter.
 // Side placement, teams in spec order. A team's zone is the layout's west,
 // east or defender zone; teams on the same side share it, and a cell holds
 // one pawn. The squads split the zone into slots: for the west and east zones
 // bands along the edge (squad s of S takes the rows from s * height / S up
 // to (s + 1) * height / S), for the defender zone runs of its cells in
-// row-major order. Each pawn takes a random free cell of its squad's slot,
+// row-major order. Each remaining pawn takes a free cell of its squad's slot,
 // one Range(0, free cells) draw, and faces the map centre (Map.Center through
 // Rot4.FromAngleFlat). On a mirrored map an east team whose squad sizes equal
 // those of an earlier west team not yet mirrored takes the reflected cells
 // and facings of that team, with no draws, when those cells are all free.
 // Draws from rand (rng_purpose::kSidePlacement). Throws std::invalid_argument
-// when a slot runs out of free cells or the zone is empty.
+// for a blocked, duplicate or off-map start or when a slot runs out of cells.
 std::vector<TeamPlacement> place_teams(const World& world, const ScenarioSpec& spec, const ArenaLayout& layout,
                                        const SquadSizes& sizes, Rand& rand);
 

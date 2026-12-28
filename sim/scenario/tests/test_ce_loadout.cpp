@@ -265,6 +265,28 @@ TEST_CASE("ce loadout: a scenario pawn names its carried rounds and its gun's lo
   CHECK((stacks == std::vector<int>{ap.stack_limit, 10}));
 }
 
+TEST_CASE("ce loadout: an explicit magazine count can be the last shot or an empty gun") {
+  CeScene scene(13);
+  Pawn& pawn = scene.generate("Mercenary_Gunner", 1);
+  for (const int count : {1, 0, 30, 31}) {
+    const Json json = ce_duel_with_pawn(
+        R"({"weapon":"Gun_AssaultRifle","ammo":[],"loaded_ammo":"Ammo_556x45mmNATO_AP","loaded_rounds":)" +
+        std::to_string(count) + "}");
+    const ScenarioSpec spec = ScenarioSpec::from_json(json, scene.world.pack());
+    CHECK(ScenarioSpec::from_json(spec.to_json(), scene.world.pack()) == spec);
+    const PawnSpec& gunner = spec.teams[0].squads[0].pawns[0];
+    if (count > 30) {
+      CHECK_THROWS_AS(apply_loadout(scene.world, pawn, gunner), std::invalid_argument);
+      continue;
+    }
+    apply_loadout(scene.world, pawn, gunner);
+    const Thing& rifle = *primary(pawn);
+    CHECK_EQ(ce::cur_mag_count(rifle), count);
+    CHECK_EQ(ce::current_ammo(rifle)->def_name, "Ammo_556x45mmNATO_AP");
+    CHECK(!ce::has_ammo(scene.world, rifle));
+  }
+}
+
 TEST_CASE("ce loadout: a mech can start with its live magazine and carried rounds") {
   // CompAmmoUser on the weapon holds the loaded round. CE also gives these
   // mechs CompInventory and generates spare magazines for them.
@@ -297,6 +319,8 @@ TEST_CASE("ce loadout: rounds need the Combat Extended ruleset, an AmmoDef and a
     CHECK(what.find("teams[0].squads[0].pawns[0]" + std::string(path) + ": ") != std::string::npos);
     CHECK(what.find(reason) != std::string::npos);
   };
+  refused(R"({"weapon":"Gun_AssaultRifle","loaded_rounds":-1})", ".loaded_rounds", "negative");
+  refused(R"({"weapon":"MeleeWeapon_Knife","weapon_stuff":"Steel","loaded_rounds":0})", ".loaded_rounds", "magazine");
   refused(R"({"ammo": [{"def": "Steel", "count": 5}]})", ".ammo[0].def", "Steel is not an AmmoDef");
   refused(R"({"ammo": [{"def": "Ammo_556x45mmNATO_FMJ", "count": 0}]})", ".ammo[0].count", "count is at least 1");
   refused(R"({"ammo": [{"def": "Ammo_556x45mmNATO_FMJ", "count": 5}, {"def": "Ammo_556x45mmNATO_FMJ", "count": 5}]})",

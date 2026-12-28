@@ -178,6 +178,7 @@ cell. On a map file, squads after the first may instead be siege crews with
 | Pawn field | Value |
 | --- | --- |
 | `kind` | a PawnKindDef |
+| `start_cell` | `{"x", "z"}` in the final map after any transform. Reserves a unique standable cell before side placement and disables implicit side mirroring. The remaining pawns draw from their usual zones. Edge teams use their raid arrival mode instead. |
 | `weapon` | a weapon ThingDef that replaces the generated primary |
 | `weapon_stuff` | the weapon's stuff, exactly when the weapon is made from stuff (StuffProperties.CanMake) |
 | `vip_value` | at least 0 (default 0), the VIP value the env reads |
@@ -190,7 +191,8 @@ cell. On a map file, squads after the first may instead be siege crews with
 | `drugs` | `[{"def", "count"}]`: the combat drugs the pawn carries, replacing the generated ones |
 | `sidearms` | the weapons the pawn carries in its inventory, in order: a weapon ThingDef name, or `{"def", "stuff"}` for a weapon made from stuff; they replace every weapon the generation put there (an empty list carries none) |
 | `ammo` | `[{"def", "count"}]`, the AmmoDefs carried by a pawn with CE's CompInventory, replacing generated spares |
-| `loaded_ammo` | on a `combat_extended` pack set, with `weapon`: the round of the weapon's ammo set it comes loaded with, a full magazine |
+| `loaded_ammo` | on a `combat_extended` pack set, with `weapon`: the round of the weapon's ammo set it comes loaded with |
+| `loaded_rounds` | optional starting magazine count for an explicit CE weapon, from zero to its equipped capacity. The default is a full magazine. `ammo` sets spare rounds separately. |
 | `injuries` | `[{"def", "part", "severity"}]`: injuries the pawn starts the fight with (below, starting conditions) |
 | `fire_size` | 0.1 to 1.75: a fire of the size burns on the pawn when the fight starts (below) |
 | `mood` | 0 to 1: the mood the pawn starts the fight at (Need.CurLevel; left out, the 0.5 a freshly generated pawn has) (below, life outside the fight) |
@@ -245,15 +247,17 @@ it always did. They apply where the game's pawn generation gives each
    Then `weapon`; on a Combat Extended pack set a weapon with CompAmmoUser
    comes with a full magazine (CompAmmoUser.ResetAmmoCount) of
    `loaded_ammo`, else of its selected round, the first of its ammo set, as
-   the generator loads the guns it gives (LoadoutPropertiesExtension), and
-   CompInventory takes the new load. The overrides are GenerateGearFor's
+   the generator loads the guns it gives (LoadoutPropertiesExtension).
+   When set, `loaded_rounds` replaces this count before CompInventory
+   takes the new load. The equipped gun's MagazineCapacity stat determines
+   the upper limit at this point. The overrides are GenerateGearFor's
    gear, so on a Combat Extended pack set its postfix ends them
    (Harmony_PawnGenerator_GenerateGearFor): a pawn whose primary is
    two-handed takes off its shields, the ballistic shield a mercenary may be
    generated with included, which would bar every shot
    (Apparel_Shield.AllowVerbCast).
 
-Everything is checked at load by the loadout legality check below, each
+The loadout legality check below runs at parse time, each
 refusal naming its path (`rwsim-scenario-1:
 teams[0].squads[0].pawns[1].psycasts.psylink_level: psylink_level is 1 to
 6`).
@@ -287,7 +291,7 @@ The refusals, in the order the check meets them, with the game rule of each:
 | a shield that blocks its wearer's ranged verbs (the shield belt) with a ranged primary, listed or generated, unless the pawn says `allow_blocked_shots`; `allow_blocked_shots` without that pair | CompShield.blocksRangedWeapons; the pair is reachable (a player forces the belt on a gunner), so the opt-in records that a scenario means to test blocked shots |
 | a drug that is not a combat enhancing drug (GoJuice, Yayo) | reachable; the fight ingests only combat drugs (JobGiver_TakeCombatEnhancingDrug, CompProperties_Drug isCombatEnhancingDrug), and the other drugs' use is deferred |
 | medicine that is not medicine (ThingDef.IsMedicine); a count below 1; a medicine, drug or round listed twice | a count names the things carried, at least one; each def is listed once with its whole count, which the pawn carries as stacks of at most the def's stackLimit |
-| `ammo` or `loaded_ammo` outside the `combat_extended` ruleset, an `ammo` list on a pawn without CompInventory, or a round that is not an AmmoDef | CompInventory holds spare rounds for humanlikes and mechs. |
+| `ammo`, `loaded_ammo` or `loaded_rounds` outside the `combat_extended` ruleset, an `ammo` list on a pawn without CompInventory, or a round that is not an AmmoDef | CompInventory holds spare rounds for humanlikes and mechs. |
 | `loaded_ammo` without an explicit `weapon` or outside its ammo set | CompAmmoUser loads a round of the gun's set. A randomly generated gun is unknown when the document is read. |
 | an injury that is not a Hediff_Injury, on a part the race's body lacks, of severity 0 or less, or whose severities on a part reach a grown adult's health of it (BodyPartDef.GetMaxHealth) | such injuries destroy the part, which is then missing, not injured |
 | a `fire_size` outside 0.1 to 1.75 | Fire.MinFireSize to the fire's growth cap |
