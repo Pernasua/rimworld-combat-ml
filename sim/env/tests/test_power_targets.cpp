@@ -3,12 +3,28 @@
 
 #include "ce_env_fixture.hpp"
 #include "env_fixture.hpp"
+#include "rwsim/combat/ce_ammo.hpp"
 #include "rwsim/test/test.hpp"
 #include "rwsim/world/power_trader.hpp"
 
 using namespace rwsim;
 using namespace rwsim::env;
 using namespace rwsim::env_test;
+
+namespace {
+
+// Power alone does not make a turret a threat. These tests use a live
+// defense, with barrel life in Core or a loaded magazine in CE.
+void arm_turret(World& world, Building& turret) {
+  set_power_on(turret, true);
+  if (Thing* gun = combat::ce::turret_ammo_gun(turret)) {
+    combat::ce::reset_ammo_count(world, *gun);
+  } else {
+    turret.fuel = turret.def->comp_properties<CompProperties_Refuelable>()->fuel_capacity;
+  }
+}
+
+}  // namespace
 
 TEST_CASE("power targets: v4 and CE offer a powered hostile conduit to melee and grenade actions") {
   for (const bool ce : {false, true}) {
@@ -31,7 +47,7 @@ TEST_CASE("power targets: v4 and CE offer a powered hostile conduit to melee and
     Building& turret = put("Turret_MiniTurret", {20, 10}, "Steel");
     Building& door = put("Door", {10, 2}, "Steel");
     scene.map->map_update();
-    set_power_on(turret, true);
+    arm_turret(scene.world, turret);
 
     REQUIRE(exposed != nullptr);
     const PowerGrid& grid = scene.map->power_grid();
@@ -83,6 +99,13 @@ TEST_CASE("power targets: v4 and CE offer a powered hostile conduit to melee and
     CHECK(projected.token_mask == legacy.token_mask);
     CHECK(projected.action_mask == legacy.action_mask);
 
+    if (ce) {
+      combat::ce::set_turret_reloading(turret, true);
+      scene.builder.build(scene.world, episode, me, legacy.view(), nullptr, &base);
+      CHECK_EQ(structure_row(scene.builder, *exposed), -1);
+      CHECK(combat::ce::turret_reloading(turret));
+      combat::ce::set_turret_reloading(turret, false);
+    }
     set_power_on(turret, false);
     scene.builder.build(scene.world, episode, me, legacy.view(), nullptr, &base);
     CHECK_EQ(structure_row(scene.builder, *exposed), -1);
@@ -111,7 +134,7 @@ TEST_CASE("power targets: CE masks non-explosive ranged shots on zero-fill condu
     }
     Building& turret = put("Turret_MiniTurret", {20, 10}, "Steel");
     scene.map->map_update();
-    set_power_on(turret, true);
+    arm_turret(scene.world, turret);
     REQUIRE(exposed != nullptr);
     const ObservationSchema& schema = ObservationSchema::v4_ce_power();
     Buffers bufs(schema);
@@ -148,7 +171,7 @@ TEST_CASE("power targets: CE masks non-explosive ranged shots on zero-fill condu
     }
     Building& turret = put("Turret_MiniTurret", {20, 10}, "Steel");
     scene.map->map_update();
-    set_power_on(turret, true);
+    arm_turret(scene.world, turret);
     battery.power->battery_wick_ticks = 90;
     REQUIRE(covered != nullptr);
     const ObservationSchema& schema = ObservationSchema::v4_power();
