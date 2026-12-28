@@ -852,7 +852,7 @@ Both sides of the following encounters can be assigned a policy.
 
 | Scenario | Starting situation |
 | --- | --- |
-| `dlc_raid_quarry` | Neutral sandstone, a downed enemy and a distant survivor. The survivor keeps combat active since an episode ends on elimination. |
+| `dlc_raid_quarry` | Neutral sandstone, a downed raider and a distant survivor in a second squad. The starting casualty cannot rout the survivor before combat begins. |
 | `dlc_raid_life_support` | A melee fighter next to a defender can also target a distant oxygen pump. |
 | `dlc_long_approach` | Four fighters face a machine gunner across more than 120 cells with scattered cover. |
 | `dlc_raid_battery` | Two empty turrets and one loaded turret have a firing line. In CE the attacker has one round and no spares. |

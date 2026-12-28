@@ -55,7 +55,12 @@
               "weapon": "Gun_Revolver",
               "loaded_ammo": "Ammo_44Magnum_AP",
               "ammo": [{"def": "Ammo_44Magnum_AP", "count": 24}]
-            },
+            }
+          ],
+          "lord": "assault_colony"
+        },
+        {
+          "pawns": [
             {
               "kind": "Mercenary_Gunner",
               "start_cell": {"x": 63, "z": 21},

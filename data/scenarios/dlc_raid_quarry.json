@@ -32,7 +32,12 @@
                 {"def": "Cut", "part": "right leg", "severity": 20.0}
               ],
               "weapon": "Gun_Revolver"
-            },
+            }
+          ],
+          "lord": "assault_colony"
+        },
+        {
+          "pawns": [
             {"kind": "Mercenary_Gunner", "start_cell": {"x": 63, "z": 21}, "weapon": "Gun_Revolver"}
           ],
           "lord": "assault_colony"

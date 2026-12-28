@@ -70,6 +70,18 @@ class DlcSchemaTests(unittest.TestCase):
                     state = env.step([(rwsim.CONTINUE, -1, -1, -1)] * len(state.decisions))
                 self.assertFalse(state.done)
 
+    def test_quarry_survivor_keeps_fighting_when_the_other_raider_is_downed(self):
+        for prefix, schema in (("", "v4_dlc"), ("ce_", "v4_ce_dlc")):
+            config = rwsim.env_config(prefix + "dlc_raid_quarry", control=["policy", "policy"],
+                                      observation_schema=schema)
+            with self.subTest(schema=schema), rwsim.Env(config) as env:
+                # In a shared squad the starting casualty triggers panic on this seed.
+                state = env.reset(seed=102)
+                self.assertEqual(active_rows(env, state, "enemy")["downed"].sum(), 1)
+                while not state.done and state.tick < 120:
+                    state = env.step([(rwsim.CONTINUE, -1, -1, -1)] * len(state.decisions))
+                self.assertFalse(state.done)
+
     def test_close_firing_lane_uses_the_rulesets_friendly_fire_distance(self):
         for prefix, schema, warning in (("", "v4_dlc", 0), ("ce_", "v4_ce_dlc", 1)):
             config = rwsim.env_config(prefix + "dlc_manhunter_close", control=["policy", "vanilla"],
