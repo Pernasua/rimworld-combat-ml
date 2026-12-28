@@ -1,0 +1,68 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_dlc_long_approach",
+  "ruleset": "combat_extended",
+  "mod_packs": ["mods/combat_extended.json"],
+  "map": {"map_file": "maps/dlc_approach.json"},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 32, "z": 26},
+              "weapon": "Gun_SniperRifle",
+              "loaded_ammo": "Ammo_762x51mmNATO_AP",
+              "ammo": [{"def": "Ammo_762x51mmNATO_AP", "count": 15}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 34, "z": 28},
+              "weapon": "Gun_BoltActionRifle",
+              "loaded_ammo": "Ammo_303British_AP",
+              "ammo": [{"def": "Ammo_303British_AP", "count": 30}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 35, "z": 30},
+              "weapon": "Gun_Revolver",
+              "loaded_ammo": "Ammo_44Magnum_AP",
+              "ammo": [{"def": "Ammo_44Magnum_AP", "count": 24}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 35, "z": 24},
+              "weapon": "Gun_AssaultRifle",
+              "loaded_ammo": "Ammo_556x45mmNATO_AP",
+              "ammo": [{"def": "Ammo_556x45mmNATO_AP", "count": 60}]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "start_cell": {"x": 156, "z": 27},
+              "weapon": "Gun_LMG",
+              "loaded_ammo": "Ammo_303British_AP",
+              "ammo": [{"def": "Ammo_303British_AP", "count": 100}]
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ],
+      "faction": "Pirate"
+    }
+  ],
+  "options": {"timeout_ticks": 10800}
+}

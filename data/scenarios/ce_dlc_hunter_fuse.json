@@ -1,0 +1,41 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_dlc_hunter_fuse",
+  "ruleset": "combat_extended",
+  "mod_packs": ["mods/combat_extended.json"],
+  "map": {"generator": "open", "size": 44},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 19, "z": 20},
+              "weapon": "Gun_Revolver",
+              "loaded_ammo": "Ammo_44Magnum_AP",
+              "ammo": [{"def": "Ammo_44Magnum_AP", "count": 24}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 18, "z": 21},
+              "weapon": "Gun_AssaultRifle",
+              "loaded_ammo": "Ammo_556x45mmNATO_AP",
+              "ammo": [{"def": "Ammo_556x45mmNATO_AP", "count": 60}]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [{"pawns": [{"kind": "Drone_Hunter", "start_cell": {"x": 20, "z": 20}}], "lord": "assault_colony"}],
+      "faction": "AncientsHostile"
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

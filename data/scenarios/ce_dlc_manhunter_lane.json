@@ -1,0 +1,34 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_dlc_manhunter_lane",
+  "ruleset": "combat_extended",
+  "mod_packs": ["mods/combat_extended.json"],
+  "map": {"generator": "open", "size": 44},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 6, "z": 19},
+              "weapon": "Gun_SniperRifle",
+              "loaded_ammo": "Ammo_762x51mmNATO_AP",
+              "ammo": [{"def": "Ammo_762x51mmNATO_AP", "count": 15}]
+            },
+            {"kind": "Colonist", "start_cell": {"x": 16, "z": 20}, "weapon": "MeleeWeapon_Knife", "weapon_stuff": "Steel"}
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [{"pawns": [{"kind": "Warg", "start_cell": {"x": 33, "z": 19}}], "lord": "none", "manhunter": true}]
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

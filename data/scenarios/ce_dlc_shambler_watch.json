@@ -1,0 +1,35 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_dlc_shambler_watch",
+  "ruleset": "combat_extended",
+  "mod_packs": ["mods/combat_extended.json"],
+  "map": {"map_file": "maps/dlc_approach.json"},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 6, "z": 30},
+              "weapon": "Gun_BoltActionRifle",
+              "loaded_ammo": "Ammo_303British_AP",
+              "loaded_rounds": 7,
+              "ammo": [{"def": "Ammo_303British_AP", "count": 30}]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [{"pawns": [{"kind": "ShamblerSwarmer", "start_cell": {"x": 241, "z": 30}}], "lord": "defend_point"}],
+      "faction": "Entities"
+    }
+  ],
+  "options": {"timeout_ticks": 10800}
+}

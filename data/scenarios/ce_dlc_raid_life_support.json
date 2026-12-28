@@ -1,0 +1,48 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_dlc_raid_life_support",
+  "ruleset": "combat_extended",
+  "mod_packs": ["mods/combat_extended.json"],
+  "map": {"map_file": "maps/dlc_station.json"},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 54, "z": 47},
+              "weapon": "Gun_Revolver",
+              "loaded_ammo": "Ammo_44Magnum_AP",
+              "ammo": [{"def": "Ammo_44Magnum_AP", "count": 24}],
+              "apparel": ["Apparel_Vacsuit", "Apparel_VacsuitHelmet"]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Slasher",
+              "start_cell": {"x": 55, "z": 47},
+              "weapon": "MeleeWeapon_Knife",
+              "weapon_stuff": "Steel",
+              "apparel": ["Apparel_Vacsuit", "Apparel_VacsuitHelmet"]
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ],
+      "faction": "Pirate"
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

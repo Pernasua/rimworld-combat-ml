@@ -1,0 +1,24 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_shambler_watch",
+  "map": {"map_file": "maps/dlc_approach.json"},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [{"kind": "Colonist", "start_cell": {"x": 6, "z": 30}, "weapon": "Gun_BoltActionRifle"}],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [{"pawns": [{"kind": "ShamblerSwarmer", "start_cell": {"x": 241, "z": 30}}], "lord": "defend_point"}],
+      "faction": "Entities"
+    }
+  ],
+  "options": {"timeout_ticks": 10800}
+}

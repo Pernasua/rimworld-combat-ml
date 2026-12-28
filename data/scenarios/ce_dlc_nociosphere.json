@@ -1,0 +1,48 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_dlc_nociosphere",
+  "ruleset": "combat_extended",
+  "mod_packs": ["mods/combat_extended.json"],
+  "map": {"generator": "open", "size": 44},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 6, "z": 21},
+              "weapon": "Gun_AssaultRifle",
+              "loaded_ammo": "Ammo_556x45mmNATO_AP",
+              "ammo": [{"def": "Ammo_556x45mmNATO_AP", "count": 60}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 10, "z": 28},
+              "weapon": "Gun_LMG",
+              "loaded_ammo": "Ammo_303British_AP",
+              "ammo": [{"def": "Ammo_303British_AP", "count": 100}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 10, "z": 14},
+              "weapon": "Gun_SniperRifle",
+              "loaded_ammo": "Ammo_762x51mmNATO_AP",
+              "ammo": [{"def": "Ammo_762x51mmNATO_AP", "count": 15}]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [{"pawns": [{"kind": "Nociosphere", "start_cell": {"x": 28, "z": 21}}], "lord": "assault_colony"}],
+      "faction": "Entities"
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

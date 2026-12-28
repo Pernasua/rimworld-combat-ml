@@ -1,0 +1,27 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_manhunter_thrumbo",
+  "map": {"generator": "open", "size": 44},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Colonist", "start_cell": {"x": 6, "z": 20}, "weapon": "Gun_AssaultRifle"},
+            {"kind": "Colonist", "start_cell": {"x": 8, "z": 25}, "weapon": "Gun_LMG"},
+            {"kind": "Colonist", "start_cell": {"x": 7, "z": 22}, "weapon": "Gun_BoltActionRifle"}
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [{"pawns": [{"kind": "AlphaThrumbo", "start_cell": {"x": 26, "z": 21}}], "lord": "none", "manhunter": true}]
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

@@ -1,0 +1,28 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_nociosphere",
+  "map": {"generator": "open", "size": 44},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Colonist", "start_cell": {"x": 6, "z": 21}, "weapon": "Gun_AssaultRifle"},
+            {"kind": "Colonist", "start_cell": {"x": 10, "z": 28}, "weapon": "Gun_LMG"},
+            {"kind": "Colonist", "start_cell": {"x": 10, "z": 14}, "weapon": "Gun_SniperRifle"}
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [{"pawns": [{"kind": "Nociosphere", "start_cell": {"x": 28, "z": 21}}], "lord": "assault_colony"}],
+      "faction": "Entities"
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

@@ -1,0 +1,74 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_dlc_raid_quarry",
+  "ruleset": "combat_extended",
+  "mod_packs": ["mods/combat_extended.json"],
+  "map": {"map_file": "maps/dlc_quarry.json"},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 15, "z": 20},
+              "weapon": "Gun_BoltActionRifle",
+              "loaded_ammo": "Ammo_303British_AP",
+              "loaded_rounds": 7,
+              "ammo": [{"def": "Ammo_303British_AP", "count": 30}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 16, "z": 23},
+              "weapon": "Gun_Revolver",
+              "loaded_ammo": "Ammo_44Magnum_AP",
+              "ammo": [{"def": "Ammo_44Magnum_AP", "count": 24}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 13, "z": 22},
+              "weapon": "Gun_AssaultRifle",
+              "loaded_ammo": "Ammo_556x45mmNATO_AP",
+              "ammo": [{"def": "Ammo_556x45mmNATO_AP", "count": 60}]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "start_cell": {"x": 19, "z": 19},
+              "injuries": [
+                {"def": "Cut", "part": "Torso", "severity": 30.0},
+                {"def": "Cut", "part": "left leg", "severity": 20.0},
+                {"def": "Cut", "part": "right leg", "severity": 20.0}
+              ],
+              "weapon": "Gun_Revolver",
+              "loaded_ammo": "Ammo_44Magnum_AP",
+              "ammo": [{"def": "Ammo_44Magnum_AP", "count": 24}]
+            },
+            {
+              "kind": "Mercenary_Gunner",
+              "start_cell": {"x": 63, "z": 21},
+              "weapon": "Gun_Revolver",
+              "loaded_ammo": "Ammo_44Magnum_AP",
+              "ammo": [{"def": "Ammo_44Magnum_AP", "count": 24}]
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ],
+      "faction": "Pirate"
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

@@ -1,0 +1,36 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_hive_queen",
+  "map": {"generator": "open", "size": 44},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Colonist", "start_cell": {"x": 10, "z": 19}, "weapon": "Gun_AssaultRifle"},
+            {"kind": "Colonist", "start_cell": {"x": 9, "z": 21}, "weapon": "Gun_LMG"},
+            {"kind": "Colonist", "start_cell": {"x": 10, "z": 22}, "weapon": "Gun_BoltActionRifle"}
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "HiveQueen", "start_cell": {"x": 30, "z": 21}},
+            {"kind": "Megaspider", "start_cell": {"x": 27, "z": 18}}
+          ],
+          "lord": "assault_colony"
+        }
+      ],
+      "faction": "Insect"
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

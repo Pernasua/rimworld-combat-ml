@@ -1,0 +1,36 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_cult",
+  "map": {"generator": "open", "size": 44},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Colonist", "start_cell": {"x": 9, "z": 18}, "weapon": "Gun_AssaultRifle"},
+            {"kind": "Colonist", "start_cell": {"x": 10, "z": 23}, "weapon": "Gun_BoltActionRifle"},
+            {"kind": "Colonist", "start_cell": {"x": 11, "z": 20}, "weapon": "Gun_Revolver"}
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Horaxian_Gunner", "start_cell": {"x": 32, "z": 21}, "weapon": "Gun_Revolver"},
+            {"kind": "Ghoul", "start_cell": {"x": 27, "z": 20}}
+          ],
+          "lord": "assault_colony"
+        }
+      ],
+      "faction": "HoraxCult"
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

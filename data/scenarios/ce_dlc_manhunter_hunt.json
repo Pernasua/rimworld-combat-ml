@@ -1,0 +1,66 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_dlc_manhunter_hunt",
+  "ruleset": "combat_extended",
+  "mod_packs": ["mods/combat_extended.json"],
+  "map": {"map_file": "maps/dlc_approach.json"},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 210, "z": 32},
+              "weapon": "Gun_BoltActionRifle",
+              "loaded_ammo": "Ammo_303British_AP",
+              "ammo": [{"def": "Ammo_303British_AP", "count": 30}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 125, "z": 30},
+              "weapon": "Gun_AssaultRifle",
+              "loaded_ammo": "Ammo_556x45mmNATO_AP",
+              "ammo": [{"def": "Ammo_556x45mmNATO_AP", "count": 60}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 131, "z": 30},
+              "weapon": "Gun_Revolver",
+              "loaded_ammo": "Ammo_44Magnum_AP",
+              "ammo": [{"def": "Ammo_44Magnum_AP", "count": 24}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 21, "z": 30},
+              "weapon": "Gun_SniperRifle",
+              "loaded_ammo": "Ammo_762x51mmNATO_AP",
+              "ammo": [{"def": "Ammo_762x51mmNATO_AP", "count": 15}]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Donkey",
+              "start_cell": {"x": 222, "z": 28},
+              "injuries": [{"def": "Cut", "part": "Body", "severity": 7.0}]
+            }
+          ],
+          "lord": "none",
+          "manhunter": true
+        }
+      ]
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

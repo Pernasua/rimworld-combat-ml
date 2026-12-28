@@ -1,0 +1,40 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_raid_orbital_wasps",
+  "map": {"map_file": "maps/orbital_breach.json"},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 11, "z": 14},
+              "weapon": "Gun_SniperRifle",
+              "apparel": ["Apparel_Vacsuit", "Apparel_VacsuitHelmet"]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Drone_Wasp", "start_cell": {"x": 10, "z": 14}},
+            {"kind": "Drone_Wasp", "start_cell": {"x": 11, "z": 15}},
+            {"kind": "Drone_Wasp", "start_cell": {"x": 13, "z": 14}}
+          ],
+          "lord": "assault_colony"
+        }
+      ],
+      "faction": "AncientsHostile"
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

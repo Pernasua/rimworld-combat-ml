@@ -1,0 +1,42 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_dlc_shambler_pursuit",
+  "ruleset": "combat_extended",
+  "mod_packs": ["mods/combat_extended.json"],
+  "map": {"map_file": "maps/dlc_approach.json"},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 6, "z": 30},
+              "weapon": "Gun_BoltActionRifle",
+              "loaded_ammo": "Ammo_303British_AP",
+              "loaded_rounds": 7,
+              "ammo": [{"def": "Ammo_303British_AP", "count": 30}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 7, "z": 27},
+              "weapon": "Gun_Revolver",
+              "loaded_ammo": "Ammo_44Magnum_AP",
+              "ammo": [{"def": "Ammo_44Magnum_AP", "count": 24}]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [{"pawns": [{"kind": "ShamblerSoldier", "start_cell": {"x": 241, "z": 30}}], "lord": "assault_colony"}],
+      "faction": "Entities"
+    }
+  ],
+  "options": {"timeout_ticks": 10800}
+}

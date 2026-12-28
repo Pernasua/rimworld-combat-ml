@@ -1,0 +1,49 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_dlc_empty_lmg",
+  "ruleset": "combat_extended",
+  "mod_packs": ["mods/combat_extended.json"],
+  "map": {"generator": "open", "size": 44},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 16, "z": 20},
+              "weapon": "Gun_Revolver",
+              "loaded_ammo": "Ammo_44Magnum_AP",
+              "ammo": [{"def": "Ammo_44Magnum_AP", "count": 24}]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "start_cell": {"x": 26, "z": 20},
+              "sidearms": [],
+              "weapon": "Gun_LMG",
+              "loaded_ammo": "Ammo_303British_AP",
+              "loaded_rounds": 0,
+              "ammo": []
+            }
+          ],
+          "lord": "assault_colony"
+        }
+      ],
+      "faction": "Pirate"
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

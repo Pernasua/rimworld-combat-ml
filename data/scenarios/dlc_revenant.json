@@ -1,0 +1,29 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_revenant",
+  "map": {"generator": "open", "size": 44},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Colonist", "start_cell": {"x": 15, "z": 16}, "weapon": "Gun_AssaultRifle"},
+            {"kind": "Colonist", "start_cell": {"x": 17, "z": 18}, "weapon": "Gun_Revolver"},
+            {"kind": "Colonist", "start_cell": {"x": 18, "z": 17}, "weapon": "MeleeWeapon_Knife", "weapon_stuff": "Steel"},
+            {"kind": "Colonist", "start_cell": {"x": 15, "z": 19}, "weapon": "Gun_BoltActionRifle"}
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [{"pawns": [{"kind": "Revenant", "start_cell": {"x": 19, "z": 18}}], "lord": "assault_colony"}],
+      "faction": "Entities"
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

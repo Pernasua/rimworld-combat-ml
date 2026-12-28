@@ -1,0 +1,45 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_raid_quarry",
+  "map": {"map_file": "maps/dlc_quarry.json"},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "defender",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Colonist", "start_cell": {"x": 15, "z": 20}, "weapon": "Gun_BoltActionRifle"},
+            {"kind": "Colonist", "start_cell": {"x": 16, "z": 23}, "weapon": "Gun_Revolver"},
+            {"kind": "Colonist", "start_cell": {"x": 13, "z": 22}, "weapon": "Gun_AssaultRifle"}
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Mercenary_Gunner",
+              "start_cell": {"x": 19, "z": 19},
+              "injuries": [
+                {"def": "Cut", "part": "Torso", "severity": 30.0},
+                {"def": "Cut", "part": "left leg", "severity": 20.0},
+                {"def": "Cut", "part": "right leg", "severity": 20.0}
+              ],
+              "weapon": "Gun_Revolver"
+            },
+            {"kind": "Mercenary_Gunner", "start_cell": {"x": 63, "z": 21}, "weapon": "Gun_Revolver"}
+          ],
+          "lord": "assault_colony"
+        }
+      ],
+      "faction": "Pirate"
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

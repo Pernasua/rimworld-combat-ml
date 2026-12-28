@@ -39,6 +39,11 @@ class DlcSchemaTests(unittest.TestCase):
         examples = {
             "dlc_entity_assault": ("consume_range", "shambler", "innate_shot"),
             "dlc_mech_support": ("carrier_reserve", "resurrect_charges", "mounted_gun"),
+            "dlc_raid_orbital_wasps": ("airborne",),
+            "dlc_hive_queen": ("spray_range",),
+            "dlc_manhunter_thrumbo": ("roar_range",),
+            "dlc_nociosphere": ("entity_skip_range", "pulse_range"),
+            "dlc_cult": ("ghoul", "death_refusal_uses"),
         }
         for prefix, schema in (("", "v4_dlc"), ("ce_", "v4_ce_dlc")):
             for encounter, expected in examples.items():
@@ -46,13 +51,49 @@ class DlcSchemaTests(unittest.TestCase):
                 config = rwsim.env_config(name, control=["policy", "vanilla"], observation_schema=schema)
                 with self.subTest(scenario=name), rwsim.Env(config) as env:
                     state = env.reset(seed=1)
-                    fields = env.schema.families["enemy"].fields
-                    self.assertTrue(len(state.decisions))
-                    slot = state.decisions[0]["slot"]
-                    enemies = env.schema.rows(state.features[slot])["enemy"]
+                    enemies = active_rows(env, state, "enemy")
                     for field in expected:
-                        self.assertTrue(np.any(enemies[:, fields[field].offset] > 0), field)
+                        self.assertTrue(np.any(enemies[field] > 0), field)
                     self.assertTrue(np.isfinite(state.features).all())
+
+    def test_distant_shambler_stays_in_the_encounter(self):
+        for prefix, schema in (("", "v4_dlc"), ("ce_", "v4_ce_dlc")):
+            config = rwsim.env_config(prefix + "dlc_shambler_watch", control=["policy", "vanilla"],
+                                      observation_schema=schema)
+            with self.subTest(schema=schema), rwsim.Env(config) as env:
+                state = env.reset(seed=1)
+                enemy = active_rows(env, state, "enemy")
+                self.assertEqual(enemy["shambler"][0, 0], 1)
+                self.assertAlmostEqual(enemy["pos"][0, 0], 235 / 40)
+                # A lordless non-player pawn would count as leaving on the first tick.
+                while not state.done and state.tick < 200:
+                    state = env.step([(rwsim.CONTINUE, -1, -1, -1)] * len(state.decisions))
+                self.assertFalse(state.done)
+
+    def test_close_firing_lane_uses_the_rulesets_friendly_fire_distance(self):
+        for prefix, schema, warning in (("", "v4_dlc", 0), ("ce_", "v4_ce_dlc", 1)):
+            config = rwsim.env_config(prefix + "dlc_manhunter_close", control=["policy", "vanilla"],
+                                      observation_schema=schema)
+            with self.subTest(schema=schema), rwsim.Env(config) as env:
+                state = env.reset(seed=1)
+                enemy = active_rows(env, state, "enemy")
+                self.assertEqual(enemy["ally_in_line_of_fire"][0, 0], warning)
+
+    def test_hunter_drone_arms_in_melee_range(self):
+        for prefix, schema in (("", "v4_dlc"), ("ce_", "v4_ce_dlc")):
+            config = rwsim.env_config(prefix + "dlc_hunter_fuse", control=["policy", "vanilla"],
+                                      observation_schema=schema)
+            with self.subTest(schema=schema), rwsim.Env(config) as env:
+                state = env.reset(seed=1)
+                while not state.done and state.tick < 120:
+                    hazard = active_rows(env, state, "hazard")
+                    if np.any(hazard["blast_radius"] > 0):
+                        self.assertAlmostEqual(hazard["blast_radius"][0, 0], 2.9 / 10)
+                        self.assertGreater(hazard["ticks_to_blast"][0, 0], 0)
+                        break
+                    state = env.step([(rwsim.CONTINUE, -1, -1, -1)] * len(state.decisions))
+                else:
+                    self.fail("no decision with an armed drone")
 
     def test_decisions_and_gear_features_survive_the_extension(self):
         for scenario, prefix in (("raid_armory_suitup", "v4"), ("ce_raid_armory_suitup", "v4_ce")):

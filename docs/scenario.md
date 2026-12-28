@@ -824,6 +824,46 @@ index in the scenario) and `kPawnGroup` (entity: the squad's index), and the
 raid seeds of the lords from `kRaidSeed`. A map file draws nothing. The same
 scenario and seed give the same map, pawns, positions and lords.
 
+## DLC encounters
+
+These library scenarios set up combat decisions without prescribing an action.
+Use `v4_dlc` for vanilla. For Combat Extended, prefix the scenario name with
+`ce_` and use `v4_ce_dlc`. See [enemy fields](formats.md#dlc-observation-schemas).
+Team 0 is the colony. Use vanilla control for team 1 in the first table so
+the game's creature, mech and ability jobs run.
+
+| Scenario | Starting situation |
+| --- | --- |
+| `dlc_entity_assault` | Mixed entities including a devourer and a shambler |
+| `dlc_mech_support` | War queen, apocriton and escorts |
+| `dlc_hive_queen` | An insect queen and escort in spray range |
+| `dlc_nociosphere` | Projectile, skip and pulse attacks |
+| `dlc_cult` | A gunner with Death Refusal and a ghoul |
+| `dlc_revenant` | Four colonists near a hidden revenant |
+| `dlc_manhunter_thrumbo` | An alpha thrumbo with Terror Roar |
+| `dlc_shambler_watch`, `dlc_shambler_pursuit` | A distant shambler on guard duty or assaulting, 235 cells away |
+| `dlc_manhunter_lane`, `dlc_manhunter_close` | A teammate beside a sniper's firing lane or directly in front of a revolver |
+| `dlc_hunter_fuse` | Two fighters inside a hunter drone's blast radius before it arms |
+| `dlc_raid_orbital_wasps` | A lone rifle user and three wasps at one or two cells on an orbital station |
+| `dlc_raid_station_wall` | An ancient wall blocks the path and a powered turret covers a different lane |
+| `dlc_manhunter_hunt` | A wounded donkey near a hunter, with three allies far away |
+
+Both sides of the following encounters can be assigned a policy.
+
+| Scenario | Starting situation |
+| --- | --- |
+| `dlc_raid_quarry` | Neutral sandstone, a downed enemy and a distant survivor. The survivor keeps combat active since an episode ends on elimination. |
+| `dlc_raid_life_support` | A melee fighter next to a defender can also target a distant oxygen pump. |
+| `dlc_long_approach` | Four fighters face a machine gunner across more than 120 cells with scattered cover. |
+| `dlc_raid_battery` | Two empty turrets and one loaded turret have a firing line. In CE the attacker has one round and no spares. |
+| `ce_dlc_empty_lmg` | A gunner has an empty LMG and no ammunition or sidearm. CE only. |
+
+These are authored situations. A pawn may choose to move in or out of a
+firing lane and a drone may die before its fuse expires. Starting positions
+do not force those outcomes. The simulation covers combat, including
+reloading and changing weapons. It does not model the time a hunter's
+teammates would have spent on colony work.
+
 ## Combat mechanoid scenarios
 
 | Scenario | Colonists | Mechanoids | Ruleset |

@@ -1,0 +1,27 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_hunter_fuse",
+  "map": {"generator": "open", "size": 44},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Colonist", "start_cell": {"x": 19, "z": 20}, "weapon": "Gun_Revolver"},
+            {"kind": "Colonist", "start_cell": {"x": 18, "z": 21}, "weapon": "Gun_AssaultRifle"}
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [{"pawns": [{"kind": "Drone_Hunter", "start_cell": {"x": 20, "z": 20}}], "lord": "assault_colony"}],
+      "faction": "AncientsHostile"
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

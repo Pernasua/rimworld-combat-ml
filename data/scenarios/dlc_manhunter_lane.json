@@ -1,0 +1,26 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_manhunter_lane",
+  "map": {"generator": "open", "size": 44},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Colonist", "start_cell": {"x": 6, "z": 19}, "weapon": "Gun_SniperRifle"},
+            {"kind": "Colonist", "start_cell": {"x": 16, "z": 20}, "weapon": "MeleeWeapon_Knife", "weapon_stuff": "Steel"}
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [{"pawns": [{"kind": "Warg", "start_cell": {"x": 33, "z": 19}}], "lord": "none", "manhunter": true}]
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

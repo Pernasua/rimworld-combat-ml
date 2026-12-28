@@ -1,0 +1,40 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "dlc_manhunter_hunt",
+  "map": {"map_file": "maps/dlc_approach.json"},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {"kind": "Colonist", "start_cell": {"x": 210, "z": 32}, "weapon": "Gun_BoltActionRifle"},
+            {"kind": "Colonist", "start_cell": {"x": 125, "z": 30}, "weapon": "Gun_AssaultRifle"},
+            {"kind": "Colonist", "start_cell": {"x": 131, "z": 30}, "weapon": "Gun_Revolver"},
+            {"kind": "Colonist", "start_cell": {"x": 21, "z": 30}, "weapon": "Gun_SniperRifle"}
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Donkey",
+              "start_cell": {"x": 222, "z": 28},
+              "injuries": [{"def": "Cut", "part": "Body", "severity": 7.0}]
+            }
+          ],
+          "lord": "none",
+          "manhunter": true
+        }
+      ]
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}

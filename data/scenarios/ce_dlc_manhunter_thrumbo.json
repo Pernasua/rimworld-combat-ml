@@ -1,0 +1,47 @@
+{
+  "format": "rwsim-scenario-1",
+  "name": "ce_dlc_manhunter_thrumbo",
+  "ruleset": "combat_extended",
+  "mod_packs": ["mods/combat_extended.json"],
+  "map": {"generator": "open", "size": 44},
+  "teams": [
+    {
+      "faction": "PlayerColony",
+      "side": "west",
+      "squads": [
+        {
+          "pawns": [
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 6, "z": 20},
+              "weapon": "Gun_AssaultRifle",
+              "loaded_ammo": "Ammo_556x45mmNATO_AP",
+              "ammo": [{"def": "Ammo_556x45mmNATO_AP", "count": 60}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 8, "z": 25},
+              "weapon": "Gun_LMG",
+              "loaded_ammo": "Ammo_303British_AP",
+              "ammo": [{"def": "Ammo_303British_AP", "count": 100}]
+            },
+            {
+              "kind": "Colonist",
+              "start_cell": {"x": 7, "z": 22},
+              "weapon": "Gun_BoltActionRifle",
+              "loaded_ammo": "Ammo_303British_AP",
+              "ammo": [{"def": "Ammo_303British_AP", "count": 30}]
+            }
+          ],
+          "lord": "none",
+          "drafted": true
+        }
+      ]
+    },
+    {
+      "side": "east",
+      "squads": [{"pawns": [{"kind": "AlphaThrumbo", "start_cell": {"x": 26, "z": 21}}], "lord": "none", "manhunter": true}]
+    }
+  ],
+  "options": {"timeout_ticks": 6000}
+}
