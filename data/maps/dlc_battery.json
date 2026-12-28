@@ -1,0 +1,41 @@
+{
+  "format": "rwsim-map-1",
+  "name": "dlc_battery",
+  "source": "Authored combat encounter",
+  "width": 58,
+  "height": 48,
+  "things": [
+    {"def": "VanometricPowerCell", "x": 39, "z": 10, "faction": "defender", "power_on": true},
+    {"def": "VanometricPowerCell", "x": 26, "z": 37, "faction": "defender", "power_on": true},
+    {
+      "def": "Turret_MiniTurret",
+      "x": 38,
+      "z": 12,
+      "faction": "defender",
+      "stuff": "Steel",
+      "power_on": true,
+      "fuel_ratio": 0
+    },
+    {
+      "def": "Turret_MiniTurret",
+      "x": 40,
+      "z": 12,
+      "faction": "defender",
+      "stuff": "Steel",
+      "power_on": true,
+      "fuel_ratio": 0
+    },
+    {
+      "def": "Turret_MiniTurret",
+      "x": 28,
+      "z": 35,
+      "faction": "defender",
+      "stuff": "Steel",
+      "power_on": true,
+      "fuel_ratio": 1
+    },
+    {"def": "OrbitalAncientFortifiedWall", "x": 36, "z": 15, "faction": "defender"}
+  ],
+  "in_vacuum": true,
+  "default_terrain": "MetalTile"
+}

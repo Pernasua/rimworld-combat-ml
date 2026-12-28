@@ -8,7 +8,9 @@
 #include "env_internal.hpp"
 #include "native_attacks.hpp"
 #include "rwsim/combat/ability.hpp"
+#include "rwsim/combat/ce_ammo.hpp"
 #include "rwsim/combat/ce_shooting.hpp"
+#include "rwsim/combat/combat.hpp"
 #include "rwsim/combat/mech_support.hpp"
 #include "rwsim/combat/projectile_interceptor.hpp"
 #include "rwsim/combat/turret.hpp"
@@ -387,8 +389,18 @@ const Thing* teammate_target(const DecisionContext& ctx, const Pawn& mate) {
 }
 
 bool turret_can_fire(const World& world, const Building& turret) {
-  return turret.spawned && combat::turret_active(world, turret) && !combat::turret_stunned(turret) &&
-         (!turret.mannable.has_value() || manned_now(world, turret));
+  if (!turret.spawned || !combat::turret_active(world, turret) || combat::turret_stunned(turret) ||
+      (turret.mannable && !manned_now(world, turret))) {
+    return false;
+  }
+  if (world.ruleset() == Ruleset::CombatExtended) {
+    // Building_TurretGunCE.TryStartShootSomething checks the reload and
+    // CompAmmoUser.CanBeFiredNow. Observation must not initiate a reload.
+    if (combat::ce::turret_reloading(turret)) return false;
+    const Thing* gun = turret.turret->gun;
+    return gun && (!combat::ce::has_ammo_user(*gun) || combat::ce::can_be_fired_now(world, *gun));
+  }
+  return combat::verb_available(world, turret, combat::turret_attack_verb(world, turret));
 }
 
 Cell target_cell(const LocalTarget& target) { return target.is_valid() ? target.cell_of() : Cell::invalid(); }

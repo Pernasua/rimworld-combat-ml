@@ -107,7 +107,7 @@ bool can_hit_target(World& world, const Thing& caster, VerbRef verb, LocalTarget
 // Verb.Available (with the caster's CompRefuelable against consumeFuelPerShot
 // and Verb_LaunchProjectile.Available's melee threat rule) and
 // Verb.IsStillUsableBy; false for a ref that no longer resolves.
-bool verb_available(World& world, const Thing& caster, VerbRef verb);
+bool verb_available(const World& world, const Thing& caster, VerbRef verb);
 bool verb_is_still_usable_by(World& world, const Pawn& pawn, VerbRef verb);
 // VerbUtility.IsIncendiary_Ranged or IsIncendiary_Melee of the caster's
 // verb: properties that say ai_BeamIsIncendiary, a Verb_LaunchProjectile

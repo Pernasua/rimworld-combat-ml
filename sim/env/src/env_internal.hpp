@@ -155,7 +155,7 @@ bool intent_visible(const DecisionContext& ctx, const Participant* mate);
 const Thing* teammate_target(const DecisionContext& ctx, const Pawn& mate);
 
 // Whether a turret shoots now: Building_TurretGun.Tick's gates (Active, manned
-// when it has a CompMannable, not stunned, spawned).
+// when it has a CompMannable, not stunned, spawned) and ammunition availability.
 bool turret_can_fire(const World& world, const Building& turret);
 
 // The ground cell of a target, invalid for an invalid one.

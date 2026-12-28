@@ -351,7 +351,7 @@ bool can_hit_target(World& world, const Thing& caster, VerbRef ref, LocalTarget 
   return can_hit_target_from(world, caster, ref, caster.position, target);
 }
 
-bool verb_available(World& world, const Thing& caster, VerbRef ref) {
+bool verb_available(const World& world, const Thing& caster, VerbRef ref) {
   const std::optional<detail::VerbDefinition> definition = detail::resolve_verb(world, caster, ref);
   return definition && detail::available(world, caster, *definition);
 }

@@ -7,7 +7,34 @@ import numpy as np
 import rwsim
 
 
+def active_rows(env, state, family, team=0):
+    decision = next(d for d in state.decisions if d["team"] == team)
+    slot = decision["slot"]
+    spec = env.schema.families[family]
+    mask = state.token_mask[slot, spec.mask_offset:spec.mask_offset + spec.max_rows]
+    rows = env.schema.rows(state.features[slot])[family][mask.astype(bool)]
+    return {name: rows[:, field.offset:field.offset + field.width] for name, field in spec.fields.items()}
+
+
 class DlcSchemaTests(unittest.TestCase):
+    def test_empty_turrets_keep_their_arc_but_are_not_active(self):
+        for name, schema in (("dlc_raid_battery", "v4_dlc"), ("ce_dlc_raid_battery", "v4_ce_dlc")):
+            config = rwsim.env_config(name, control=["policy", "policy"], observation_schema=schema)
+            with self.subTest(scenario=name), rwsim.Env(config) as env:
+                state = env.reset(seed=1)
+                structures = active_rows(env, state, "structure", team=1)
+                guns = structures["turret"][:, 0] > 0
+                self.assertEqual(guns.sum(), 3)
+                self.assertEqual(structures["turret_can_hit_me"][guns].sum(), 3)
+                # Two nearby turrets are empty. Only the distant turret has ammunition.
+                dx = structures["pos"][guns, 0]
+                ready = structures["turret_active"][guns, 0]
+                np.testing.assert_array_equal(ready[np.argsort(abs(dx))], [0, 0, 1])
+                if name.startswith("ce_"):
+                    owner = active_rows(env, state, "self", team=1)
+                    self.assertAlmostEqual(float(owner["mag_frac"][0, 0]), 1 / 10)
+                    self.assertEqual(owner["reserve_ammo_frac"][0, 0], 0)
+
     def test_dlc_encounters_report_live_enemy_attacks(self):
         examples = {
             "dlc_entity_assault": ("consume_range", "shambler", "innate_shot"),
