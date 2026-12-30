@@ -65,7 +65,9 @@ std::string controller_name(const Participant& participant) {
 
 int DecisionContext::travel_ticks(Cell c) const {
   if (travel.empty() || !c.in_bounds(map().size())) return -1;
-  if (travel_map != nullptr && (travel_box.empty() || !travel_box.contains(c))) return -1;
+  if (travel_map != nullptr && travel_map_size == map().size() && (travel_box.empty() || !travel_box.contains(c))) {
+    return -1;
+  }
   return travel[static_cast<std::size_t>(map().cell_indices().cell_to_index(c))];
 }
 
@@ -170,10 +172,12 @@ void build_decision_context(World& world, const EpisodeView& episode, Pawn& pawn
   const Map& map = world.map();
   const auto map_cells =
       static_cast<std::size_t>(map.cell_indices().size_x()) * static_cast<std::size_t>(map.cell_indices().size_z());
-  if (ctx.travel_map != &map || (!ctx.travel.empty() && ctx.travel.size() != map_cells)) {
+  if (ctx.travel_map != &map || ctx.travel_map_size != map.size() ||
+      (!ctx.travel.empty() && ctx.travel.size() != map_cells)) {
     ctx.travel.clear();
     ctx.travel_box = CellBox{};
     ctx.travel_map = &map;
+    ctx.travel_map_size = map.size();
   }
   const Cell origin = pawn.position;
   const auto nearer = [origin](const Pawn* a, const Pawn* b) {

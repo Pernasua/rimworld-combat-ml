@@ -38,6 +38,8 @@ class RegionTraverser {
                               RegionTypeMask traversable_region_types = kRegionSetPassable);
 
  private:
+  void reset_worker(const Map* map, int worker);
+
   std::uint32_t closed_index_[Region::kNumTraversalWorkers] = {1, 1, 1, 1, 1, 1, 1, 1};
   int busy_ = 0;
   std::deque<Region*> open_[Region::kNumTraversalWorkers];
@@ -94,7 +96,11 @@ void RegionTraverser::breadth_first_traverse(Region& root, Entry&& entry, Proces
     }
   } release{busy_, open_[worker]};
   std::deque<Region*>& open = open_[worker];
-  const std::uint32_t closed = ++closed_index_[worker];
+  std::uint32_t closed = ++closed_index_[worker];
+  if (closed == 0u) [[unlikely]] {
+    reset_worker(root.map, worker);
+    closed = closed_index_[worker];
+  }
   open.clear();
   int num_regions_processed = 0;
   root.closed_index[static_cast<std::size_t>(worker)] = closed;

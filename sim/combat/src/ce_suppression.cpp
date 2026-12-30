@@ -162,7 +162,8 @@ bool busy_with_melee_verb(const World& world, const Pawn& pawn) {
   const Stance& stance = pawn.combat.stance;
   if (!stance.busy() || !stance.verb.is_valid()) return false;
   if (const VerbInstance* instance = detail::find_verb_instance(pawn, stance.verb)) return instance->is_melee_attack;
-  return detail::require_verb(world, pawn, stance.verb).properties->is_melee_attack();
+  const std::optional<detail::VerbDefinition> definition = detail::resolve_verb(world, pawn, stance.verb);
+  return definition.has_value() && definition->properties->is_melee_attack();
 }
 
 // TraitSet.HasTrait and DegreeOfTrait: the first unsuppressed trait of the def.

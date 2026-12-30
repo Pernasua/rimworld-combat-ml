@@ -359,6 +359,8 @@ struct WorldListener {
   virtual void pawn_flyer_landed(World&, Pawn&, bool was_drafted, bool could_fire_at_will) {}
   // CompDevourer.StartDigesting starts a DevourerDigest job after taking its victim off the map.
   virtual void devourer_swallowed(World&, Pawn& devourer, Pawn& victim) {}
+  // CompDevourer.DropPawn restores the victim's draft state once it returns to the map.
+  virtual void devourer_dropped(World&, Pawn& victim, bool was_drafted) {}
 
   // CombatExtended.Verb_MeleeAttackCE.ApplyMeleeDamageToTarget: an animal's
   // critical knocked the pawn down. After combat set its Stance_Cooldown,

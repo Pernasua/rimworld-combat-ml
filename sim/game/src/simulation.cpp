@@ -566,7 +566,13 @@ void Simulation::tick(const TickInputs* inputs) {
   // (not modelled); then LordManager.LordManagerTick, after every thing ticked.
   map.gas_grid().tick();
   lord_tick(world_, ai_);
-  if (VacuumGrid* vacuum = map.vacuum()) vacuum->tick();
+  if (VacuumGrid* vacuum = map.vacuum()) {
+    try {
+      vacuum->tick();
+    } catch (const GridIndexOutOfRange&) {
+    } catch (const GameNullReference&) {
+    }
+  }
   // The map components that act in a fight: Combat Extended's WeatherTracker,
   // which a map has under that ruleset, and its BlackSmokeTracker.
   if (map.weather_tracker() != nullptr) weather_tracker_tick(world_);

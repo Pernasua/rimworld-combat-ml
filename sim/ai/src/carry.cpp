@@ -168,6 +168,9 @@ CarryRefusal carry_to_cell(World& world, AiContext& ctx, Pawn& carrier, Pawn& ta
   Cell goto_cell;
   const CarryRefusal move = move_refusal(world, carrier, destination, goto_cell);
   if (move != CarryRefusal::None) return move;
+  if (carrier.ai.intent.kind != IntentKind::Native && carrier.ai.intent.kind != IntentKind::Idle) {
+    carrier.ai.intent = {IntentKind::Idle, {}, {}};
+  }
   order_carry(world, ctx, carrier, takee);
   // Go here, shift-clicked: FloatMenuOptionProvider_DraftedMove.PawnGotoAction's
   // Goto taken with the queue key down, so it waits behind the carry

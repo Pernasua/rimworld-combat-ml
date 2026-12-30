@@ -22,6 +22,7 @@ class PowerNet {
 
  private:
   friend class PowerGrid;
+  bool has_power_source_ = false;
   std::vector<Building*> transmitters_;
   std::vector<Building*> traders_;
   std::vector<Building*> batteries_;
@@ -55,8 +56,8 @@ class PowerGrid {
   std::vector<Building*> candidate_traders_;
   std::vector<Building*> available_batteries_;
 
-  Building* first_connecting_transmitter(const Building& connector) const;
-  Building* closest_transmitter(const Building& connector) const;
+  Building* first_connecting_transmitter(const Building& connector, bool require_power_source = false) const;
+  Building* closest_transmitter(const Building& connector, bool require_power_source = false) const;
   void tick_net(PowerNet& net);
 };
 

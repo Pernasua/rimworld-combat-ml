@@ -6,6 +6,15 @@ namespace rwsim {
 
 RegionTraverser& region_traverser_of(const Map& map) { return map.region_traverser(); }
 
+void RegionTraverser::reset_worker(const Map* map, int worker) {
+  if (map != nullptr) {
+    for (Region* region : map->region_grid().all_regions_no_rebuild_invalid_allowed()) {
+      region->closed_index[static_cast<std::size_t>(worker)] = 0u;
+    }
+  }
+  closed_index_[worker] = 1u;
+}
+
 District& flood_and_set_districts(Region& root, Map& map, District* existing) {
   District& flooding = existing != nullptr ? *existing : map.region_grid().make_new_district();
   root.set_district(&flooding);

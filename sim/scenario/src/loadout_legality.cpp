@@ -365,7 +365,10 @@ void check_rounds(const DataPack& pack, const PawnSpec& spec, const PawnKindDef&
   const auto* props = weapon == nullptr ? nullptr : weapon->comp_properties<CompProperties_AmmoUser>();
   if (spec.loaded_rounds) {
     if (*spec.loaded_rounds < 0) refuse("loaded_rounds", "a magazine count cannot be negative");
-    if (props == nullptr) refuse("loaded_rounds", "name a weapon with a magazine");
+    if (props == nullptr || props->magazine_size <= 0) refuse("loaded_rounds", "name a weapon with a magazine");
+    if (props != nullptr && props->magazine_size > 0 && *spec.loaded_rounds > props->magazine_size) {
+      refuse("loaded_rounds", "count does not fit " + spec.weapon + "'s magazine");
+    }
   }
   if (!spec.loaded_ammo.empty()) {
     if (weapon == nullptr) refuse("loaded_ammo", "loaded_ammo needs a weapon");

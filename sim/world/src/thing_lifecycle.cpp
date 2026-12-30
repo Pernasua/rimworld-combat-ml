@@ -88,6 +88,9 @@ void remove_from_holder(World& world, Thing& thing, bool by_spawn) {
   }
   if (!removed) throw std::logic_error(describe(*pawn) + " does not hold its " + describe(thing));
   thing.holder = nullptr;
+  if (was_apparel && pawn->combat.shield && pawn->combat.shield->apparel == thing.id) {
+    pawn->combat.shield.reset();
+  }
   if (was_equipment && world.listener != nullptr) world.listener->equipment_removed(world, *pawn, thing, by_spawn);
   if (world.ruleset() == Ruleset::CombatExtended && world.listener != nullptr) {
     // ThingOwner.NotifyRemoved: the apparel tracker's Notify_ApparelRemoved,

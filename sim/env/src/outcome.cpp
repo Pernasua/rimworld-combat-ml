@@ -71,7 +71,8 @@ bool participant_active(const Pawn& pawn) {
   if (pawn.spawned || combat::flyer_of(pawn) != nullptr) return true;
   // A swallowed pawn can still return to combat when the devourer is interrupted.
   const Pawn* holder = pawn.holder != nullptr ? as_pawn(*pawn.holder) : nullptr;
-  return holder != nullptr && holder->combat.digestion && holder->combat.digestion->victim == &pawn;
+  return holder != nullptr && holder->spawned && !holder->destroyed && holder->combat.digestion &&
+         holder->combat.digestion->victim == &pawn;
 }
 
 bool leaving_toil(std::string_view toil_class) {

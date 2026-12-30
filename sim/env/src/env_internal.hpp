@@ -134,6 +134,8 @@ float hit_damage_share(const World& world, const DamageDef* damage, float penetr
 
 // The pawn's flight: MentalState_PanicFlee, or a Flee or FleeAndCower job.
 bool fleeing(const Pawn& pawn);
+// Live CompShield state backed by the pawn's own def or currently worn apparel.
+const ShieldState* live_shield(const Pawn& pawn);
 // CompShield energy over its maximum (EnergyMax), 0 without a shield belt.
 float shield_fraction(const World& world, const Pawn& pawn);
 // Carried things whose CompProperties_Drug marks a combat enhancing drug.

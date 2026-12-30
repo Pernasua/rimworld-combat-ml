@@ -40,6 +40,7 @@
 #include "rwsim/world/mech_power_cell.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/power_net.hpp"
 #include "rwsim/world/replay_lock.hpp"
 #include "rwsim/world/thing_class.hpp"
 
@@ -211,6 +212,7 @@ Thing* mortar_colony_target(World& world, Building& turret, const VerbDefinition
   std::vector<Building*> targets;
   const float range = effective_range(world, turret, attack);
   for (Building* building : turret.map->lister_buildings().all_buildings_colonist()) {
+    if (is_untargetable_power_infrastructure(*building->def)) continue;
     const float distance = static_cast<float>(turret.position.distance_to_squared(building->position));
     const float minimum = effective_min_range(world, turret, attack, LocalTarget(building));
     if (distance > minimum * minimum && distance < range * range) targets.push_back(building);

@@ -272,13 +272,20 @@ TEST_CASE("ce loadout: an explicit magazine count can be the last shot or an emp
     const Json json = ce_duel_with_pawn(
         R"({"weapon":"Gun_AssaultRifle","ammo":[],"loaded_ammo":"Ammo_556x45mmNATO_AP","loaded_rounds":)" +
         std::to_string(count) + "}");
+    if (count > 30) {
+      CHECK_THROWS_AS(ScenarioSpec::from_json(json, scene.world.pack()), std::invalid_argument);
+      PawnSpec over =
+          ScenarioSpec::from_json(ce_duel_with_pawn(R"({"weapon":"Gun_AssaultRifle"})"), scene.world.pack())
+              .teams[0]
+              .squads[0]
+              .pawns[0];
+      over.loaded_rounds = count;
+      CHECK_THROWS_AS(apply_loadout(scene.world, pawn, over), std::invalid_argument);
+      continue;
+    }
     const ScenarioSpec spec = ScenarioSpec::from_json(json, scene.world.pack());
     CHECK(ScenarioSpec::from_json(spec.to_json(), scene.world.pack()) == spec);
     const PawnSpec& gunner = spec.teams[0].squads[0].pawns[0];
-    if (count > 30) {
-      CHECK_THROWS_AS(apply_loadout(scene.world, pawn, gunner), std::invalid_argument);
-      continue;
-    }
     apply_loadout(scene.world, pawn, gunner);
     const Thing& rifle = *primary(pawn);
     CHECK_EQ(ce::cur_mag_count(rifle), count);
@@ -320,6 +327,7 @@ TEST_CASE("ce loadout: rounds need the Combat Extended ruleset, an AmmoDef and a
     CHECK(what.find(reason) != std::string::npos);
   };
   refused(R"({"weapon":"Gun_AssaultRifle","loaded_rounds":-1})", ".loaded_rounds", "negative");
+  refused(R"({"weapon":"Gun_AssaultRifle","loaded_rounds":31})", ".loaded_rounds", "does not fit");
   refused(R"({"weapon":"MeleeWeapon_Knife","weapon_stuff":"Steel","loaded_rounds":0})", ".loaded_rounds", "magazine");
   refused(R"({"ammo": [{"def": "Steel", "count": 5}]})", ".ammo[0].def", "Steel is not an AmmoDef");
   refused(R"({"ammo": [{"def": "Ammo_556x45mmNATO_FMJ", "count": 0}]})", ".ammo[0].count", "count is at least 1");
@@ -425,4 +433,28 @@ TEST_CASE("ce loadout: a drafted colonist's LMG sets its bipod up while waiting,
   CHECK(!raider_lmg.bipod->has_comp_fire_mode);
   // Set up, the colonist's LMG reaches additionalrange 7 farther.
   CHECK_EQ(colony_lmg.bipod->range, 62.0f + 7.0f);
+}
+
+TEST_CASE("ce loadout: replace_mech_weapon loads the magazine and spare CE ammo for a resurrected mech") {
+  scenario::BuiltScenario built = scenario_test::ce_build(scenario_test::ce_library_spec("ce_duel_cover"), 5);
+  World& world = built.sim->world();
+  REQUIRE(static_cast<bool>(world.replace_mech_weapon));
+
+  scenario::PawnGenerationRequest request;
+  request.kind = &world.pack().get<PawnKindDef>("Mech_Militor");
+  request.faction = world.find_faction(built.instance.teams[1].faction);
+  request.must_be_capable_of_violence = true;
+  Rand gen_rand = world.rand(rng_purpose::kPawnGen, ThingId{90});
+  Pawn& mech = scenario::generate_pawn(world, request, gen_rand);
+  clear_and_destroy_contents(world, mech.equipment);
+  clear_and_destroy_contents(world, mech.inventory);
+  REQUIRE(primary(mech) == nullptr);
+
+  Rand replace_rand = world.rand(rng_purpose::kPawnGen, ThingId{91});
+  world.replace_mech_weapon(world, mech, replace_rand);
+  const Thing* gun = primary(mech);
+  REQUIRE(gun != nullptr);
+  REQUIRE(ce::has_ammo_user(*gun));
+  CHECK(ce::cur_mag_count(*gun) > 0);
+  CHECK(ce::has_ammo(world, *gun));
 }

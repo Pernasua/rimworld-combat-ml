@@ -874,6 +874,7 @@ ArenaLayout generate_arena(World& world, const MapSpec& map, const ArenaOwners& 
                            const std::filesystem::path& data_dir) {
   if (map.generator.has_value()) {
     ArenaLayout layout = materialize_map(world, generate_arena_plan(world.pack(), map, rand), owners);
+    layout.untransformed_size = layout.size;
     layout.mirrored = map.mirror;
     if (*map.generator == ArenaGenerator::CenterDrop) {
       layout.west_zone.clear();
@@ -890,7 +891,10 @@ ArenaLayout generate_arena(World& world, const MapSpec& map, const ArenaOwners& 
     return layout;
   }
   const MapPlan plan = load_map_file(resolve_map_path(map.map_file, data_dir), world.pack());
-  return materialize_map(world, transform_map_plan(plan, map.dihedral_transform), owners);
+  ArenaLayout layout = materialize_map(world, transform_map_plan(plan, map.dihedral_transform), owners);
+  layout.untransformed_size = plan.size;
+  layout.dihedral_transform = map.dihedral_transform;
+  return layout;
 }
 
 }  // namespace rwsim::scenario

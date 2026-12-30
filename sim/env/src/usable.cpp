@@ -42,6 +42,7 @@
 #include "rwsim/world/lister_things.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/power_net.hpp"
 #include "rwsim/world/stat_source.hpp"
 #include "rwsim/world/thing_request.hpp"
 #include "rwsim/world/world.hpp"
@@ -629,11 +630,21 @@ Building* actively_manning(const World& world, const Pawn& pawn) {
 LocalTarget turret_order_target(const World& world, const Pawn& pawn, LocalTarget target) {
   if (target.thing != nullptr || pawn.map == nullptr || !target.cell.in_bounds(pawn.map->size())) return target;
   Building* building = pawn.map->edifice_grid()[target.cell];
-  if (building != nullptr && hostile_to(world, pawn, *building)) return LocalTarget(building);
+  if (building != nullptr && !is_untargetable_power_infrastructure(*building->def) &&
+      hostile_to(world, pawn, *building)) {
+    return LocalTarget(building);
+  }
   for (Thing* thing : pawn.map->thing_grid().things_at(target.cell)) {
-    if (as_building(*thing) != nullptr && hostile_to(world, pawn, *thing)) return LocalTarget(thing);
+    if (as_building(*thing) != nullptr && !is_untargetable_power_infrastructure(*thing->def) &&
+        hostile_to(world, pawn, *thing)) {
+      return LocalTarget(thing);
+    }
   }
   return target;
+}
+
+bool has_queued_null_job(const Pawn& pawn) {
+  return std::ranges::any_of(pawn.ai.job_queue, [](const QueuedJob& queued) { return queued.null_job(); });
 }
 
 }  // namespace
@@ -872,6 +883,7 @@ bool usable_ready(World& world, Pawn& pawn, const Usable& usable) {
   if (usable.kind == UsableKind::Pack) {
     return !pack_user_refusal(combat::pack_use_refusal(world, pawn, usable.verb, LocalTarget::invalid()));
   }
+  if (has_queued_null_job(pawn)) return false;
   return !caster_refusal(combat::cast_refusal(world, pawn, usable.id, LocalTarget::invalid()));
 }
 
@@ -920,7 +932,7 @@ bool usable_legal(World& world, Pawn& pawn, const Usable& usable, LocalTarget ta
     if (turret == nullptr || !can_crew_turret(world, pawn, *turret)) return false;
     const LocalTarget order = turret_order_target(world, pawn, target);
     if (const Thing* thing = order.thing) {
-      if (!hostile_to(world, pawn, *thing)) return false;
+      if (is_untargetable_power_infrastructure(*thing->def) || !hostile_to(world, pawn, *thing)) return false;
       const Pawn* victim = as_pawn(*thing);
       if (victim != nullptr && (victim->downed() || victim->dead())) return false;
     } else if (!combat::turret_projectile_overhead(world, *turret)) {
@@ -967,6 +979,7 @@ bool usable_legal(World& world, Pawn& pawn, const Usable& usable, LocalTarget ta
   if (usable.kind == UsableKind::Pack) {
     return combat::pack_use_refusal(world, pawn, usable.verb, target) == combat::PackRefusal::None;
   }
+  if (has_queued_null_job(pawn)) return false;
   return combat::cast_refusal(world, pawn, usable.id, target, destination) == combat::CastRefusal::None;
 }
 
@@ -977,6 +990,7 @@ bool usable_target_legal(World& world, Pawn& pawn, const Usable& usable, LocalTa
     return takee != nullptr && carry_refusal(world, pawn, *takee) == CarryRefusal::None;
   }
   if (usable.kind != UsableKind::Ability) return usable_legal(world, pawn, usable, target);
+  if (has_queued_null_job(pawn)) return false;
   const combat::CastRefusal refusal = combat::cast_refusal(world, pawn, usable.id, target, LocalTarget::invalid());
   return refusal == combat::CastRefusal::None || refusal == combat::CastRefusal::InvalidDestination;
 }
@@ -998,6 +1012,7 @@ bool use_usable(World& world, AiContext& ai, Pawn& pawn, const Usable& usable, L
     if (!usable_legal(world, pawn, usable, target, destination)) return false;
     if (usable.kind == UsableKind::ManTurret) {
       if (control == nullptr) return false;
+      if (on_gear_job(pawn)) end_current_job(world, ai, pawn, JobCondition::InterruptForced);
       Building& turret = *mannable_at(pawn, target.cell);
       if (control->set_intent(world, ai, pawn, {IntentKind::ManTurret, LocalTarget(&turret), {}})) {
         check_for_job_override(world, ai, pawn);
@@ -1037,6 +1052,9 @@ bool use_usable(World& world, AiContext& ai, Pawn& pawn, const Usable& usable, L
     Pawn& other = *target_pawn(target);
     if (usable.kind == UsableKind::FieldTend) return order_field_tend(world, ai, pawn, other) == TendRefusal::None;
     if (usable.kind == UsableKind::BeatFire) return order_beat_fire(world, ai, pawn, other) == BeatFireRefusal::None;
+    if (control != nullptr && pawn.ai.intent.kind != IntentKind::Native) {
+      control->set_intent(world, ai, pawn, {IntentKind::Idle, {}, {}});
+    }
     return carry_to_cell(world, ai, pawn, other, destination.cell) == CarryRefusal::None;
   }
   if (usable.kind == UsableKind::Reload || usable.kind == UsableKind::SwitchAmmo) {

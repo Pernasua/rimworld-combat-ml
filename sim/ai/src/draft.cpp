@@ -8,7 +8,9 @@
 #include "rwsim/ai/pawn_util.hpp"
 #include "rwsim/combat/combat.hpp"
 #include "rwsim/data/job_defs.hpp"
+#include "rwsim/data/thing_defs.hpp"
 #include "rwsim/world/attack_targets_cache.hpp"
+#include "rwsim/world/faction.hpp"
 #include "rwsim/world/hostility.hpp"
 #include "rwsim/world/listener.hpp"
 #include "rwsim/world/map.hpp"
@@ -31,6 +33,11 @@ bool any_hostile_preventing_auto_undraft(const World& world, const Pawn& pawn) {
 }
 
 }  // namespace
+
+bool has_draft_controller(const World& world, const Pawn& pawn) {
+  const Faction* player = world.player_faction();
+  return player != nullptr && pawn.faction == player->id && race_props(pawn).humanlike();
+}
 
 void set_drafted(World& world, AiContext& ctx, Pawn& pawn, bool drafted) {
   if (drafted == pawn.drafted) return;

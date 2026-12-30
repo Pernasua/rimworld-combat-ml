@@ -511,3 +511,22 @@ TEST_CASE("ce estimate: a burst's later shots add their recoil, and the estimate
     CHECK_NEAR(estimate, static_cast<float>(counter.hits) / static_cast<float>(shots), 0.07f);
   }
 }
+
+TEST_CASE("ce collision: an airborne Drone_Wasp shifts its vertical collision range and shot height up by 1m") {
+  CeScene scene;
+  const PawnKindDef& kind = scene.pack->get<PawnKindDef>("Drone_Wasp");
+  Pawn& wasp = *as_pawn(make_thing(scene.world, kind.race));
+  wasp.kind_def = &kind;
+  wasp.faction = scene.pirates->id;
+  wasp.age_biological_ticks = ticks::kPerYear;
+  spawn(scene.world, wasp, {12, 10});
+
+  const combat::ce::CollisionVertical grounded = combat::ce::collision_vertical(scene.world, &wasp);
+  wasp.flight.start();
+  REQUIRE(wasp.flight.airborne());
+  const combat::ce::CollisionVertical airborne = combat::ce::collision_vertical(scene.world, &wasp);
+
+  CHECK_NEAR(airborne.height_range.min, grounded.height_range.min + 1.0f, 1e-6f);
+  CHECK_NEAR(airborne.height_range.max, grounded.height_range.max + 1.0f, 1e-6f);
+  CHECK_NEAR(airborne.shot_height, grounded.shot_height + 1.0f, 1e-6f);
+}

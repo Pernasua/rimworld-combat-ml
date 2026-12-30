@@ -199,8 +199,15 @@ void GameListener::crawling_pawn_interval(World& world, Pawn& pawn) {
 }
 
 void GameListener::lost_body_part(World& world, Pawn& pawn) {
-  // Pawn_ApparelTracker.Notify_LostBodyPart (taking off apparel whose body
-  // part groups are all missing, ApparelUtility.HasPartsToWear) is deferred.
+  // RimWorld.Pawn_ApparelTracker.Notify_LostBodyPart: remove worn apparel
+  // whose body part groups are all missing.
+  const std::vector<Thing*> worn = pawn.apparel;
+  for (Thing* apparel : worn) {
+    if (std::ranges::find(pawn.apparel, apparel) == pawn.apparel.end()) continue;
+    if (!combat::has_parts_to_wear(pawn, *apparel->def)) {
+      combat::remove_apparel(world, pawn, *apparel);
+    }
+  }
   if (tap_ != nullptr) tap_->lost_body_part(world, pawn);
 }
 
@@ -273,7 +280,11 @@ void GameListener::pawn_died(World& world, Pawn& pawn, const DamageInfo* dinfo) 
   ai_on_pawn_died(world, ai_, pawn, dinfo);
   // Thing.DeSpawnOrDeselect.
   const bool was_spawned = pawn.spawned;
-  const Cell cell = pawn.position_held();
+  const Pawn* digesting_holder = pawn.holder != nullptr ? as_pawn(*pawn.holder) : nullptr;
+  const bool in_devourer = digesting_holder != nullptr && digesting_holder->combat.digestion.has_value() &&
+                           digesting_holder->combat.digestion->victim == &pawn;
+  const Cell cell = in_devourer ? digesting_holder->position_held() : pawn.position_held();
+  const bool drop_remains = was_spawned || (in_devourer && cell.in_bounds(world.map().size()));
   if (pawn.spawned) despawn(world, pawn, DestroyMode::Vanish);
   // The despawn's StopAll drops a carried thing unless the job kept it
   // (JobDef.carryThingAfterJob: a carried pawn through Goto and the waits).
@@ -286,12 +297,12 @@ void GameListener::pawn_died(World& world, Pawn& pawn, const DamageInfo* dinfo) 
   // the inventory (all forbidden but the carried thing) near the corpse's
   // cell, an item never on it (a carried pawn may land there).
   // GenLeaving.DoLeavingsFor is world's (Deferred). Then Thing.Kill.
-  if (was_spawned) {
+  if (drop_remains) {
     // A race without a corpse (RaceProperties.hasCorpse) leaves the cell as it is.
     const bool corpse = race_props(pawn).has_corpse;
-    if (corpse) move_item_aside_for(world, cell, CellRect::single_cell(cell));
+    if (was_spawned && corpse) move_item_aside_for(world, cell, CellRect::single_cell(cell));
     std::function<bool(Cell)> off_corpse;
-    if (corpse) off_corpse = [cell](Cell c) { return c != cell; };
+    if (was_spawned && corpse) off_corpse = [cell](Cell c) { return c != cell; };
     destroy_gear_on_drop(world, pawn);
     if (const Thing* carried = pawn.carried) {
       const bool item = carried->def->category == ThingCategory::Item;
@@ -300,7 +311,7 @@ void GameListener::pawn_died(World& world, Pawn& pawn, const DamageInfo* dinfo) 
     drop_gear(world, pawn, cell, off_corpse);
   }
   if (!pawn.destroyed) destroy(world, pawn, DestroyMode::KillFinalize);
-  if (was_spawned) combat::leave_revivable_corpse(world, pawn, cell);
+  if (drop_remains) combat::leave_revivable_corpse(world, pawn, cell, !was_spawned);
   // PawnComponentsUtility.RemoveComponentsOnKilled drops the trackers; the
   // Simulation skips a dead pawn's jobs, stances and mind as their null
   // checks do.
@@ -312,7 +323,11 @@ void GameListener::pawn_died(World& world, Pawn& pawn, const DamageInfo* dinfo) 
 void GameListener::pawn_resurrected(World& world, Pawn& pawn) {
   const auto* side = world.find_faction(pawn.faction);
   const auto* colony = world.player_faction();
-  if (side && colony && pawn.ai.lord == kNoLord && hostile_to(world, pawn, colony)) {
+  const bool has_hostile_faction =
+      side != nullptr && std::ranges::any_of(world.factions(), [&](const Faction& other) {
+        return hostile_to(side, &other);
+      });
+  if (side != nullptr && side != colony && pawn.ai.lord == kNoLord && has_hostile_faction) {
     Pawn* group[] = {&pawn};
     // Death refusal creates an assault lord that uses the avoidance grid
     // and cannot kidnap, flee on timeout or steal.
@@ -396,8 +411,10 @@ void GameListener::pawn_despawned(World& world, Pawn& pawn) {
   ai_on_pawn_despawned(world, ai_, pawn);
   notify_situational_thoughts_dirty(pawn);
   combat::clear_cur_melee_verb(world, pawn);
-  for (Thing* apparel : pawn.apparel) {
-    if (apparel->release_gas.has_value()) combat::release_gas_notify_wearer_died(*apparel);
+  if (!pawn.ai.flight_jobs.has_value() && !combat::is_being_digested(world, pawn)) {
+    for (Thing* apparel : pawn.apparel) {
+      if (apparel->release_gas.has_value()) combat::release_gas_notify_wearer_died(*apparel);
+    }
   }
   if (tap_ != nullptr) tap_->pawn_despawned(world, pawn);
 }
@@ -640,6 +657,11 @@ void GameListener::devourer_swallowed(World& world, Pawn& devourer, Pawn& victim
   params.last_job_end_condition = JobCondition::InterruptForced;
   start_job(world, ai_, devourer, make_job(ai_, job_def(world, "DevourerDigest")), params);
   if (tap_ != nullptr) tap_->devourer_swallowed(world, devourer, victim);
+}
+
+void GameListener::devourer_dropped(World& world, Pawn& victim, bool was_drafted) {
+  ai_on_devourer_dropped(world, ai_, victim, was_drafted);
+  if (tap_ != nullptr) tap_->devourer_dropped(world, victim, was_drafted);
 }
 
 void GameListener::pawn_flyer_take_off(World& world, Pawn& pawn) {

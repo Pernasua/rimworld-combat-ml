@@ -44,6 +44,7 @@
 #include "rwsim/sight/gen_sight.hpp"
 #include "rwsim/stats/ce_stat_def_of.hpp"
 #include "rwsim/world/faction.hpp"
+#include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/hostility.hpp"
 #include "rwsim/world/invisibility.hpp"
@@ -335,8 +336,7 @@ bool reload_start_cast_checks(World& world, Pawn& pawn, Thing* equipment) {
     // SelPawn.Faction.IsPlayer: a pawn without a faction reads null.
     const Faction* faction = world.find_faction(pawn.faction);
     if (faction == nullptr) {
-      throw std::logic_error("CompReload.StartCastChecks for " + describe(pawn) +
-                             ", which has no faction (the game's NullReferenceException)");
+      throw GameNullReference("CompReload.StartCastChecks for " + describe(pawn) + ", which has no faction");
     }
     ce::switch_to_next_viable_weapon(world, pawn, true, !is_player(*faction), false);
     return false;

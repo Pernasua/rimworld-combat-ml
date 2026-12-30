@@ -64,8 +64,12 @@ combat::CastRefusal queue_casting_job(World& world, AiContext& ctx, Pawn& pawn, 
   if (!ability.def->target_required) target = LocalTarget(&pawn);
   if (!combat::needs_destination(ability)) destination = LocalTarget::invalid();
   if (ability.def->verb().non_interrupting_self_cast) {
-    throw std::logic_error("ability " + ability.def->def_name + " casts without interrupting (Anomaly), which the sim "
-                           "does not model");
+    // Ability.QueueCastingJob: verb.TryStartCastOn(verb.Caster).
+    combat::CastOptions opts;
+    opts.non_interrupting_self_cast = true;
+    static_cast<void>(combat::start_attack(world, pawn, combat::ability_verb_ref(pawn, ability), LocalTarget(&pawn),
+                                           opts));
+    return combat::CastRefusal::None;
   }
   if (combat::jump_ability(ability)) {
     // Verb_CastAbilityJump.OrderForceTarget: JumpUtility.OrderJump, a CastJump

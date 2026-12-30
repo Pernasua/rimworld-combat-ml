@@ -437,6 +437,12 @@ bool Reachability::can_reach(Cell start, LocalTarget dest, PathEndMode end_mode,
   } working(working_);
   path_grid_ = &map_->pathing().for_traverse_parms(parms).path_grid;
   ++reached_index_;
+  if (reached_index_ == 0u) [[unlikely]] {
+    for (Region* region : map_->region_grid().all_regions_no_rebuild_invalid_allowed()) {
+      region->reached_index = 0u;
+    }
+    reached_index_ = 1u;
+  }
   dest_regions_.clear();
   if (end_mode == PathEndMode::OnCell) {
     Region* region = region_at(dest.cell_of(), *map_);

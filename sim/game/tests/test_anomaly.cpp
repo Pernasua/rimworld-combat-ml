@@ -1,8 +1,10 @@
 // Live 1.7 reference fights: a sightstealer reveals within its seven-tick
 // scan and a revenant holds for 660 ticks with four free colonists.
 #include "game_fixture.hpp"
+#include "rwsim/ai/abilities.hpp"
 #include "rwsim/ai/job_tracker.hpp"
 #include "rwsim/combat/resurrection.hpp"
+#include "rwsim/data/ability_defs.hpp"
 #include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/data/pawn_kind_defs.hpp"
 #include "rwsim/health/health.hpp"
@@ -142,6 +144,53 @@ TEST_CASE("anomaly: a revenant reveals, hypnotizes and releases its victim on de
   health::kill(fight.world, revenant, nullptr);
   CHECK(!health::has_hediff(target, hypnosis));
   CHECK(!target.downed());
+}
+
+TEST_CASE("anomaly: nonInterruptingSelfCast casts GhoulFrenzy without interrupting an active move job") {
+  Fight fight;
+  Pawn& ghoul = fight.spawn_human(fight.colony, {6, 10});
+  const AbilityDef& frenzy_def = fight.pack->get<AbilityDef>("GhoulFrenzy");
+  combat::gain_ability(ghoul, frenzy_def);
+  AbilityState* frenzy = combat::get_ability(ghoul, frenzy_def);
+  REQUIRE(frenzy != nullptr);
+  fight.sim.start();
+
+  start_job(fight.world, fight.sim.ai(), ghoul, make_job(fight.sim.ai(), fight.job("Goto"), LocalTarget(Cell(25, 10))));
+  REQUIRE(ghoul.ai.cur_job.has_value());
+  const int move_job_id = ghoul.ai.cur_job->load_id;
+
+  CHECK_EQ(queue_casting_job(fight.world, fight.sim.ai(), ghoul, frenzy->id, LocalTarget(&ghoul)),
+           combat::CastRefusal::None);
+  REQUIRE(ghoul.ai.cur_job.has_value());
+  CHECK_EQ(ghoul.ai.cur_job->load_id, move_job_id);
+  CHECK_EQ(ghoul.combat.stance.kind, StanceKind::Mobile);
+  CHECK(combat::on_cooldown(*frenzy));
+  CHECK(health::has_hediff(ghoul, fight.pack->get<HediffDef>("GhoulFrenzy")));
+}
+
+TEST_CASE("anomaly: Nociosphere Heatspikes fires all 12 bolts in one Verb_AbilityShoot burst") {
+  struct BoltCounter : WorldListener {
+    int bolts = 0;
+    void thing_spawned(World&, Thing& thing) override {
+      if (thing.def->def_name == "Bullet_Heatspike") ++bolts;
+    }
+  };
+
+  Fight fight;
+  Pawn& target = fight.spawn_human(fight.colony, {18, 10});
+  Pawn& sphere = hidden_entity(fight, "Nociosphere", {8, 10});
+  for (const AbilityDef* ability : sphere.kind_def->abilities) combat::gain_ability(sphere, *ability);
+  const AbilityDef& spikes_def = fight.pack->get<AbilityDef>("Heatspikes");
+  AbilityState* spikes = combat::get_ability(sphere, spikes_def);
+  REQUIRE(spikes != nullptr);
+
+  BoltCounter counter;
+  fight.sim.set_tap(&counter);
+  fight.sim.start();
+
+  REQUIRE(combat::start_attack(fight.world, sphere, combat::ability_verb_ref(sphere, *spikes), LocalTarget(&target)));
+  fight.sim.run(200);
+  CHECK_EQ(counter.bolts, 12);
 }
 
 }  // namespace rwsim::game_test

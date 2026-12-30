@@ -1,6 +1,7 @@
 // The WorldListener hooks that reach the lords (ai.hpp).
 
 #include "rwsim/ai/ai.hpp"
+#include "rwsim/combat/devourer.hpp"
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/thing.hpp"
 #include "rwsim/world/world.hpp"
@@ -34,11 +35,12 @@ void ai_on_pawn_died(World& world, AiContext& ctx, Pawn& pawn, const DamageInfo*
 void ai_on_thing_despawned(World& world, AiContext& ctx, Thing& thing) {
   Pawn* pawn = as_pawn(thing);
   if (pawn == nullptr) return;
-  // A pawn taking off in a flyer (its jobs captured for the landing) spawns
-  // again and stays its lord's. Pawn.DeSpawn's RemoveComponentsOnDespawned
-  // drops its draft controller: the one the landing brings is undrafted,
-  // fires at will and has a fresh AutoUndrafter.
-  if (pawn->ai.flight_jobs.has_value()) {
+  // A pawn taking off in a flyer (its jobs captured for the landing) or
+  // swallowed into a devourer's digestion chamber spawns again and stays its
+  // lord's. Pawn.DeSpawn's RemoveComponentsOnDespawned drops its draft
+  // controller: the one the landing or drop brings starts undrafted, fires at
+  // will and has a fresh AutoUndrafter before restoring was_drafted.
+  if (pawn->ai.flight_jobs.has_value() || combat::is_being_digested(world, *pawn)) {
     pawn->drafted = false;
     pawn->fire_at_will = true;
     pawn->ai.last_non_waiting_tick = 0;
@@ -50,6 +52,12 @@ void ai_on_thing_despawned(World& world, AiContext& ctx, Thing& thing) {
   // here, since every modelled lord job dropped it when it went down
   // (LordJob.ShouldRemovePawn, Incapped).
   lord_notify_pawn_lost(world, ctx, *pawn, PawnLostCondition::Vanished);
+}
+
+void ai_on_devourer_dropped(World& world, AiContext& ctx, Pawn& victim, bool was_drafted) {
+  if (has_draft_controller(world, victim)) {
+    set_drafted(world, ctx, victim, was_drafted);
+  }
 }
 
 bool ai_lord_can_open_any_door(const World&, const AiContext& ctx, const Pawn& pawn) {

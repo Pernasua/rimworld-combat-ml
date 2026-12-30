@@ -104,13 +104,13 @@ bool Search::run(Cell& dest) {
   const Map& map = *caster.map;
   if (req_.max_regions > 0) {
     Region* region = region_at(caster_loc_, map);
-    if (region == nullptr) throw std::logic_error("TryFindCastPosition requiring region traversal but root region is null");
+    if (region == nullptr) return false;
     Rand& rand = pawn_rand(world_, caster);
     in_radius_mark_ = rand.next_int();
     mark_regions_bfs(*region, req_.max_regions, in_radius_mark_);
     if (req_.max_range_from_locus > 0.01f) {
       const Region* locus_region = region_at(req_.locus, map);
-      if (locus_region == nullptr) throw std::logic_error("the cast position locus has no region");
+      if (locus_region == nullptr) return false;
       if (locus_region->mark != in_radius_mark_) {
         in_radius_mark_ = rand.next_int();
         breadth_first_traverse(*region, pass_all, [&](Region& r) {

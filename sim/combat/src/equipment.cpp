@@ -227,6 +227,9 @@ void remove_apparel(World& world, Pawn& pawn, Thing& apparel) {
   if (at == pawn.apparel.end()) throw std::logic_error(describe(pawn) + " does not wear " + describe(apparel));
   pawn.apparel.erase(at);
   apparel.holder = nullptr;
+  if (pawn.combat.shield.has_value() && pawn.combat.shield->apparel == apparel.id) {
+    pawn.combat.shield.reset();
+  }
   if (world.ruleset() == Ruleset::CombatExtended) {
     ce::notify_apparel_removed(world, pawn, apparel);
     ce_update_inventory(world, pawn);

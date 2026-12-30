@@ -17,18 +17,6 @@
 
 namespace rwsim {
 
-namespace {
-
-// Pawn.drafter is not null: PawnComponentsUtility.AddAndRemoveDynamicComponents
-// gives a spawned humanlike of the player's faction a draft controller
-// (colony mechs are deferred with mechanitors).
-bool has_draft_controller(const World& world, const Pawn& pawn) {
-  const Faction* player = world.player_faction();
-  return player != nullptr && pawn.faction == player->id && race_props(pawn).humanlike();
-}
-
-}  // namespace
-
 combat::PackRefusal use_pack(World& world, AiContext& ctx, Pawn& pawn, VerbRef verb, LocalTarget target) {
   const combat::PackRefusal refusal = combat::pack_use_refusal(world, pawn, verb, target);
   if (refusal != combat::PackRefusal::None) return refusal;

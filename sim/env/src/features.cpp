@@ -320,12 +320,28 @@ bool fleeing(const Pawn& pawn) {
   return job != nullptr && (job->def_name == "Flee" || job->def_name == "FleeAndCower");
 }
 
+const ShieldState* live_shield(const Pawn& pawn) {
+  if (!pawn.combat.shield.has_value()) return nullptr;
+  const ThingId source = pawn.combat.shield->apparel;
+  if (source == pawn.id && pawn.def->comp_properties<CompProperties_Shield>() != nullptr) {
+    return &*pawn.combat.shield;
+  }
+  for (const Thing* apparel : pawn.apparel) {
+    if (apparel != nullptr && !apparel->destroyed && apparel->id == source &&
+        apparel->def->comp_properties<CompProperties_Shield>() != nullptr) {
+      return &*pawn.combat.shield;
+    }
+  }
+  return nullptr;
+}
+
 float shield_fraction(const World& world, const Pawn& pawn) {
-  if (!pawn.combat.shield) return 0.0f;
-  const Thing* apparel = world.find(pawn.combat.shield->apparel);
+  const ShieldState* shield = live_shield(pawn);
+  if (shield == nullptr) return 0.0f;
+  const Thing* apparel = world.find(shield->apparel);
   if (apparel == nullptr) return 0.0f;
   const float max_energy = stat_value(world, *apparel, "EnergyShieldEnergyMax");
-  return max_energy > 0.0f ? mathf::clamp01(pawn.combat.shield->energy / max_energy) : 0.0f;
+  return max_energy > 0.0f ? mathf::clamp01(shield->energy / max_energy) : 0.0f;
 }
 
 int carried_combat_drugs(const Pawn& pawn) {
@@ -395,10 +411,12 @@ bool turret_can_fire(const World& world, const Building& turret) {
   }
   if (world.ruleset() == Ruleset::CombatExtended) {
     // Building_TurretGunCE.TryStartShootSomething checks the reload and
-    // CompAmmoUser.CanBeFiredNow. Observation must not initiate a reload.
+    // CompAmmoUser.CanBeFiredNow; turrets without CompAmmoUser fall through to
+    // verb availability. Observation must not initiate a reload.
     if (combat::ce::turret_reloading(turret)) return false;
     const Thing* gun = turret.turret->gun;
-    return gun && (!combat::ce::has_ammo_user(*gun) || combat::ce::can_be_fired_now(world, *gun));
+    if (gun == nullptr) return false;
+    if (combat::ce::has_ammo_user(*gun)) return combat::ce::can_be_fired_now(world, *gun);
   }
   return combat::verb_available(world, turret, combat::turret_attack_verb(world, turret));
 }
@@ -425,8 +443,11 @@ float pain_factor_product(const Pawn& pawn) {
 // pre-absorb takes ranged and explosive damage while the belt is not
 // resetting, the breaking hit included.
 int shield_hits(const World& world, const Pawn& victim, float damage, const DamageDef& def) {
-  const std::optional<ShieldState>& shield = victim.combat.shield;
-  if (!shield || shield->ticks_to_reset > 0 || def.ignore_shields || (!def.is_ranged && !def.is_explosive)) return 0;
+  const ShieldState* shield = live_shield(victim);
+  if (shield == nullptr || shield->ticks_to_reset > 0 || def.ignore_shields ||
+      (!def.is_ranged && !def.is_explosive)) {
+    return 0;
+  }
   const Thing* apparel = world.find(shield->apparel);
   const CompProperties_Shield* props =
       apparel != nullptr ? apparel->def->comp_properties<CompProperties_Shield>() : nullptr;

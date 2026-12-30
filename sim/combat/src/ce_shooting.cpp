@@ -1842,7 +1842,8 @@ bool launch_cast_shot(World& world, Thing& caster, const VerbDefinition& definit
   notify_shots_fired_at(world, caster.position,
                         mathf::max(0.0f, definition.properties->muzzle_flash_scale * props.muzzle_flash_multiplier +
                                              props.muzzle_flash_offset));
-  verb = &detail::verb_instance(world, caster, definition.ref);
+  verb = detail::find_verb_instance(caster, definition.ref);
+  if (verb == nullptr) return true;
   ++ce_state(*verb).num_shots_fired;
   // CompReloadable.UsedOnce: a launch from apparel with a
   // CompApparelReloadable (the grenadier and phoenix armors, the flare pack)
@@ -1852,7 +1853,8 @@ bool launch_cast_shot(World& world, Thing& caster, const VerbDefinition& definit
       definition.equipment != nullptr &&
       definition.equipment->def->comp_properties<CompProperties_ApparelReloadable>() != nullptr) {
     apparel_used_once(world, *definition.equipment);
-    verb = &detail::verb_instance(world, caster, definition.ref);
+    verb = detail::find_verb_instance(caster, definition.ref);
+    if (verb == nullptr) return true;
   }
   verb->last_shot_tick = world.tick();
   // Rand.Chance(weaponDeteriorationChance): every projectile of the pack has
@@ -1911,14 +1913,15 @@ bool try_cast_shot(World& world, Thing& caster, const VerbDefinition& definition
   // Verb_ShootCEOneUse.TryCastShot: the burst's last shot, a failed shot with
   // an empty magazine, or a burst that fails after its first shot, uses the
   // weapon up.
-  const VerbInstance& verb = detail::verb_instance(world, caster, definition.ref);
+  const VerbInstance* verb = detail::find_verb_instance(caster, definition.ref);
+  if (verb == nullptr) return cast;
   if (cast) {
-    if (verb.burst_shots_left <= 1) self_consume(world, caster, definition);
+    if (verb->burst_shots_left <= 1) self_consume(world, caster, definition);
     return true;
   }
   const Thing* weapon = comp_ammo(definition);
   if ((weapon != nullptr && has_magazine(world, *weapon) && cur_mag_count(*weapon) <= 0) ||
-      verb.burst_shots_left < definition.properties->burst_shot_count) {
+      verb->burst_shots_left < definition.properties->burst_shot_count) {
     self_consume(world, caster, definition);
   }
   return false;
@@ -1950,9 +1953,10 @@ void verb_tick_ce(World& world, Thing& caster, VerbRef ref) {
 }
 
 void cast_started(World& world, Thing& caster, const VerbDefinition& definition) {
-  VerbInstance& verb = detail::verb_instance(world, caster, definition.ref);
-  if (ce_state(verb).repeating && ce::warmup_time(world, definition) > 0.0f) {
-    recalculate_warmup_ticks(world, caster, definition, verb);
+  VerbInstance* verb = detail::find_verb_instance(caster, definition.ref);
+  if (verb == nullptr) return;
+  if (ce_state(*verb).repeating && ce::warmup_time(world, definition) > 0.0f) {
+    recalculate_warmup_ticks(world, caster, definition, *verb);
   }
 }
 

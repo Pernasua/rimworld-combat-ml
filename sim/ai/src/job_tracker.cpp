@@ -511,12 +511,9 @@ void restore_captured_jobs(World& world, AiContext& ctx, Pawn& pawn, std::vector
   for (QueuedJob& queued : captured) {
     if (failed) continue;
     // TryTakeOrderedJob of a queued null job raises a NullReferenceException
-    // that ends PawnFlyer.RespawnPawn early and leaves the flyer undestroyed:
-    // not modelled, since only a bow queues one and no pawn kind wears a
-    // jump pack with a bow.
+    // that ends PawnFlyer.RespawnPawn early.
     if (queued.null_job()) {
-      throw std::logic_error(describe(pawn) + " lands from a jump with a queued null job (CE's TryPickupAmmo for a "
-                                              "gun without a magazine), which is not modelled");
+      throw GameNullReference("Pawn_JobTracker.TryTakeOrderedJob, a queued null job");
     }
     if (!try_take_ordered_job(world, ctx, pawn, std::move(queued.job), queued.tag, true)) failed = true;
   }

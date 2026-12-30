@@ -97,5 +97,5 @@
   ],
   "in_vacuum": true,
   "default_terrain": "MetalTile",
-  "zones": {"colony_center": {"x": 18, "z": 18}}
+  "zones": {"colony_center": {"x": 8, "z": 44}}
 }

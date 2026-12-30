@@ -7,6 +7,7 @@
 
 #include "env_fixture.hpp"
 #include "rwsim/data/thing_defs.hpp"
+#include "rwsim/scenario/map_file.hpp"
 #include "rwsim/test/test.hpp"
 #include "rwsim/world/gen_grid.hpp"
 
@@ -221,4 +222,28 @@ TEST_CASE("structures: spawned ground explosive items are targetable power_or_ex
   CHECK_EQ(scene.feature("structure", shell_row, "power_or_explosive"), 1.0f);
   CHECK_EQ(scene.feature("structure", shell_row, "can_shoot_now"), 1.0f);
   CHECK_EQ(scene.builder.mask().attack[attack_option(kStructureSlotBase + shell_row, kVerbSlotPrimary)], 1);
+}
+
+TEST_CASE("structures: dlc_quarry places colony_center on the defender side and marks the dividing wall as a blocker") {
+  const scenario::MapPlan plan =
+      scenario::load_map_file(test::source_path("data/maps/dlc_quarry.json"), *world_test::vanilla_pack());
+  REQUIRE(plan.zones.colony_center.has_value());
+  CHECK_EQ(*plan.zones.colony_center, Cell(15, 21));
+
+  Scene scene(plan, 5);
+  Pawn& colonist = scene.spawn_human(scene.colony, {15, 21});
+  scene.equip(colonist, "Gun_AssaultRifle");
+  Pawn& raider = scene.spawn_human(scene.pirates, {30, 21});
+  scene.equip(raider, "Gun_AssaultRifle");
+  scene.finish();
+
+  EpisodeView episode;
+  episode.teams.push_back(team_of("colony", TeamRole::Defender, Seat::Colonist, {&colonist}));
+  episode.teams.push_back(team_of("raiders", TeamRole::Attacker, Seat::Raider, {&raider}));
+  episode.teams[0].objectives = {scene.layout.colony_center};
+  episode.teams[1].objectives = {scene.layout.colony_center};
+
+  scene.observe(episode, colonist);
+  const auto& structures = scene.builder.targets().structures;
+  CHECK(std::ranges::any_of(structures, [](const StructureInfo& s) { return s.path_blocker; }));
 }

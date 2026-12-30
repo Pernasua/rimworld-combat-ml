@@ -362,7 +362,7 @@ bool try_find_direct_flee_destination(World& world, Cell root, float dist, Pawn&
   Region* region = get_region(pawn);
   const TraverseParms parms = TraverseParms::for_pawn(world, pawn);
   for (int j = 0; j < 30; ++j) {
-    if (region == nullptr) throw std::logic_error(describe(pawn) + " has no region to flee from");
+    if (region == nullptr) throw GameNullReference(describe(pawn) + " has no region to flee from");
     const Cell cell = cell_finder::random_region_near(*region, 15, parms, rand).random_cell(rand);
     if (!gen_grid::walkable_by(cell, map, &pawn) ||
         !(static_cast<float>((root - cell).length_horizontal_squared()) > dist * dist)) {

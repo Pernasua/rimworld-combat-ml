@@ -48,5 +48,5 @@
     {"def": "Wall", "x": 15, "z": 24, "faction": "neutral", "stuff": "BlocksSandstone"},
     {"def": "ChunkSandstone", "x": 48, "z": 20, "faction": "neutral"}
   ],
-  "zones": {"colony_center": {"x": 43, "z": 20}}
+  "zones": {"colony_center": {"x": 15, "z": 21}}
 }

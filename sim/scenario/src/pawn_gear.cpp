@@ -947,6 +947,9 @@ void replace_mech_weapon(World& world, Pawn& pawn, Rand& rand) {
   request.kind = &kind;
   request.faction = world.find_faction(pawn.faction);
   generate_weapon(world, pawn, request, rand);
+  if (world.ruleset() == Ruleset::CombatExtended) {
+    generate_ce_loadout(world, pawn, request, rand);
+  }
 }
 
 void generate_gear(World& world, Pawn& pawn, const PawnGenerationRequest& request, Rand& rand) {

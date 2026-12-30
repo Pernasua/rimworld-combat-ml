@@ -1279,9 +1279,10 @@ SelfRow self_row(const DecisionContext& ctx, const Armor& armor, bool v4) {
   row.health = detail::health_summary(world, pawn);
   row.pain_shock_margin = detail::stat_value(world, pawn, stats::StatDefOf::of(world.pack()).pain_shock_threshold) - row.health.pain;
   row.stance = stance_row(pawn);
+  const ShieldState* shield = detail::live_shield(pawn);
   row.shield = detail::shield_fraction(world, pawn);
-  row.has_shield = pawn.combat.shield.has_value();
-  row.shield_reset_ticks = pawn.combat.shield ? mathf::max(pawn.combat.shield->ticks_to_reset, 0) : 0;
+  row.has_shield = shield != nullptr;
+  row.shield_reset_ticks = shield != nullptr ? mathf::max(shield->ticks_to_reset, 0) : 0;
   row.armor_sharp = armor.sharp;
   row.armor_blunt = armor.blunt;
   row.armor_heat = armor.heat;
@@ -1464,7 +1465,7 @@ TeammateRow teammate_row(const DecisionContext& ctx, std::size_t mate_index, Paw
   row.fleeing = detail::fleeing(mate);
   row.weapon = detail::weapon_summary(ctx, mate);
   row.shield = detail::shield_fraction(world, mate);
-  row.has_shield = mate.combat.shield.has_value();
+  row.has_shield = detail::live_shield(mate) != nullptr;
   row.combat_drugs = detail::carried_combat_drugs(mate);
   for (const Pawn* enemy : ctx.enemies) {
     if (!attack_target_available(world, *enemy)) continue;
@@ -1565,7 +1566,7 @@ EnemyRow enemy_row(const DecisionContext& ctx, const ActionMask& mask, int index
   row.armor_blunt = armor.blunt;
   row.armor_heat = armor.heat;
   row.shield = detail::shield_fraction(world, enemy);
-  row.has_shield = enemy.combat.shield.has_value();
+  row.has_shield = detail::live_shield(enemy) != nullptr;
   row.stance = stance_row(enemy);
   row.suite = pawn_suite_row(ctx, enemy, my_weapon, my_armor, row.weapon, armor);
   if (ctx.combat_extended) {
@@ -2270,6 +2271,7 @@ void ObservationBuilder::build(World& world, const EpisodeView& episode, Pawn& p
   }
   // Env already installs this scope around batches, while direct builds can
   // also share their supplied cache for the space fields and candidate search.
+  const World::ObserverReads observer(world);
   const ObservationCache::StatScope stats(world.map().vacuum() != nullptr ? cache : nullptr, world);
   build_decision_context(world, episode, pawn, ctx_, true, cache);
   const VacuumGrid* vacuum = s.holds(8) ? ctx_.map().vacuum() : nullptr;
@@ -2302,7 +2304,7 @@ void ObservationBuilder::build(World& world, const EpisodeView& episode, Pawn& p
         }
       }
       self.turret_ready = self.manning_turret && !self.turret_reloading && self.turret_ammo > 0.0f &&
-                          combat::turret_active(world, *turret) && !combat::turret_stunned(*turret) &&
+                          detail::turret_can_fire(world, *turret) &&
                           (!combat::turret_projectile_overhead(world, *turret) ||
                            !ctx_.map().roof_grid().roofed(turret->position)) &&
                           state.burst_warmup_ticks_left == 0 && state.burst_cooldown_ticks_left == 0;

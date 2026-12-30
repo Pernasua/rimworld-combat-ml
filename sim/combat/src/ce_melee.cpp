@@ -492,6 +492,18 @@ void damage_infos_to_apply(World& world, MeleeVerb& verb, Thing& target, bool is
 // Verb_MeleeAttackCE.ApplyMeleeDamageToTarget: each DamageInfo in turn with
 // LastAttackVerb set around its TakeDamage, until the target is destroyed;
 // an animal's critical may knock its target down.
+struct ScopedLastAttackVerb {
+  World& world;
+  ScopedLastAttackVerb(World& w, Pawn* caster, VerbRef verb) : world(w) {
+    world.ce_combat.last_attack_verb_caster = caster;
+    world.ce_combat.last_attack_verb = verb;
+  }
+  ~ScopedLastAttackVerb() {
+    world.ce_combat.last_attack_verb_caster = nullptr;
+    world.ce_combat.last_attack_verb = VerbRef{};
+  }
+};
+
 health::DamageResult apply_melee_damage_to_target(World& world, MeleeVerb& verb, Thing& target, Rand& rand) {
   health::DamageResult result;
   bool head_hit = false;
@@ -499,12 +511,9 @@ health::DamageResult apply_melee_damage_to_target(World& world, MeleeVerb& verb,
   damage_infos_to_apply(world, verb, target, verb.is_crit, rand, [&](const DamageInfo& dinfo) {
     if (target.destroyed) return false;
     if (dinfo.height == BodyPartHeight::Top) head_hit = true;
-    world.ce_combat.last_attack_verb_caster = verb.caster;
-    world.ce_combat.last_attack_verb = verb.definition.ref;
+    const ScopedLastAttackVerb last_verb(world, verb.caster, verb.definition.ref);
     result = take_damage(world, target, dinfo);
     total += result.total_damage_dealt;
-    world.ce_combat.last_attack_verb_caster = nullptr;
-    world.ce_combat.last_attack_verb = VerbRef{};
     return true;
   });
   Pawn& caster = *verb.caster;
@@ -540,11 +549,8 @@ void do_parry(World& world, MeleeVerb& verb, Pawn& defender, Thing& parry_thing,
               Rand& rand) {
   damage_infos_to_apply(world, verb, defender, false, rand, [&](const DamageInfo& dinfo) {
     if (!deflected) {
-      world.ce_combat.last_attack_verb_caster = verb.caster;
-      world.ce_combat.last_attack_verb = verb.definition.ref;
+      const ScopedLastAttackVerb last_verb(world, verb.caster, verb.definition.ref);
       apply_parry_damage(world, dinfo, parry_thing, defender, rand);
-      world.ce_combat.last_attack_verb_caster = nullptr;
-      world.ce_combat.last_attack_verb = VerbRef{};
     }
     return true;
   });

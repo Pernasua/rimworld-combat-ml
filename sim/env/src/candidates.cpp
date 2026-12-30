@@ -22,6 +22,7 @@
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/gen_sight.hpp"
 #include "rwsim/world/hostility.hpp"
+#include "rwsim/world/invisibility.hpp"
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/health/health.hpp"
@@ -241,7 +242,10 @@ void Generation::build_pool() {
     if (!gen_grid::standable(c, map_)) return;
     if (area && !area->contains(c)) return;
     const Pawn* occupant = gen_grid::get_first_pawn(c, map_);
-    if (occupant != nullptr && occupant != &me_ && !occupant->downed()) return;
+    if (occupant != nullptr && occupant != &me_ && !occupant->downed() &&
+        !hidden_by_invisibility(world_, me_, *occupant)) {
+      return;
+    }
     const float distance = c.distance_to(me_.position);
     scratch_.set_pool_index(static_cast<std::size_t>(index), static_cast<int>(scratch_.pool.size()));
     if (distance <= kCandidateRadius) {
@@ -257,7 +261,7 @@ void Generation::build_pool() {
     }
   };
 
-  if (ctx_.travel_map == &map_) {
+  if (ctx_.travel_map == &map_ && ctx_.travel_map_size == map_.size()) {
     if (ctx_.travel_box.empty()) return;
     const int sx = indices.size_x();
     const int x0 = std::max(0, ctx_.travel_box.min_x);
@@ -380,6 +384,7 @@ void Generation::kite() {
   if (ranged_ == nullptr || threats_.empty() || !threats_.front().my_verb) return;
   const Threat& threat = threats_.front();
   const float my_range = threat.my_verb->effective_range;
+  if (my_range <= 0.0f) return;
   rank(Generator::Kite, true, [&](const PoolCell& cell) -> std::optional<float> {
     if (!seen(cell, 0)) return std::nullopt;
     const float distance = cell.cell.distance_to(threat.pawn->position);

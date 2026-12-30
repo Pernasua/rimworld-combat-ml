@@ -25,6 +25,7 @@
 #include "rwsim/data/job_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/sight/gen_sight.hpp"
+#include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/gen_radial.hpp"
 #include "rwsim/world/gen_sight.hpp"
@@ -206,7 +207,7 @@ bool cover_position_from(World& world, Pawn& pawn, Cell from_position, float max
     const Region* pawn_region = region_at(pawn.position, map);
     if (pawn_region == nullptr) {
       // The game dereferences the null region (NullReferenceException).
-      throw std::logic_error("SuppressionUtility.GetCoverPositionFrom: " + describe(pawn) + " stands in no region");
+      throw GameNullReference("SuppressionUtility.GetCoverPositionFrom: " + describe(pawn) + " stands in no region");
     }
     std::vector<const Region*> adjacent;
     pawn_region->for_each_neighbor([&](const Region& region) { adjacent.push_back(&region); });

@@ -113,12 +113,13 @@ bool try_cast_shot(World& world, Thing& caster, const VerbDefinition& definition
   // (the turret pack): the weapon or pack is used up by the burst's last shot,
   // or by a burst that fails after its first shot (ShotsPerBurst for the
   // first, BurstShotCount for the second; a pack has one shot either way).
-  const VerbInstance& verb = detail::verb_instance(world, caster, definition.ref);
+  const VerbInstance* verb = detail::find_verb_instance(caster, definition.ref);
+  if (verb == nullptr) return cast;
   const int burst = verb_class == "Verb_ShootOneUse" ? detail::shots_per_burst(*definition.properties)
                                                      : definition.properties->burst_shot_count;
   if (cast) {
-    if (verb.burst_shots_left <= 1) self_consume(world, definition);
-  } else if (verb.burst_shots_left < burst) {
+    if (verb->burst_shots_left <= 1) self_consume(world, definition);
+  } else if (verb->burst_shots_left < burst) {
     self_consume(world, definition);
   }
   return cast;
@@ -246,7 +247,7 @@ void try_cast_next_burst_shot(World& world, Thing& caster, VerbRef ref) {
       // and ThingWithComps.Notify_UsedWeapon no comp (its ideoligion events
       // are out of scope).
       if (!pawn->spawned) {
-        detail::reset_verb(detail::verb_instance(world, caster, ref));
+        if (VerbInstance* active = detail::find_verb_instance(caster, ref)) detail::reset_verb(*active);
         return;
       }
     }
@@ -255,37 +256,38 @@ void try_cast_next_burst_shot(World& world, Thing& caster, VerbRef ref) {
     }
     if (properties.consume_fuel_per_shot > 0.0f) consume_caster_fuel(world, caster, properties.consume_fuel_per_shot);
   }
-  VerbInstance& verb = detail::verb_instance(world, caster, ref);
+  VerbInstance* verb = detail::find_verb_instance(caster, ref);
+  if (verb == nullptr) return;
   if (cast) {
-    --verb.burst_shots_left;
+    --verb->burst_shots_left;
   } else {
-    verb.burst_shots_left = 0;
+    verb->burst_shots_left = 0;
   }
   // Combat Extended's transpiler (Harmony_Verb_TryCastNextBurstShot) sets
   // neither cooldown on a caster that is no longer spawned, which a riposte
   // that killed it leaves after a failed cast.
   const bool cooldown_allowed =
-      pawn != nullptr && !non_interrupting_self_cast(verb, properties) &&
+      pawn != nullptr && !non_interrupting_self_cast(*verb, properties) &&
       (world.ruleset() != Ruleset::CombatExtended || pawn->spawned);
-  if (verb.burst_shots_left > 0) {
-    verb.ticks_to_next_burst_shot = properties.ticks_between_burst_shots;
+  if (verb->burst_shots_left > 0) {
+    verb->ticks_to_next_burst_shot = properties.ticks_between_burst_shots;
     if (cooldown_allowed) {
       detail::set_stance(world, *pawn,
                          detail::make_busy_stance(world, StanceKind::Cooldown, properties.ticks_between_burst_shots + 1,
-                                                  verb.current_target, ref));
+                                                  verb->current_target, ref));
     }
     return;
   }
-  verb.state = VerbState::Idle;
+  verb->state = VerbState::Idle;
   if (cooldown_allowed) {
     const stats::StatDefOf& defs = stats::StatDefOf::of(world.pack());
     const stats::VerbStats verb_stats(require_stats(world), defs);
     const int cooldown = verb_stats.cooldown_ticks(properties, definition.tool, pawn, definition.equipment);
     detail::set_stance(world, *pawn,
-                       detail::make_busy_stance(world, StanceKind::Cooldown, cooldown, verb.current_target, ref));
+                       detail::make_busy_stance(world, StanceKind::Cooldown, cooldown, verb->current_target, ref));
   }
   // castCompleteCallback is a turret gun's BurstComplete.
-  if (verb.cast_complete_callback) detail::burst_complete(world, *as_building(caster));
+  if (verb->cast_complete_callback) detail::burst_complete(world, *as_building(caster));
   if (properties.consume_fuel_per_burst > 0.0f) consume_caster_fuel(world, caster, properties.consume_fuel_per_burst);
 }
 

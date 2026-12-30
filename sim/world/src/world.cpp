@@ -23,7 +23,8 @@ World::World(std::shared_ptr<const DataPack> pack, std::uint64_t seed) : pack_(s
   }
 }
 
-// The game generates a corpse definition per race after reading the XML.
+// The game generates a corpse definition per race after reading the XML
+// (RimWorld.ThingDefGenerator_Corpses.GenerateCorpseDef).
 const ThingDef& World::corpse_def(const ThingDef& race) {
   auto& def = corpse_defs_[&race];
   if (!def) {
@@ -33,6 +34,28 @@ const ThingDef& World::corpse_def(const ThingDef& race) {
     def->ticker_type = TickerType::Rare;
     def->category = ThingCategory::Item;
     def->stack_limit = 1;
+    if (pack_ != nullptr) {
+      if (const StatDef* max_hp = defs_.max_hit_points) {
+        float hp = max_hp->default_base_value;
+        for (const StatModifier& mod : race.stat_bases) {
+          if (mod.stat == max_hp) {
+            hp = mod.value;
+            break;
+          }
+        }
+        def->stat_bases.push_back(StatModifier{max_hp, hp});
+      }
+      if (const StatDef* flammability = pack_->find<StatDef>("Flammability")) {
+        float value = 0.7f;
+        for (const StatModifier& mod : race.stat_bases) {
+          if (mod.stat == flammability) {
+            value = mod.value;
+            break;
+          }
+        }
+        def->stat_bases.push_back(StatModifier{flammability, value});
+      }
+    }
   }
   return *def;
 }

@@ -128,6 +128,8 @@ void ai_on_equipment_verb_lost(World& world, AiContext& ctx, Pawn& pawn);
 void ai_on_primary_equipped(World& world, AiContext& ctx, Pawn& pawn);
 // MapEvents.Notify_ThingDespawned (thing_despawned): the lord's loss for a pawn.
 void ai_on_thing_despawned(World& world, AiContext& ctx, Thing& thing);
+// CompDevourer.DropPawn (devourer_dropped): restores draft controller state.
+void ai_on_devourer_dropped(World& world, AiContext& ctx, Pawn& victim, bool was_drafted);
 // Pawn_PathFollower.PatherArrived and PatherFailed: the current driver's
 // Notify_PatherArrived and Notify_PatherFailed.
 void ai_on_pather_arrived(World& world, AiContext& ctx, Pawn& pawn);

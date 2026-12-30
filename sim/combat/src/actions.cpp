@@ -56,7 +56,7 @@ bool same_target(LocalTarget a, LocalTarget b) {
 
 int shots_per_burst(const VerbProperties& properties) {
   if (properties.verb_class == "Verb_Shoot" || properties.verb_class == "Verb_ShootOneUse" ||
-      properties.shoots_beam()) {
+      properties.verb_class == "Verb_AbilityShoot" || properties.shoots_beam()) {
     return properties.burst_shot_count;
   }
   return 1;

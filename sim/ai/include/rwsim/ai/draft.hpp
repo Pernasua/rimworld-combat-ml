@@ -10,6 +10,8 @@ class World;
 struct AiContext;
 struct Pawn;
 
+// Whether the pawn has a Pawn_DraftController (player-faction humanlikes).
+bool has_draft_controller(const World& world, const Pawn& pawn);
 // The Pawn_DraftController.Drafted setter: fire at will resets, the destination
 // reservations go when undrafting, the queue clears and a player
 // interruptible job ends; drafting stamps the auto undrafter. Priority work,

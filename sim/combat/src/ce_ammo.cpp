@@ -19,6 +19,7 @@
 #include "rwsim/stats/ce_stat_def_of.hpp"
 #include "rwsim/world/faction.hpp"
 #include "rwsim/world/forbiddable.hpp"
+#include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/gen_place.hpp"
 #include "rwsim/world/listener.hpp"
 #include "rwsim/world/reachability.hpp"
@@ -197,8 +198,8 @@ bool has_ammo(const World& world, const Thing& weapon) {
   const AmmoSetDef* set = props_of(weapon).ammo_set;
   for (const Thing* thing : ammo_list(*inventory)) {
     if (set == nullptr) {
-      throw std::logic_error("CompAmmoUser.HasAmmo of " + describe(weapon) +
-                             " reads an ammo set it has not (the game throws NullReferenceException)");
+      throw GameNullReference("CompAmmoUser.HasAmmo of " + describe(weapon) +
+                              " reads an ammo set it has not");
     }
     for (const AmmoLink& link : set->ammo_types) {
       if (link.ammo == thing->def) return true;
@@ -210,15 +211,13 @@ bool has_ammo(const World& world, const Thing& weapon) {
 bool try_pickup_ammo(World& world, Thing& weapon) {
   Pawn* holder_pawn = holder(weapon);
   if (holder_pawn == nullptr) {
-    throw std::logic_error("CompAmmoUser.TryPickupAmmo of " + describe(weapon) +
-                           ", which no pawn holds (the game's NullReferenceException)");
+    throw GameNullReference("CompAmmoUser.TryPickupAmmo of " + describe(weapon) + ", which no pawn holds");
   }
   Pawn& who = *holder_pawn;
   if (!humanlike(who) || who.in_mental_state()) return false;
   const AmmoSetDef* set = props_of(weapon).ammo_set;
   if (set == nullptr) {
-    throw std::logic_error("CompAmmoUser.TryPickupAmmo of " + describe(weapon) +
-                           " reads an ammo set it has not (the game throws NullReferenceException)");
+    throw GameNullReference("CompAmmoUser.TryPickupAmmo of " + describe(weapon) + " reads an ammo set it has not");
   }
   const Map& map = world.map();
   const ThingsTracker* tracker = map.things_tracker();
@@ -261,8 +260,7 @@ int mags_left(World& world, const Thing& weapon) {
   if (inventory == nullptr) return 0;
   update_inventory(world, *inventory);
   if (props_of(weapon).ammo_set == nullptr) {
-    throw std::logic_error("CompAmmoUser.MagsLeft of " + describe(weapon) +
-                           " reads an ammo set it has not (the game throws NullReferenceException)");
+    throw GameNullReference("CompAmmoUser.MagsLeft of " + describe(weapon) + " reads an ammo set it has not");
   }
   return carried_rounds(weapon);
 }

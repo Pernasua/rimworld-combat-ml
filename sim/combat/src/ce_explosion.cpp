@@ -25,6 +25,7 @@
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/health/health.hpp"
+#include "rwsim/world/cell_indices.hpp"
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/gen_radial.hpp"
 #include "rwsim/world/game_null_reference.hpp"
@@ -582,8 +583,12 @@ void fragment_routines_frame_end(World& world) {
   std::size_t kept = 0;
   for (std::size_t i = 0; i < waiting; ++i) {
     FragmentRoutine routine = routines[i];
-    throw_batch(world, routine);
-    if (routine.left > 0) routines[kept++] = routine;
+    try {
+      throw_batch(world, routine);
+      if (routine.left > 0) routines[kept++] = routine;
+    } catch (const GameNullReference&) {
+    } catch (const GridIndexOutOfRange&) {
+    }
   }
   routines.erase(routines.begin() + static_cast<std::ptrdiff_t>(kept),
                  routines.begin() + static_cast<std::ptrdiff_t>(waiting));

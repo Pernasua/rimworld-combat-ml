@@ -4,6 +4,7 @@
 
 #include "rwsim/ai/anomaly.hpp"
 #include "rwsim/combat/ability.hpp"
+#include "rwsim/combat/combat.hpp"
 #include "rwsim/combat/mech_support.hpp"
 #include "rwsim/combat/projectile.hpp"
 #include "rwsim/combat/resurrection.hpp"
@@ -78,6 +79,7 @@ NativeAttacks native_attacks(World& world, const Pawn& enemy, const Pawn& observ
   row.carrier_reserve = combat::carrier_reserve(enemy);
   row.carrier_ready = combat::ready_reinforcements(world, enemy);
   const ThingDef* shot = nullptr;
+  const AbilityState* shot_ability = nullptr;
   for (const AbilityState* ability : combat::all_abilities_for_reading(enemy)) {
     if (ability->def->def_name == "ResurrectionMech") {
       row.resurrect_charges = ability->resurrection_charges;
@@ -96,6 +98,7 @@ NativeAttacks native_attacks(World& world, const Pawn& enemy, const Pawn& observ
       case NativeAttack::Launch:
         if (!shot || cooldown < row.innate_cooldown) {
           shot = projectile;
+          shot_ability = ability;
           row.innate_range = range;
           row.innate_cooldown = cooldown;
         }
@@ -122,14 +125,15 @@ NativeAttacks native_attacks(World& world, const Pawn& enemy, const Pawn& observ
       case NativeAttack::None: break;
     }
   }
-  if (shot && shot->projectile) {
+  if (shot && shot->projectile && shot_ability != nullptr) {
     const auto& round = *shot->projectile;
     row.innate_shot = true;
     row.innate_radius = round.explosion_radius;
     row.innate_overhead = round.fly_overhead;
     if (round.damage_def && round.damage_def->worker_class != "DamageWorker_Extinguish") {
-      row.innate_damage = static_cast<float>(combat::projectile_damage_amount(world, *shot, nullptr));
-      row.innate_armor_penetration = combat::projectile_armor_penetration(world, *shot, nullptr);
+      const combat::RangedHit hit = combat::ranged_hit(world, shot_ability->def->verb(), nullptr, shot);
+      row.innate_damage = hit.damage;
+      row.innate_armor_penetration = hit.armor_penetration;
     }
   }
   return row;

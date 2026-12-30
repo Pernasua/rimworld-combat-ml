@@ -9,7 +9,10 @@
 #include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/health/health.hpp"
+#include "rwsim/world/gen_grid.hpp"
+#include "rwsim/world/gen_place.hpp"
 #include "rwsim/world/listener.hpp"
+#include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
 #include "rwsim/world/thing_lifecycle.hpp"
 #include "rwsim/world/world.hpp"
@@ -37,7 +40,7 @@ bool revival_pending(const Pawn& pawn) {
   return corpse.spawned && corpse.refusal_due_tick >= 0;
 }
 
-void leave_revivable_corpse(World& world, Pawn& pawn, Cell cell) {
+void leave_revivable_corpse(World& world, Pawn& pawn, Cell cell, bool near) {
   if (!race_props(pawn).has_corpse) return;
   // Colonists use the player's gizmo. Only the AI starts the warmup on its own.
   const bool manual = is_colonist(world, pawn) && (pawn.host_faction == kNoFaction || pawn.is_slave());
@@ -51,7 +54,18 @@ void leave_revivable_corpse(World& world, Pawn& pawn, Cell cell) {
     Rand rand = detail::open_stream(world, pawn, rng::kDeathRefusal);
     corpse.refusal_due_tick = world.tick() + ticks::seconds_to_ticks(rand.range(1.0f, 2.0f));
   }
-  spawn(world, corpse, cell);
+  if (!near) {
+    spawn(world, corpse, cell);
+    return;
+  }
+  if (try_place_thing(world, corpse, cell, ThingPlaceMode::Near)) return;
+  if (cell.in_bounds(world.map().size()) && !gen_grid::impassable(cell, world.map())) {
+    spawn(world, corpse, cell);
+    return;
+  }
+  corpse.inner_pawn = nullptr;
+  pawn.holder = nullptr;
+  destroy(world, corpse);
 }
 
 // ResurrectionUtility.TryResurrect preserves the original pawn and its ID.

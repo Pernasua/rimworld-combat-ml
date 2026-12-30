@@ -112,6 +112,17 @@ struct ArenaLayout {
   std::vector<TaggedThing> tagged_things;
   // The map's things in plan order.
   std::vector<ThingId> things;
+  // Loaded map-file transform state so explicit spec cells and edges follow
+  // MapSpec::dihedral_transform.
+  IntVec2 untransformed_size;
+  int dihedral_transform = 0;
+
+  Cell transform_spec_cell(Cell c) const {
+    return dihedral_transform != 0 ? transform_cell(c, untransformed_size, dihedral_transform) : c;
+  }
+  Rot4 transform_spec_rot(Rot4 rot) const {
+    return dihedral_transform != 0 ? transform_rot(rot, dihedral_transform) : rot;
+  }
 };
 
 // The most rooms one half of the rooms generator holds at the size.

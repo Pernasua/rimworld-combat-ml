@@ -61,7 +61,7 @@ std::vector<TeamPlacement> place_teams(const World& world, const ScenarioSpec& s
     for (const SquadSpec& squad : team.squads) {
       for (const PawnSpec& pawn : squad.pawns) {
         if (!pawn.start_cell) continue;
-        const Cell cell = *pawn.start_cell;
+        const Cell cell = layout.transform_spec_cell(*pawn.start_cell);
         if (!cell.in_bounds(size) || !gen_grid::standable(cell, world.map())) {
           throw std::invalid_argument("start_cell: " + pawn.kind + " needs a standable cell on the map");
         }
@@ -122,7 +122,7 @@ std::vector<TeamPlacement> place_teams(const World& world, const ScenarioSpec& s
       for (int p = 0; p < sizes[t][s]; ++p) {
         const auto index_in_squad = static_cast<std::size_t>(p);
         if (index_in_squad < pawns.size() && pawns[index_in_squad].start_cell) {
-          const Cell cell = *pawns[index_in_squad].start_cell;
+          const Cell cell = layout.transform_spec_cell(*pawns[index_in_squad].start_cell);
           squad.push_back({cell, facing_center(cell, size)});
           continue;
         }
@@ -185,7 +185,13 @@ RaidArrival arrive_raid(const World& world, const RaidSpec& raid, const ArenaLay
                         Rand& rand) {
   const Map& map = world.map();
   const IntVec2 size = map.size();
-  const std::vector<Rot4>& edges = raid.edges.empty() ? layout.attacker_edges : raid.edges;
+  std::vector<Rot4> edges;
+  if (raid.edges.empty()) {
+    edges = layout.attacker_edges;
+  } else {
+    edges.reserve(raid.edges.size());
+    for (const Rot4 edge : raid.edges) edges.push_back(layout.transform_spec_rot(edge));
+  }
   const EntryValidator on_edges = [&](Cell c) {
     return std::ranges::any_of(edges, [&](Rot4 edge) { return on_map_edge(c, size, edge); });
   };

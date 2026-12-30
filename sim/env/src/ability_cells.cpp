@@ -19,6 +19,7 @@
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/gen_radial.hpp"
 #include "rwsim/world/hostility.hpp"
+#include "rwsim/world/invisibility.hpp"
 #include "rwsim/world/lister_things.hpp"
 #include "rwsim/world/mannable.hpp"
 #include "rwsim/world/map.hpp"
@@ -193,9 +194,12 @@ class CellGeneration {
 };
 
 bool CellGeneration::occupied(Cell c) const {
-  for (const Thing* thing : map_.thing_grid().things_at(c)) {
+  for (const Thing* thing : map_.thing_grid().things_list_at(c)) {
     const Pawn* pawn = as_pawn(*thing);
-    if (pawn != nullptr && pawn != &me_ && pawn->spawned && !pawn->downed()) return true;
+    if (pawn != nullptr && pawn != &me_ && pawn->spawned && !pawn->downed() &&
+        !hidden_by_invisibility(world_, me_, *pawn)) {
+      return true;
+    }
   }
   return false;
 }

@@ -41,9 +41,11 @@
 #include "rwsim/data/ability_defs.hpp"
 #include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/data/job_defs.hpp"
+#include "rwsim/data/misc_defs.hpp"
 #include "rwsim/health/drugs.hpp"
 #include "rwsim/health/health.hpp"
 #include "rwsim/health/psychic_entropy.hpp"
+#include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/gas_grid.hpp"
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/path_follower.hpp"
@@ -988,4 +990,47 @@ TEST_CASE("usable: hunter drone, disruptor flare and tox packs expose legal rows
     fight.run(90);
     CHECK(fight.world().map().gas_grid().any_gas(fight.me().position, GasType::ToxGas));
   }
+}
+
+TEST_CASE("usable: a queued null job disables abilities cleanly during observation and mask queries") {
+  Scene scene;
+  Pawn& caster = scene.spawn_human(scene.colony, {8, 10});
+  Pawn& target = scene.spawn_human(scene.pirates, {10, 10});
+  give_psylink(scene.world, caster, 2);
+  const int stun_id = gain(scene.world, caster, "Stun");
+  GeneRecord bloodfeeder;
+  bloodfeeder.def = &scene.pack->get<GeneDef>("Bloodfeeder");
+  caster.genes.push_back(bloodfeeder);
+  GeneRecord hemogen;
+  hemogen.def = &scene.pack->get<GeneDef>("Hemogenic");
+  hemogen.resource_cur = 0.8f;
+  hemogen.resource_max = 1.0f;
+  caster.genes.push_back(hemogen);
+  const int spine_id = gain(scene.world, caster, "PiercingSpine");
+
+  const Usable stun{UsableKind::Ability, stun_id};
+  const Usable spine{UsableKind::Ability, spine_id};
+  REQUIRE(usable_ready(scene.world, caster, stun));
+  REQUIRE(usable_legal(scene.world, caster, stun, LocalTarget(&target)));
+  REQUIRE(usable_ready(scene.world, caster, spine));
+  REQUIRE(usable_legal(scene.world, caster, spine, LocalTarget(&target)));
+
+  caster.ai.job_queue.push_back(QueuedJob{});
+  REQUIRE(caster.ai.job_queue.front().null_job());
+
+  // Direct combat::cast_refusal outside ObserverReads preserves NRE parity.
+  CHECK_THROWS_AS(combat::cast_refusal(scene.world, caster, stun_id, LocalTarget(&target)), GameNullReference);
+
+  // Env usable queries and standalone ObservationBuilder::build must not throw.
+  CHECK(!usable_ready(scene.world, caster, stun));
+  CHECK(!usable_legal(scene.world, caster, stun, LocalTarget(&target)));
+  CHECK(!usable_target_legal(scene.world, caster, stun, LocalTarget(&target)));
+  CHECK(!usable_ready(scene.world, caster, spine));
+  CHECK(!usable_legal(scene.world, caster, spine, LocalTarget(&target)));
+  CHECK(!usable_target_legal(scene.world, caster, spine, LocalTarget(&target)));
+
+  const ObservationSchema& schema = ObservationSchema::v4();
+  Buffers out(schema);
+  scene.builder.build(scene.world, skirmish({&caster}, {&target}), caster, out.view(), nullptr, &schema);
+  CHECK_EQ(scene.builder.mask().kinds[static_cast<int>(ActionKind::UseAbility)], 0);
 }

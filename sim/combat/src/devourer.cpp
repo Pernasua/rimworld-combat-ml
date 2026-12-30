@@ -1,5 +1,7 @@
 #include "rwsim/combat/devourer.hpp"
 
+#include <algorithm>
+
 #include "internal.hpp"
 #include "rwsim/combat/ability.hpp"
 #include "rwsim/combat/combat.hpp"
@@ -9,8 +11,11 @@
 #include "rwsim/data/damage_defs.hpp"
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/thing_defs.hpp"
+#include "rwsim/world/gen_adj.hpp"
+#include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/gen_place.hpp"
 #include "rwsim/world/listener.hpp"
+#include "rwsim/world/map.hpp"
 
 namespace rwsim::combat {
 namespace {
@@ -39,11 +44,11 @@ void consume_on_landing(World& world, Pawn& devourer, Pawn* victim) {
   // CompDevourer.StartDigesting alerts the lord, without injuring the victim on entry.
   if (world.listener != nullptr) world.listener->lord_pawn_damaged(world, *victim, acid_burn(world, devourer, 99.0f));
   const bool drafted = victim->drafted;
-  despawn(world, *victim);
-  victim->holder = &devourer;
   const float seconds = props->body_size_digest_time_curve.evaluate(body_size(*victim));
   const int duration = static_cast<int>(mathf::ceil(seconds * 60.0f));
   devourer.combat.digestion.emplace(victim, 0, duration, drafted);
+  despawn(world, *victim);
+  victim->holder = &devourer;
   if (world.listener != nullptr) world.listener->devourer_swallowed(world, devourer, *victim);
 }
 
@@ -60,13 +65,32 @@ void finish_digestion(World& world, Pawn& devourer, bool rescued) {
   Pawn& victim = *state.victim;
   devourer.combat.digestion.reset();
   victim.holder = nullptr;
-  // The simulator has no corpse objects to drop.
   if (victim.dead()) return;
-  if (!try_drop_spawn(world, victim, devourer.position, ThingPlaceMode::Near)) {
-    spawn(world, victim, devourer.position);
+  const Cell pos = devourer.position_held();
+  const Map& map = world.map();
+  if (!pos.in_bounds(map.size())) return;
+  if (!try_drop_spawn(world, victim, pos, ThingPlaceMode::Near)) {
+    Cell fallback = Cell::invalid();
+    if (gen_grid::standable(pos, map)) {
+      fallback = pos;
+    } else {
+      for (const Cell offset : gen_adj::kAdjacentCells) {
+        const Cell candidate = pos + offset;
+        if (candidate.in_bounds(map.size()) && gen_grid::standable(candidate, map)) {
+          fallback = candidate;
+          break;
+        }
+      }
+    }
+    if (!fallback.is_valid()) return;
+    spawn(world, victim, fallback);
   }
   stun_for(victim, 60);
-  victim.drafted = state.was_drafted;
+  if (world.listener != nullptr) {
+    world.listener->devourer_dropped(world, victim, state.was_drafted);
+  } else {
+    victim.drafted = state.was_drafted;
+  }
 
   // CompDevourer.DigestJobFinished allows the job to finish up to 30 ticks early.
   const auto& props = *devourer.def->comp_properties<CompProperties_Devourer>();
@@ -76,6 +100,12 @@ void finish_digestion(World& world, Pawn& devourer, bool rescued) {
   DamageInfo damage = acid_burn(world, devourer, amount);
   damage.apply_all_damage = true;
   static_cast<void>(take_damage(world, victim, damage));
+}
+
+bool is_being_digested(const World& world, const Pawn& pawn) {
+  return std::ranges::any_of(world.pawns(), [&](const Pawn* other) {
+    return other->combat.digestion.has_value() && other->combat.digestion->victim == &pawn;
+  });
 }
 
 }  // namespace rwsim::combat

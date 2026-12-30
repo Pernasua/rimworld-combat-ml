@@ -59,14 +59,22 @@ class PrioritySorter : public ThinkNode {
       float best = 0.0f;
       int best_index = -1;
       for (std::size_t j = 0; j < working.size(); ++j) {
-        const float priority_j = working[j]->get_priority(world, ctx, pawn);
+        float priority_j = 0.0f;
+        try {
+          priority_j = working[j]->get_priority(world, ctx, pawn);
+        } catch (const GameNullReference&) {
+        }
         if (!(priority_j <= 0.0f) && !(priority_j < min_priority) && priority_j > best) {
           best = priority_j;
           best_index = static_cast<int>(j);
         }
       }
       if (best_index == -1) break;
-      ThinkResult result = working[static_cast<std::size_t>(best_index)]->try_issue_job_package(world, ctx, pawn, params);
+      ThinkResult result = ThinkResult::no_job();
+      try {
+        result = working[static_cast<std::size_t>(best_index)]->try_issue_job_package(world, ctx, pawn, params);
+      } catch (const GameNullReference&) {
+      }
       if (result.is_valid()) return result;
       working.erase(working.begin() + best_index);
     }

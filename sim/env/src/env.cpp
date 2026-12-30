@@ -33,6 +33,7 @@
 #include "rwsim/world/faction.hpp"
 #include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/hostility.hpp"
+#include "rwsim/world/invisibility.hpp"
 #include "rwsim/world/listener.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
@@ -182,9 +183,10 @@ bool is_active_tactical_job(const Pawn& pawn) {
   if (on_gear_job(pawn)) return true;
   if (!pawn.ai.cur_job || pawn.ai.cur_job->def == nullptr) return false;
   const std::string_view name = pawn.ai.cur_job->def->def_name;
-  return name == "TendPatient" || name == "Ingest" || name == "ReloadWeapon" || name == "ReloadTurret" ||
-         name == "Equip" || name == "EquipFromInventory" || name == "TakeInventory" || name == "BeatFire" ||
-         name == "Rescue" || name == "TakeToBed" || name == "CarryToCell";
+  return name == "TendPatient" || name == "Stabilize" || name == "Ingest" || name == "ReloadWeapon" ||
+         name == "ReloadTurret" || name == "Equip" || name == "EquipFromInventory" || name == "TakeInventory" ||
+         name == "BeatFire" || name == "Rescue" || name == "TakeToBed" || name == "CarryToCell" ||
+         name == "CarryDownedPawnDrafted";
 }
 
 }  // namespace
@@ -198,6 +200,7 @@ struct Env::Member {
   TierSettings tier;
   Bot* bot = nullptr;
   bool active = true;
+  bool stunned = false;
   StanceKind last_stance = StanceKind::Mobile;
   ThingId last_melee_threat = kNoThing;
   std::size_t effects = 0;
@@ -257,6 +260,17 @@ class Env::Tap final : public WorldListener {
   void pawn_undowned(World& world, Pawn&) override {
     changed();
     env_.note_activity(world.tick());
+  }
+  void pawn_resurrected(World& world, Pawn& pawn) override {
+    changed();
+    env_.note_activity(world.tick());
+    if (const int m = env_.member_of(pawn.id); m >= 0 && pawn.ai.lord != kNoLord) {
+      const auto team = static_cast<std::size_t>(env_.members_[static_cast<std::size_t>(m)].team);
+      if (team < env_.team_lords_.size() &&
+          std::ranges::find(env_.team_lords_[team], pawn.ai.lord) == env_.team_lords_[team].end()) {
+        env_.team_lords_[team].push_back(pawn.ai.lord);
+      }
+    }
   }
   void pawn_died(World& world, Pawn& pawn, const DamageInfo* dinfo) override {
     changed();
@@ -503,6 +517,7 @@ void Env::build_episode() {
                                 config_.scale_human_skill_with_stats && schema().usables() == UsableSet::V4);
         participant.tactical_tier = member.tier;
         member.active = participant_active(*pawn);
+        member.stunned = member.active && pawn->spawned && pawn->combat.stunner.stunned();
         member.last_stance = pawn->combat.stance.kind;
         member.effects = effect_signature(*pawn);
         cooling_abilities(*pawn, schema().usables(), member.cooling);
@@ -599,10 +614,16 @@ void Env::notify(int member, DecisionEvent event) {
 
 void Env::notify_enemies_of(const Thing& pawn, DecisionEvent event) {
   const World& world = sim_->world();
+  const Pawn* subject = as_pawn(pawn);
   for (Member& member : members_) {
-    if (member.external() && member.active && member.pawn != &pawn && hostile_to(world, *member.pawn, pawn)) {
-      notify(member.index, event);
+    if (!member.external() || !member.active || member.pawn == &pawn || !hostile_to(world, *member.pawn, pawn)) {
+      continue;
     }
+    if (event == DecisionEvent::EnemyEntered && subject != nullptr &&
+        hidden_by_invisibility(world, *member.pawn, *subject)) {
+      continue;
+    }
+    notify(member.index, event);
   }
 }
 
@@ -838,15 +859,19 @@ void Env::after_tick() {
   for (Member& member : members_) {
     Pawn& pawn = *member.pawn;
     const bool active = participant_active(pawn);
+    const bool now_stunned = pawn.combat.stunner.stunned();
     if (active != member.active) {
       member.active = active;
       (active ? result_.became_active : result_.became_inactive).push_back(pawn.id);
       if (active) {
-        notify(member.index, DecisionEvent::GotUp);
+        if (pawn.spawned && !now_stunned) notify(member.index, DecisionEvent::GotUp);
       } else {
         scheduler_.drop_events(member.index);
       }
+    } else if (active && pawn.spawned && member.stunned && !now_stunned) {
+      notify(member.index, DecisionEvent::GotUp);
     }
+    member.stunned = active && pawn.spawned && now_stunned;
     if (!member.external()) continue;
     if (!active) {
       if (pawn.ai.intent.kind == IntentKind::ManTurret) controller_.release(world, ai, pawn);

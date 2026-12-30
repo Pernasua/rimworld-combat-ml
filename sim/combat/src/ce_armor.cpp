@@ -459,7 +459,9 @@ AfterArmor get_after_armor_damage(World& world, const DamageInfo& original, Pawn
             }
           }
           // Enumerable.First throws when nothing matches.
-          if (part_to_hit == nullptr) throw std::logic_error(describe(pawn) + " holds a shield with no left shoulder");
+          if (part_to_hit == nullptr) {
+            throw GameNullReference(describe(pawn) + " holds a shield with no left shoulder");
+          }
         }
         dinfo.hit_part = part_to_hit->index;
         dinfo.amount = dmg_amount;

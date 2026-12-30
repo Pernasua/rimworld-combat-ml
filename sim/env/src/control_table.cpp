@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 
+#include "rwsim/ai/think_tree.hpp"
 #include "rwsim/data/job_defs.hpp"
 #include "rwsim/world/faction.hpp"
 #include "rwsim/world/pawn.hpp"
@@ -26,6 +27,8 @@ bool is_one_of(std::string_view name, std::initializer_list<std::string_view> na
 DutyControl duty_control(const World& world, const Pawn& pawn, const ControlEntry& entry) {
   DutyControl control;
   if (!entry.external()) return control;
+  const ThinkTreeDef* tree = main_think_tree(pawn);
+  if (tree == nullptr || (tree->def_name != "Humanlike" && tree->def_name != "Mechanoid")) return control;
   if (pawn.ai.lord == kNoLord) {
     const Faction* player = world.player_faction();
     if (player == nullptr || pawn.faction != player->id) return control;

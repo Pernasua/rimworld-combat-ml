@@ -97,6 +97,7 @@ struct DecisionContext {
   std::vector<int> travel;
   CellBox travel_box{};
   const Map* travel_map = nullptr;
+  IntVec2 travel_map_size{};
   // The env's observation cache the builders read shared work through, or
   // null to compute everything for this pawn (observation_cache.hpp).
   ObservationCache* cache = nullptr;

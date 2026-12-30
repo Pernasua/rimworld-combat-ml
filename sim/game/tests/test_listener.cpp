@@ -7,7 +7,11 @@
 
 #include "game_fixture.hpp"
 #include "rwsim/ai/pawn_util.hpp"
+#include "rwsim/combat/equipment.hpp"
 #include "rwsim/combat/fire.hpp"
+#include "rwsim/data/body_defs.hpp"
+#include "rwsim/data/damage_defs.hpp"
+#include "rwsim/data/hediff_defs.hpp"
 #include "rwsim/health/health.hpp"
 #include "rwsim/test/test.hpp"
 
@@ -157,4 +161,51 @@ TEST_CASE("a pawn off the map that stands up again idles while despawned and nev
   CHECK(!raider.downed());
   CHECK(!raider.spawned);
   CHECK(Fight::job_name(raider) == "IdleWhileDespawned");
+}
+
+TEST_CASE("destroying covered limbs removes worn shield apparel via Notify_LostBodyPart and clears shield state") {
+  Fight fight(game_test::ce_pack(), {20, 20}, 7);
+  Pawn& defender = fight.spawn_human(fight.colony, Cell(8, 10));
+  Pawn& attacker = fight.spawn_human(fight.pirates, Cell(4, 10));
+  Thing& ballistic = fight.wear(defender, "CE_Apparel_BallisticShield", "Steel");
+  Pawn& belted = fight.spawn_human(fight.colony, Cell(12, 10));
+  Thing& belt = fight.wear(belted, "Apparel_ShieldBelt");
+  belted.combat.shield = ShieldState{belt.id, 1.0f, -1, -9999};
+  fight.sim.start();
+
+  REQUIRE(combat::has_parts_to_wear(defender, *ballistic.def));
+  const DamageDef& cut = fight.pack->get<DamageDef>("Cut");
+  for (const BodyPartRecord* part : health::body(defender).all_parts) {
+    if (part->def->def_name != "Shoulder") continue;
+    if (health::part_is_missing(defender, *part)) continue;
+    DamageInfo sever;
+    sever.def = &cut;
+    sever.amount = 120.0f;
+    sever.armor_penetration = 999.0f;
+    sever.instigator = &attacker;
+    sever.hit_part = part->index;
+    static_cast<void>(combat::take_damage(fight.world, defender, sever));
+  }
+  CHECK(!combat::has_parts_to_wear(defender, *ballistic.def));
+  CHECK(std::ranges::find(defender.apparel, &ballistic) == defender.apparel.end());
+  CHECK(ballistic.holder == nullptr);
+
+  combat::remove_apparel(fight.world, belted, belt);
+  CHECK(!belted.combat.shield.has_value());
+}
+
+TEST_CASE("skirmish resurrection assigns an assault lord even when the faction is not hostile to PlayerColony") {
+  Fight fight({20, 20}, 9);
+  // Outlanders are neutral to PlayerColony and hostile to Pirates.
+  Pawn& guard = fight.spawn_human(fight.outlanders, Cell(6, 10));
+  fight.spawn_human(fight.pirates, Cell(14, 10));
+  health::add_hediff(fight.world, guard, fight.pack->get<HediffDef>("DeathRefusal"));
+  fight.sim.start();
+
+  health::kill(fight.world, guard, nullptr);
+  REQUIRE(guard.dead());
+  for (int i = 0; i < 650 && guard.dead(); ++i) fight.sim.tick();
+  REQUIRE(guard.spawned);
+  REQUIRE(!guard.dead());
+  CHECK(guard.ai.lord != kNoLord);
 }

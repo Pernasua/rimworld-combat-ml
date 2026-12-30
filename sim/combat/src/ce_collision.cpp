@@ -96,8 +96,7 @@ namespace {
 // (fill) standing on the cover of its cell when it is on the map (a sandbag's
 // top), and its shot height that far below the top.
 CollisionVertical stacked_height_range(const World& world, const Thing& thing, const Map* map, Cell cell, float fill,
-                                       float shot_height_offset) {
-  const float height_adjust = 0.0f;
+                                       float shot_height_offset, float height_adjust = 0.0f) {
   float edifice_height = 0.0f;
   if (map != nullptr) {
     const Thing* edifice = gen_grid::get_cover(cell, *map);
@@ -165,18 +164,18 @@ CollisionVertical pawn_collision_vertical(const World& world, const Pawn& pawn, 
                                           bool crouching) {
   float collision_height = collision_body_factors(world, pawn).y;
   const float shot_height_offset = collision_height * (1.0f - kBodyRegionMiddleHeight);
-  // Pawn.Flying (Pawn_FlightTracker) would add 1 to height_adjust; no pawn flies.
+  // Pawn.Flying (Pawn_FlightTracker) shifts the pawn's vertical bounds up by 1m.
+  const float height_adjust = pawn.flight.airborne() ? 1.0f : 0.0f;
   if (crouching) {
     // The minimum height a crouch goes down to, raised to the highest
-    // partial cover around the pawn that is not a plant (height_adjust is
-    // 0: no pawn flies).
+    // partial cover around the pawn that is not a plant, offset by flight height.
     const float crouch_height = mathf::max(kBodyRegionBottomHeight * collision_height,
-                                           highest_partial_cover_around(world, *pawn.map, cell));
+                                           highest_partial_cover_around(world, *pawn.map, cell) - height_adjust);
     // Low enough to stay behind the cover, high enough to shoot over it,
     // never above the body.
     collision_height = mathf::min(collision_height, crouch_height + 0.01f + shot_height_offset);
   }
-  return stacked_height_range(world, pawn, map, cell, collision_height, shot_height_offset);
+  return stacked_height_range(world, pawn, map, cell, collision_height, shot_height_offset, height_adjust);
 }
 
 Bounds bounds_for(const World& world, const Thing* thing) {

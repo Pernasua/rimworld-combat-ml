@@ -453,7 +453,9 @@ ScenarioInstance build_scenario(game::Simulation& sim, const ScenarioSpec& sourc
   const IntVec2 map_size = world.map().size();
   for (const TeamSpec& team : spec.teams) {
     for (const SquadSpec& squad : team.squads) {
-      if (squad.stage_cell.has_value() && !squad.stage_cell->in_bounds(map_size)) {
+      if (!squad.stage_cell.has_value()) continue;
+      const Cell stage = instance.layout.transform_spec_cell(*squad.stage_cell);
+      if (!stage.in_bounds(map_size)) {
         throw std::invalid_argument(spec.name + ": the stage cell (" + std::to_string(squad.stage_cell->x) + ", " +
                                     std::to_string(squad.stage_cell->z) + ") is off the map");
       }
@@ -659,8 +661,11 @@ ScenarioInstance build_scenario(game::Simulation& sim, const ScenarioSpec& sourc
     const Faction& faction = *factions[t];
     if (team_spec.side == TeamSide::Edge) {
       const SquadSpec& first = team_spec.squads[0];
+      const std::optional<Cell> stage = first.stage_cell.has_value()
+                                            ? std::optional<Cell>(instance.layout.transform_spec_cell(*first.stage_cell))
+                                            : std::nullopt;
       make_raid_lords(world, sim.ai(), *strategy_of(first.lord), faction, raid_pawns, instance.raid->pawn_groups,
-                      spec.raid->can_timeout_or_flee, first.stage_cell, lord_rand);
+                      spec.raid->can_timeout_or_flee, stage, lord_rand);
       for (std::size_t s = 0; s < team_spec.squads.size(); ++s) {
         if (team_spec.squads[s].lord != SquadLord::ManTurrets) continue;
         make_lord(world, sim.ai(), faction, std::make_unique<LordJob_ManTurrets>(), pawns[t][s]);
@@ -675,10 +680,14 @@ ScenarioInstance build_scenario(game::Simulation& sim, const ScenarioSpec& sourc
       switch (squad.lord) {
         case SquadLord::None: break;
         case SquadLord::AssaultColony:
-        case SquadLord::StageThenAttack:
-          make_raid_lords(world, sim.ai(), *strategy_of(squad.lord), faction, members, {}, true, squad.stage_cell,
-                          lord_rand);
+        case SquadLord::StageThenAttack: {
+          const std::optional<Cell> stage =
+              squad.stage_cell.has_value()
+                  ? std::optional<Cell>(instance.layout.transform_spec_cell(*squad.stage_cell))
+                  : std::nullopt;
+          make_raid_lords(world, sim.ai(), *strategy_of(squad.lord), faction, members, {}, true, stage, lord_rand);
           break;
+        }
         case SquadLord::DefendPoint:
           out.defend_point = team_spec.side == TeamSide::Defender && instance.layout.colony_center.is_valid()
                                  ? instance.layout.colony_center

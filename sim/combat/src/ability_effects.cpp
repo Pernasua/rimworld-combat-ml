@@ -3,6 +3,7 @@
 // Caster and target state belong to the corresponding combat systems.
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <optional>
 #include <stdexcept>
@@ -12,6 +13,7 @@
 #include "ability_internal.hpp"
 #include "ce_internal.hpp"
 #include "rwsim/combat/ce_collision.hpp"
+#include "rwsim/combat/ce_explosion.hpp"
 #include "rwsim/combat/ce_projectile.hpp"
 #include "rwsim/combat/ce_trajectory.hpp"
 #include "rwsim/combat/combat.hpp"
@@ -395,15 +397,16 @@ float ability_hemogen_cost(const AbilityDef& def) {
 // CompAbilityEffect_HemogenCost.TotalHemogenCostOfQueuedAbilities: the
 // hemogen cost of the ability whose verb the current job uses, then of each
 // queued job's (every ability verb is a Verb_CastAbility).
-float total_hemogen_cost_of_queued_abilities(const Pawn& caster) {
+float total_hemogen_cost_of_queued_abilities(const World& world, const Pawn& caster) {
   const auto cost_of = [&](const Job& job) {
     const AbilityState* ability = ability_of_verb(caster, job.verb_to_use);
     return ability != nullptr ? ability_hemogen_cost(*ability->def) : 0.0f;
   };
   float total = caster.ai.cur_job ? cost_of(*caster.ai.cur_job) : 0.0f;
   for (const QueuedJob& queued : caster.ai.job_queue) {
-    // A queued null job's read raises the game's NullReferenceException.
+    // A queued null job's read raises the game's NullReferenceException outside observer queries.
     if (queued.null_job()) {
+      if (world.observer_reads()) return std::numeric_limits<float>::infinity();
       throw GameNullReference("CompAbilityEffect_HemogenCost.TotalHemogenCostOfQueuedAbilities, a queued null job");
     }
     total += cost_of(queued.job);
@@ -637,8 +640,8 @@ bool comp_gizmo_disabled(const World& world, const Pawn& caster, const AbilityCo
     const float cost = props_as<CompProperties_AbilityHemogenCost>(props).hemogen_cost;
     const GeneRecord* hemogen = health::hemogen_gene(caster);
     if (hemogen == nullptr || hemogen->resource_cur < cost) return true;
-    const float total = cost + total_hemogen_cost_of_queued_abilities(caster);
-    return cost > kFloatEpsilon && total > hemogen->resource_cur;
+    const float total = cost + total_hemogen_cost_of_queued_abilities(world, caster);
+    return !std::isfinite(total) || (cost > kFloatEpsilon && total > hemogen->resource_cur);
   }
   if (props.comp == AbilityCompClass::RequiresCapacity) {
     // CompAbility_RequiresCapacity.GizmoDisabled: the caster is not capable
@@ -957,7 +960,13 @@ void effect_apply(World& world, Pawn& caster, AbilityState& ability, const Abili
       params.radius = explosion.explosion_radius;
       const auto* extended = props.as<CompProperties_AbilityExplosionCE>();
       if (extended && extended->ignore_self) params.ignored_things.push_back(&caster);
-      do_explosion(world, params);
+      if (world.ruleset() == Ruleset::CombatExtended) {
+        ce::CeExplosionParams ce_params;
+        static_cast<ExplosionParams&>(ce_params) = std::move(params);
+        ce::do_explosion(world, ce_params);
+      } else {
+        do_explosion(world, params);
+      }
       return;
     }
     case AbilityCompClass::Flashstorm:

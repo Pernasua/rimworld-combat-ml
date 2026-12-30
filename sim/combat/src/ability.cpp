@@ -71,27 +71,31 @@ const AbilityState* psycast_of_job(const Pawn& pawn, const Job& job) {
 }
 
 // A queued job's Job, whose members the game reads; a queued null job's
-// read raises its NullReferenceException.
-const Job& queued_job(const QueuedJob& queued, const char* reader) {
-  if (queued.null_job()) throw GameNullReference(std::string(reader) + ", a queued null job");
-  return queued.job;
+// read raises its NullReferenceException outside observer queries.
+const Job* queued_job(const World& world, const QueuedJob& queued, const char* reader) {
+  if (queued.null_job()) {
+    if (world.observer_reads()) return nullptr;
+    throw GameNullReference(std::string(reader) + ", a queued null job");
+  }
+  return &queued.job;
 }
 
 // PsycastUtility.TotalEntropyFromQueuedPsycasts and
 // TotalPsyfocusCostOfQueuedPsycasts: the current job's and the queue's.
-float total_entropy_from_queued_psycasts(const Pawn& pawn) {
+float total_entropy_from_queued_psycasts(const World& world, const Pawn& pawn) {
   float total = 0.0f;
   if (pawn.ai.cur_job) {
     if (const AbilityState* psycast = psycast_of_job(pawn, *pawn.ai.cur_job)) total = psycast->def->entropy_gain();
   }
   for (const QueuedJob& queued : pawn.ai.job_queue) {
-    const Job& job = queued_job(queued, "PsycastUtility.TotalEntropyFromQueuedPsycasts");
-    if (const AbilityState* psycast = psycast_of_job(pawn, job)) total += psycast->def->entropy_gain();
+    const Job* job = queued_job(world, queued, "PsycastUtility.TotalEntropyFromQueuedPsycasts");
+    if (job == nullptr) return std::numeric_limits<float>::infinity();
+    if (const AbilityState* psycast = psycast_of_job(pawn, *job)) total += psycast->def->entropy_gain();
   }
   return total;
 }
 
-float total_psyfocus_cost_of_queued_psycasts(const Pawn& pawn) {
+float total_psyfocus_cost_of_queued_psycasts(const World& world, const Pawn& pawn) {
   float total = 0.0f;
   if (pawn.ai.cur_job) {
     if (const AbilityState* psycast = psycast_of_job(pawn, *pawn.ai.cur_job)) {
@@ -99,9 +103,10 @@ float total_psyfocus_cost_of_queued_psycasts(const Pawn& pawn) {
     }
   }
   for (const QueuedJob& queued : pawn.ai.job_queue) {
-    static_cast<void>(queued_job(queued, "PsycastUtility.TotalPsyfocusCostOfQueuedPsycasts"));
-    if (const AbilityState* psycast = psycast_of_job(pawn, queued.job)) {
-      total += final_psyfocus_cost(*psycast, queued.job.target_a);
+    const Job* job = queued_job(world, queued, "PsycastUtility.TotalPsyfocusCostOfQueuedPsycasts");
+    if (job == nullptr) return std::numeric_limits<float>::infinity();
+    if (const AbilityState* psycast = psycast_of_job(pawn, *job)) {
+      total += final_psyfocus_cost(*psycast, job->target_a);
     }
   }
   return total;
@@ -718,7 +723,8 @@ bool can_queue_cast(const World& world, const Pawn& pawn, const AbilityState& ab
   };
   if (pawn.ai.cur_job && !counts(*pawn.ai.cur_job)) return false;
   for (const QueuedJob& queued : pawn.ai.job_queue) {
-    if (!counts(queued_job(queued, "Ability.CanQueueCast"))) return false;
+    const Job* job = queued_job(world, queued, "Ability.CanQueueCast");
+    if (job == nullptr || !counts(*job)) return false;
   }
   return true;
 }
@@ -831,6 +837,7 @@ bool activate(World& world, Pawn& pawn, AbilityState& ability, LocalTarget targe
   if (def.comps.empty()) return true;
   for (const Poly<AbilityCompProperties>& comp : def.comps) detail::require_modelled_comp(def, *comp);
   AbilityState* self = find_ability(pawn, id);
+  if (self == nullptr) return true;
   for (const LocalTarget& affected : affected_targets(world, pawn, *self, target)) {
     // Psycast.ApplyEffects: a target the psycast cannot reach shows the
     // immune mote instead.
@@ -954,13 +961,17 @@ CastRefusal validate_target(World& world, Pawn& pawn, const AbilityState& abilit
   }
   if (health::psychic_sensitivity(world, pawn) < kFloatEpsilon) return CastRefusal::PsychicallyDeaf;
   const AbilityDef& def = *ability.def;
-  if (def.entropy_gain() > kFloatEpsilon &&
-      health::would_overflow_entropy(world, pawn, def.entropy_gain() + total_entropy_from_queued_psycasts(pawn))) {
-    return CastRefusal::NeuralHeatLimit;
+  if (def.entropy_gain() > kFloatEpsilon) {
+    const float queued_entropy = total_entropy_from_queued_psycasts(world, pawn);
+    if (!std::isfinite(queued_entropy) ||
+        health::would_overflow_entropy(world, pawn, def.entropy_gain() + queued_entropy)) {
+      return CastRefusal::NeuralHeatLimit;
+    }
   }
   const float cost = final_psyfocus_cost(ability, target);
-  const float total = cost + total_psyfocus_cost_of_queued_psycasts(pawn);
-  if (cost > kFloatEpsilon && total > health::current_psyfocus(pawn) + health::kPsyfocusCostTolerance) {
+  const float total = cost + total_psyfocus_cost_of_queued_psycasts(world, pawn);
+  if (!std::isfinite(total) ||
+      (cost > kFloatEpsilon && total > health::current_psyfocus(pawn) + health::kPsyfocusCostTolerance)) {
     return CastRefusal::NotEnoughPsyfocus;
   }
   return CastRefusal::None;
@@ -987,15 +998,18 @@ CastRefusal cast_refusal(World& world, Pawn& pawn, int ability_id, LocalTarget t
   if (def.is_psycast()) {
     // Psycast.GizmoDisabled.
     if (health::psychic_sensitivity(world, pawn) < kFloatEpsilon) return CastRefusal::PsychicallyDeaf;
-    const float queued_cost = total_psyfocus_cost_of_queued_psycasts(pawn);
+    const float queued_cost = total_psyfocus_cost_of_queued_psycasts(world, pawn);
     if (def.level > 0 && health::psylink_level(pawn) < def.level) return CastRefusal::PsylinkLevelTooLow;
     if (def.psyfocus_cost() + queued_cost > health::current_psyfocus(pawn) + health::kPsyfocusCostTolerance) {
       return CastRefusal::NotEnoughPsyfocus;
     }
     if (def.level > health::max_ability_level(pawn)) return CastRefusal::PsyfocusBandTooLow;
-    if (def.entropy_gain() > kFloatEpsilon &&
-        health::would_overflow_entropy(world, pawn, def.entropy_gain() + total_entropy_from_queued_psycasts(pawn))) {
-      return CastRefusal::NeuralHeatLimit;
+    if (def.entropy_gain() > kFloatEpsilon) {
+      const float queued_entropy = total_entropy_from_queued_psycasts(world, pawn);
+      if (!std::isfinite(queued_entropy) ||
+          health::would_overflow_entropy(world, pawn, def.entropy_gain() + queued_entropy)) {
+        return CastRefusal::NeuralHeatLimit;
+      }
     }
   }
   // Ability.GizmoDisabled. The lord's AbilityAllowed binds only ritual lords;
@@ -1008,7 +1022,7 @@ CastRefusal cast_refusal(World& world, Pawn& pawn, int ability_id, LocalTarget t
   for (const Poly<AbilityCompProperties>& comp : def.comps) {
     if (detail::comp_gizmo_disabled(world, pawn, *comp)) return CastRefusal::CompDisabled;
   }
-  if (!can_cast(world, pawn, ability)) return CastRefusal::CannotCast;
+  if (ability.verb.state == VerbState::Bursting || !can_cast(world, pawn, ability)) return CastRefusal::CannotCast;
   if (is_baby(pawn)) return CastRefusal::CasterUnable;
   if (deathresting(world, pawn)) return CastRefusal::Deathresting;
   if (def.caster_must_be_capable_of_violence && work_tag_is_disabled(pawn, WorkTags::Violent)) {

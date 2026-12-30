@@ -439,4 +439,20 @@ TEST_CASE("native attacks: the observer can tell whether a devourer can eat them
   CHECK_EQ(read("innate_shot"), 0.0f);
 }
 
+TEST_CASE("native attacks: v4_ce_dlc innate_armor_penetration reports CE mm RHA matching ranged_hit") {
+  Scene scene({30, 20}, 7, ce_pack());
+  Pawn& observer = scene.spawn_human(scene.colony, {5, 10});
+  Pawn& gorehulk = spawn_kind(scene, "Gorehulk", {10, 10});
+  const AbilityState* ability = combat::get_ability(gorehulk, *gorehulk.kind_def->abilities.front());
+  REQUIRE(ability != nullptr);
+  const combat::RangedHit hit =
+      combat::ranged_hit(scene.world, ability->def->verb(), nullptr, ability->def->verb().default_projectile);
+  REQUIRE(hit.armor_penetration > 1.0f);
+  CHECK_NEAR(enemy_field(scene, observer, gorehulk, "innate_damage"),
+             enemy_field(scene, observer, gorehulk, "weapon_damage"), 1e-6f);
+  CHECK_NEAR(enemy_field(scene, observer, gorehulk, "innate_armor_penetration"),
+             enemy_field(scene, observer, gorehulk, "weapon_armor_penetration"), 1e-6f);
+  CHECK(enemy_field(scene, observer, gorehulk, "innate_armor_penetration") > 1.0f);
+}
+
 }  // namespace rwsim::env_test

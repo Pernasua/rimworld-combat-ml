@@ -117,7 +117,10 @@ float StatMemo::stat_value_ability(const AbilityDef& def, const StatDef& stat, c
 }
 
 void StatMemo::drop() {
-  ++generation_;
+  if (++generation_ == 0u) {
+    for (Slot& slot : slots_) slot.generation = 0u;
+    generation_ = 1u;
+  }
   size_ = 0;
 }
 

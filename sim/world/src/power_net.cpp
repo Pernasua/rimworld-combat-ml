@@ -228,11 +228,12 @@ void PowerGrid::building_despawned(Building& building) {
   if (building.power->properties->transmits_power) transmitters_changed_ = true;
 }
 
-Building* PowerGrid::first_connecting_transmitter(const Building& connector) const {
+Building* PowerGrid::first_connecting_transmitter(const Building& connector, bool require_power_source) const {
   // PowerNetManager.TryCreateNetAt registers the new net's transmitters in
   // traversal order, before queued connectors get their nearest-wire search.
   const CellRect footprint = gen_adj::occupied_rect(connector);
   for (const PowerNet& net : nets_) {
+    if (require_power_source && !net.has_power_source_) continue;
     for (Building* transmitter : net.transmitters_) {
       if (transmitter->def->building && !transmitter->def->building->allow_wire_connection) continue;
       if (gen_adj::occupied_rect(*transmitter).expanded_by(kConnectorReach).overlaps(footprint)) {
@@ -243,7 +244,7 @@ Building* PowerGrid::first_connecting_transmitter(const Building& connector) con
   return nullptr;
 }
 
-Building* PowerGrid::closest_transmitter(const Building& connector) const {
+Building* PowerGrid::closest_transmitter(const Building& connector, bool require_power_source) const {
   Cell position = connector.position;
   if (connector.def->building->is_attachment) {
     position = position + connector.rotation.facing_cell();
@@ -255,7 +256,11 @@ Building* PowerGrid::closest_transmitter(const Building& connector) const {
     for (Thing* thing : gen_grid::get_thing_list(cell, map_)) {
       Building* building = as_building(*thing);
       if (building == nullptr || !transmits(*building)) continue;
-      if (!building->def->building->allow_wire_connection) continue;
+      if (building->def->building && !building->def->building->allow_wire_connection) continue;
+      if (require_power_source) {
+        const int net_idx = building->power->net_index;
+        if (net_idx < 0 || !nets_[static_cast<std::size_t>(net_idx)].has_power_source_) continue;
+      }
       const int distance = position.distance_to_squared(building->position);
       if (closest == nullptr || distance < best_distance) {
         closest = building;
@@ -272,11 +277,17 @@ void PowerGrid::update_connections() {
   nets_.clear();
   for (Building* building : buildings_) building->power->net_index = -1;
 
+  const auto is_power_source = [](const Building& building) {
+    const auto& props = *building.power->properties;
+    return props.is_producer() || props.is_battery();
+  };
+
   for (Building* root : buildings_) {
     if (root->power->net_index >= 0 || !transmits(*root)) continue;
     const int index = static_cast<int>(nets_.size());
     PowerNet& net = nets_.emplace_back();
     root->power->net_index = index;
+    net.has_power_source_ = is_power_source(*root);
     net.transmitters_.push_back(root);
     for (std::size_t i = 0; i < net.transmitters_.size(); ++i) {
       for (const Cell cell : gen_adj::cells_adjacent_cardinal(*net.transmitters_[i])) {
@@ -285,8 +296,8 @@ void PowerGrid::update_connections() {
           Building* neighbor = as_building(*thing);
           if (neighbor == nullptr || !transmits(*neighbor) || neighbor->power->net_index >= 0) continue;
           neighbor->power->net_index = index;
+          net.has_power_source_ = net.has_power_source_ || is_power_source(*neighbor);
           net.transmitters_.push_back(neighbor);
-          break;
         }
       }
     }
@@ -295,14 +306,30 @@ void PowerGrid::update_connections() {
   for (Building* building : buildings_) {
     BuildingPowerState& power = *building->power;
     if (is_connector(*building)) {
-      if (power.connection != nullptr && power.connection->power->net_index < 0) {
+      const bool valid_connection =
+          power.connection != nullptr && power.connection->power->net_index >= 0 &&
+          (!power.connection->def->building || power.connection->def->building->allow_wire_connection) &&
+          gen_adj::occupied_rect(*power.connection)
+              .expanded_by(kConnectorReach)
+              .overlaps(gen_adj::occupied_rect(*building));
+      if (power.connection != nullptr && !valid_connection) {
         power.connection = nullptr;
         if (map_.world().simulate_power_nets && building->power_on) set_power_on(*building, false);
       }
-      if (power.connection == nullptr && transmitters_changed_) {
-        power.connection = first_connecting_transmitter(*building);
+      if (power.connection != nullptr && transmitters_changed_ &&
+          !nets_[static_cast<std::size_t>(power.connection->power->net_index)].has_power_source_) {
+        if (Building* powered = first_connecting_transmitter(*building, true)) {
+          power.connection = powered;
+        }
       }
-      if (power.connection == nullptr) power.connection = closest_transmitter(*building);
+      if (power.connection == nullptr && transmitters_changed_) {
+        power.connection = first_connecting_transmitter(*building, true);
+        if (power.connection == nullptr) power.connection = first_connecting_transmitter(*building, false);
+      }
+      if (power.connection == nullptr) {
+        power.connection = closest_transmitter(*building, true);
+        if (power.connection == nullptr) power.connection = closest_transmitter(*building, false);
+      }
       if (power.connection != nullptr) power.net_index = power.connection->power->net_index;
     }
     if (power.net_index < 0) {
@@ -310,6 +337,7 @@ void PowerGrid::update_connections() {
       continue;
     }
     PowerNet& net = nets_[static_cast<std::size_t>(power.net_index)];
+    if (is_power_source(*building)) net.has_power_source_ = true;
     if (building->power_on) net.traders_.push_back(building);
     if (power.properties->is_battery()) net.batteries_.push_back(building);
     if (power.properties->is_consumer()) net.consumers_.push_back(building);

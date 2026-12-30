@@ -58,14 +58,29 @@ std::vector<Building*> path_blockers(const DecisionContext& ctx) {
   // answer as a fresh search would on a map without doors (only a door's
   // FreePassage changes without clearing it).
   if (!ctx.can_act || !any_blocking_edifice(ctx.map())) return blockers;
-  const TraverseParms parms =
+  const TraverseParms bash_parms =
       TraverseParms::for_pawn(*ctx.world, *ctx.pawn, Danger::Deadly, TraverseMode::PassAllDestroyableThings);
-  for (const Cell objective : ctx.objective_cells()) {
+  const auto add_blocker_to = [&](LocalTarget target) {
     const std::optional<PawnPath> path =
-        find_path_now(ctx.map(), ctx.pawn->position, LocalTarget(objective), PathEndMode::OnCell, parms);
-    if (!path) continue;
+        find_path_now(ctx.map(), ctx.pawn->position, target, PathEndMode::OnCell, bash_parms);
+    if (!path) return;
     Building* blocker = first_blocking_building(ctx.map(), *path, *ctx.pawn);
     if (blocker != nullptr && std::ranges::find(blockers, blocker) == blockers.end()) blockers.push_back(blocker);
+  };
+  for (const Cell objective : ctx.objective_cells()) {
+    add_blocker_to(LocalTarget(objective));
+  }
+  if (!ctx.enemies.empty()) {
+    const TraverseParms walk_parms =
+        TraverseParms::for_pawn(*ctx.world, *ctx.pawn, Danger::Deadly, TraverseMode::ByPawn);
+    for (const Pawn* enemy : ctx.enemies) {
+      if (!attack_target_available(*ctx.world, *enemy)) continue;
+      if (!ctx.map().reachability().can_reach(ctx.pawn->position, LocalTarget(enemy->position), PathEndMode::OnCell,
+                                              walk_parms)) {
+        add_blocker_to(LocalTarget(enemy->position));
+        break;
+      }
+    }
   }
   return blockers;
 }
