@@ -663,7 +663,7 @@ weapons on the ground:
 | --- | --- | --- | --- |
 | `is_weapon_switch` | ability | flag | the row switches to a weapon the pawn carries |
 | `is_weapon_pickup` | ability | flag | the row is the Equip order on a weapon on the ground |
-| `is_pickup_to_inventory` | ability | flag | the row is Combat Extended's pick-up into the inventory |
+| `is_pickup_to_inventory` | ability | flag | the row picks up a spare through Combat Extended or Simple Sidearms |
 | `generators_v4` | ability_cell | multi_hot | `weapon`: the generators v4 adds, after v2's `generators`, whose ten columns stay; the `weapon` generator proposes the cells weapons lie on that walking reaches, nearest first |
 | `has_weapon` | ability_cell | flag | a weapon (an item with CompEquippable) lies on the cell |
 | `weapon_ranged` | both | flag | the weapon is ranged (ThingDef.IsRangedWeapon): the switch's carried weapon on an ability row, the cell's weapon on an ability cell row |
@@ -747,7 +747,7 @@ orders (ai/equip.hpp), each a Use ability row its own query masks:
 | --- | --- | --- | --- |
 | switch, one per carried weapon (`is_weapon_switch`) | `self` | the pawn itself | ai's `switch_weapon_refusal`; `order_switch_weapon` |
 | pick-up (`is_weapon_pickup`) | `cell` | the ability cell rows a weapon lies on | ai's `equip_refusal`; `order_equip` |
-| pick-up into the inventory (`is_pickup_to_inventory`), Combat Extended | `cell` | the same | ai's `pick_up_refusal`; `order_pick_up` |
+| inventory pickup (`is_pickup_to_inventory`), CE or Simple Sidearms | `cell` | the same | ai's `pick_up_refusal` and `order_pick_up` |
 
 - **Switch**: a row for each weapon the pawn's inventory holds, in its
   order, showing that weapon. Under the vanilla ruleset the gear tab has no
@@ -760,6 +760,10 @@ orders (ai/equip.hpp), each a Use ability row its own query masks:
   Extended it is the gear tab's Equip, CompInventory.TrySwitchToWeapon: the
   pawn's jobs stop, the held gun goes into the inventory when it fits, else
   to the ground, and the carried weapon is equipped at once.
+  With [Simple Sidearms](scenario.md#simple-sidearms-and-run-and-gun)
+  enabled, either ruleset uses the immediate inventory swap and preserves
+  the ongoing job when drawing another gun. CE masks a switch if it would
+  immediately stow the chosen gun for lack of compatible ammunition.
 - **Pick-up** (FloatMenuOptionProvider_Equip): listed when a weapon lies on
   the map; its targets are the cells of the `weapon` ability cell generator.
   The order unforbids the weapon (forbidden is no refusal: the option sets
@@ -767,12 +771,11 @@ orders (ai/equip.hpp), each a Use ability row its own query masks:
   weapon where the pawn stands. Refused for a weapon biocoded for another
   pawn, a burning one, one the pawn cannot reach, or a pawn incapable of
   violence, of shooting (a gun) or of manipulation.
-- **Pick-up into the inventory** (Combat Extended's
-  FloatMenuOptionProvider_PickUp, Pick up one): listed under Combat Extended
-  beside the pick-up; TakeInventory of one, refused when CompInventory has no
-  room (CanFitInInventory). The vanilla order takes no weapon on the
-  player's home map (PawnUtility.CanPickUp: only medicine and drugs), and
-  the fight's map is the home map, so a vanilla decision lists no such row.
+- **Inventory pickup** walks to the weapon and takes one without replacing
+  the primary. CE uses its own weight and bulk limits. With Simple Sidearms
+  on the vanilla ruleset, the Basic preset checks available slots, single
+  weapon weight and free carrying capacity. Vanilla alone offers no such
+  pickup on the home map.
 
 v2 and v3_ce list none of them, and their bytes do not move: the weapon
 generator runs only for a pick-up row.

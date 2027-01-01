@@ -442,6 +442,62 @@ that uses them by its strict unknown-key rule, naming the field.
 | `update_rate_ticks` | 1 | 1 to 15, Thing.UpdateRateTicks |
 | `difficulty` | `Rough` | a DifficultyDef |
 | `threat_scale` | 1 | positive; multiplies the squads' points |
+| `simple_sidearms` | `false` | enable Simple Sidearms combat rules and backup weapon generation |
+| `run_and_gun` | `false` | allow moving fire for both teams |
+
+### Simple Sidearms and Run and Gun
+
+These switches work independently with vanilla and Combat Extended. Add
+either or both to the scenario's existing `options` object.
+
+```json
+{"simple_sidearms": true, "run_and_gun": true}
+```
+
+For a repeatable loadout, give a pawn specific weapons.
+
+```json
+{
+  "kind": "Colonist",
+  "weapon": "Gun_SniperRifle",
+  "sidearms": ["Gun_Autopistol", {"def": "MeleeWeapon_Knife", "stuff": "Steel"}]
+}
+```
+
+**Simple Sidearms** uses the Basic preset. Omit `sidearms` to keep
+generated backups, or set it to `[]` to remove them. Eligible pawns roll
+once. The first attempt requires a roll below 50%, the second below 25%.
+Weapon tags, price, material, traits and carrying limits narrow the choices.
+The primary counts toward the three slots and the limit of two per kind.
+A standard adult can pick up a melee weapon under 1.9 kg or a gun under
+2.7 kg. The limits scale with carrying capacity. Explicit loadouts can
+exceed those limits.
+
+- A weapon switch stows the held item and draws the chosen one immediately.
+  A drafted choice stays selected until undrafting.
+- A melee order can draw a blade. On a vanilla melee swing, the defender
+  can also switch and may drop the old weapon. Recovery depends on the
+  higher of Shooting and Melee. CE's own melee verb skips that reaction.
+- A vanilla shooter can pick a better gun for the distance during early
+  aim. A spent one-use launcher can be replaced from inventory. A drafted
+  pawn waiting between attacks also checks its preference every 100 ticks,
+  comparing passions first and skills second.
+- CE retains its own inventory, reload and attack rules. Explicitly listed
+  spare guns start loaded. A gun added by Simple Sidearms receives no extra
+  ammunition. CE can stow an empty gun drawn by an automatic preference
+  check. A controller cannot order that draw without compatible rounds.
+
+**Run and Gun** assumes the toggle is on for both teams. A drafted colonist
+or a non-colonist with a ranged weapon checks for a visible threat every
+ten ticks during a move. Hold fire suppresses the scan. The pawn keeps
+moving during aim and cooldown, and a new move can preserve the shot.
+While shooting on the move, movement costs 10% more ticks with a light
+weapon and 40% more at 3.4 kg or above, rounded down. Vanilla weapon
+accuracy is multiplied by 0.9. CE uses its own firing calculation.
+
+These rules cover combat. Custom presets, the weapon management UI,
+out-of-combat retrieval and saved loadouts are outside the simulator.
+The [weapon actions](formats.md) keep their existing observation layouts.
 
 ### Owners of map structures
 
