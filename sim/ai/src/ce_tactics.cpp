@@ -791,50 +791,6 @@ std::vector<std::unique_ptr<Toil>> JobDriver_AttackOpportunistic::attack_static(
   return toils;
 }
 
-}  // namespace rwsim
-
-namespace rwsim {
-
-namespace {
-
-// Toils_Haul.ErrorCheckForCarry: a stack that is not spawned or has no count
-// ends the job Incompletable (the game logs a message).
-bool error_check_for_carry(World& world, AiContext& ctx, Pawn& pawn, const Thing& thing) {
-  if (!thing.spawned || thing.stack_count == 0) {
-    end_current_job(world, ctx, pawn, JobCondition::Incompletable);
-    return true;
-  }
-  return false;
-}
-
-}  // namespace
-
-// ---- JobDriver_TakeInventory -------------------------------------------------------------------
-
-std::vector<std::unique_ptr<Toil>> JobDriver_TakeInventory::make_new_toils() {
-  add_end_condition(fail_on_destroyed_or_null(*this, TargetIndex::A));
-  // checkEncumbrance is false for every job the sim makes.
-  std::vector<std::unique_ptr<Toil>> toils;
-  // StartPath to touch the stack, failing once it is despawned or forbidden
-  // to the pawn (FailOnDespawnedNullOrForbidden).
-  auto go = toils::goto_thing(*this, TargetIndex::A, PathEndMode::ClosestTouch);
-  go->add_end_condition(fail_on_forbidden(*this, TargetIndex::A));
-  toils.push_back(std::move(go));
-  // takeInventoryDelay is 0 for every job the sim makes.
-  toils.push_back(toils::do_action([this] {
-    Thing& thing = *job().target_a.thing;
-    if (error_check_for_carry(world_, ctx_, pawn_, thing)) return;
-    const int num = mathf::min(job().count, thing.stack_count);
-    if (num <= 0) {
-      ready_for_next_toil();
-      return;
-    }
-    // The raw food timer and the pickup sound are outside a fight.
-    ce::inventory_add(world_, pawn_, split_off(world_, thing, num));
-  }));
-  return toils;
-}
-
 // ---- JobDriver_SetUpBipod ------------------------------------------------------------------------
 
 std::vector<std::unique_ptr<Toil>> JobDriver_SetUpBipod::make_new_toils() {

@@ -253,6 +253,8 @@ struct WorldListener {
   // the target's Pawn_MindState.meleeThreat becomes the attacker and
   // lastMeleeThreatHarmTick the current tick.
   virtual void melee_threat(World&, Pawn& target, Pawn& attacker) {}
+  // Simple Sidearms can redirect a defender's remaining fire order after a swing.
+  virtual void melee_sidearm_drawn(World&, Pawn&, Pawn&) {}
   // Verb_MeleeAttack.TryCastShot where it makes its BattleLogEntry_MeleeCombat
   // (the battle log is out of scope): after the rolls, for a hit before
   // ApplyMeleeDamageToTarget, for a miss or a dodge in place of the damage.

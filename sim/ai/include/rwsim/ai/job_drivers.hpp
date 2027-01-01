@@ -526,11 +526,8 @@ class JobDriver_SetUpBipod final : public JobDriver {
 // Verse.AI.JobDriver_TakeInventory (TakeInventory): a walk to touch target A
 // (failing once it is despawned or forbidden to the pawn), then
 // Toils_Haul.TakeToInventory of job.count of it (a stack no longer spawned or
-// empty ends the job Incompletable). Combat Extended's tactical
-// AI, inventory givers and pick-up order start it, so it is registered under
-// that ruleset only: the vanilla order to pick a thing up into the inventory
-// takes no weapon on the player's home map (PawnUtility.CanPickUp), and no
-// modelled vanilla giver makes the job.
+// empty ends the job Incompletable). Combat Extended and Simple
+// Sidearms both use this walk and transfer.
 class JobDriver_TakeInventory final : public JobDriver {
  public:
   using JobDriver::JobDriver;

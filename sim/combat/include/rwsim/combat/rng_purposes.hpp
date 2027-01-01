@@ -112,4 +112,7 @@ inline constexpr std::uint16_t kBatteryExplosion = rng_purpose::kCombat + 22;
 // Hediff_DeathRefusal's AI warmup, drawn once per death.
 inline constexpr std::uint16_t kDeathRefusal = rng_purpose::kCombat + 23;
 
+// SimpleSidearms.MiscUtils.shouldDrop on a defensive weapon switch.
+inline constexpr std::uint16_t kSidearmFumble = rng_purpose::kCombat + 24;
+
 }  // namespace rwsim::combat::rng

@@ -194,4 +194,14 @@ void ai_on_melee_threat(World& world, AiContext&, Pawn& target, Pawn& attacker) 
   target.ai.mind.last_melee_threat_harm_tick = world.tick();
 }
 
+void ai_on_melee_sidearm_drawn(World& world, AiContext& ctx, Pawn& target, Pawn& attacker) {
+  // SimpleSidearms.WeaponAssingment.doCQC only replaces a still-active
+  // fire order against someone else. Removing a gun can already have ended it.
+  if (target.ai.mind.enemy_target == &attacker || cur_job_def(target) != &job_def(world, "AttackStatic")) return;
+  Job job = make_job(ctx, job_def(world, "AttackMelee"), LocalTarget(&attacker));
+  job.max_num_melee_attacks = 1;
+  job.expiry_interval = 200;
+  try_take_ordered_job(world, ctx, target, std::move(job), JobTag::Misc);
+}
+
 }  // namespace rwsim

@@ -16,13 +16,15 @@
 //   (ITab_Inventory: CompInventory.TrySwitchToWeapon) switches at once: the
 //   pawn's jobs stop, the primary goes into the inventory when it fits
 //   (CanFitInInventory with the equipment counted out), else it drops
-//   unforbidden (MakeRoomFor), and the carried weapon is equipped;
+//   unforbidden (MakeRoomFor), and the carried weapon is equipped. Simple
+//   Sidearms uses a direct inventory swap on either ruleset;
 // - picking a weapon up into the inventory. Combat Extended's pick-up order
 //   (FloatMenuOptionProvider_PickUp's Pick up one) unforbids it and takes
 //   one (TakeInventory, count 1) when CompInventory has room. The vanilla
 //   order (FloatMenuOptionProvider_PickUpItem) takes no weapon on the
 //   player's home map (PawnUtility.CanPickUp: only things of an ordered take
 //   group, medicine and drugs), and the fight's map is the home map.
+//   Simple Sidearms adds EquipSecondary, which takes one spare.
 // Each order has a legality query that changes nothing, exactly the checks
 // the player's path runs, in its order, as the other controller uses
 // (ai/drugs.hpp, ai/packs.hpp, ai/beat_fire.hpp), so a mask built from the
@@ -43,6 +45,7 @@ class World;
 struct AiContext;
 struct Pawn;
 struct Thing;
+struct ThingDef;
 
 // Why an order is refused, in the order its path checks.
 enum class WeaponOrderRefusal : std::uint8_t {
@@ -83,19 +86,35 @@ enum class WeaponOrderRefusal : std::uint8_t {
   Burning,
   // EquipmentUtility.CanEquip: the weapon is biocoded for another pawn.
   BiocodedForOther,
-  // Combat Extended's pick-up: CompInventory.CanFitInInventory has no room
-  // for it.
+  // No room under CE's CompInventory or Simple Sidearms' free mass check.
   InventoryFull,
   // CE would stow the gun on use, with no loaded or compatible spare rounds.
   NoAmmunition,
+  SidearmTooHeavy,
+  SidearmSlotsFull,
 };
 std::string_view weapon_order_refusal_name(WeaponOrderRefusal refusal);
+
+// Simple Sidearms' Basic preset. Pickup and generation use the same limits.
+// Recount after each addition. Generation shares the count across candidates.
+class SidearmCapacity {
+ public:
+  SidearmCapacity(const World& world, const Pawn& pawn);
+  WeaponOrderRefusal check(const ThingDef& weapon, const ThingDef* stuff) const;
+
+ private:
+  const World& world_;
+  float capacity_ = 0.0f;
+  float free_ = 0.0f;
+  int melee_ = 0;
+  int ranged_ = 0;
+};
 
 // The checks the Equip and pick-up orders run on the pawn alone, before any
 // on the weapon (a controller's readiness of the order): the float menu's
 // CasterUnable and MentalState, and for the pick-up NotOffered under the
-// vanilla ruleset (no weapon is offered on the home map) and under Combat
-// Extended for a pawn without CompInventory.
+// vanilla ruleset without Simple Sidearms and under Combat Extended for a
+// pawn without CompInventory.
 WeaponOrderRefusal equip_user_refusal(const World& world, const Pawn& pawn);
 WeaponOrderRefusal pick_up_user_refusal(const World& world, const Pawn& pawn);
 
@@ -109,14 +128,15 @@ WeaponOrderRefusal order_equip(World& world, AiContext& ctx, Pawn& pawn, Thing& 
 // ruleset the gear tab's drop and the Equip order on the dropped weapon,
 // checked where the drop will put it (the first spot GenPlace's Near
 // placement finds around the pawn); under Combat Extended the gear tab's
-// Equip, CompInventory.TrySwitchToWeapon with the jobs stopped.
+// Equip, CompInventory.TrySwitchToWeapon with the jobs stopped. Simple
+// Sidearms uses the gizmo's inventory transfer under either ruleset.
 WeaponOrderRefusal switch_weapon_refusal(const World& world, const Pawn& pawn, const Thing& weapon);
 WeaponOrderRefusal order_switch_weapon(World& world, AiContext& ctx, Pawn& pawn, Thing& weapon);
 
 // Picking a weapon on the ground up into the inventory: under Combat
 // Extended the pick-up order's Pick up one (the weapon unforbidden, then
 // TakeInventory of one taken as an order, JobTag.Misc); under the vanilla
-// ruleset refused (NotOffered) after the float menu's own checks.
+// ruleset Simple Sidearms offers EquipSecondary subject to SidearmCapacity.
 WeaponOrderRefusal pick_up_refusal(const World& world, const Pawn& pawn, const Thing& weapon);
 WeaponOrderRefusal order_pick_up(World& world, AiContext& ctx, Pawn& pawn, Thing& weapon);
 

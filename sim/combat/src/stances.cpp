@@ -1,6 +1,7 @@
 #include "rwsim/combat/combat.hpp"
 #include "internal.hpp"
 
+#include "rwsim/combat/sidearms.hpp"
 #include "rwsim/world/listener.hpp"
 
 namespace rwsim::combat {
@@ -48,6 +49,9 @@ void warmup_stance_tick(World& world, Pawn& pawn) {
     }
   }
   busy_stance_tick(world, pawn);
+  if (world.simple_sidearms && pawn.combat.stance.kind == StanceKind::Warmup) {
+    check_ranged_sidearms(world, pawn);
+  }
 }
 
 }  // namespace

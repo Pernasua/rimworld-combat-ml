@@ -44,7 +44,7 @@
 //     one per carried weapon, addressed by the weapon: switch_weapon_refusal
 //     and order_switch_weapon; it takes the pawn itself), the Equip order on
 //     a weapon on the ground (Pickup: equip_refusal and order_equip) and
-//     under Combat Extended the pick-up into the inventory
+//     with Combat Extended or Simple Sidearms the inventory pickup
 //     (PickupToInventory: pick_up_refusal and order_pick_up). A pick-up
 //     targets the ability cell a weapon lies on (weapon_at; the weapon
 //     generator proposes them, ability_cells.hpp);
@@ -318,8 +318,8 @@ void usable_things(World& world, const Pawn& pawn, std::vector<Usable>& out, Usa
 void drafted_order_usables(const Pawn& pawn, std::span<Pawn* const> teammates, std::vector<Usable>& out);
 // Appends the weapon orders of schemas v4 and v4_ce: a SwitchWeapon for each
 // weapon the pawn's inventory holds (an item with CompEquippable, inventory
-// order), then when a weapon lies spawned on the map the Pickup and under
-// Combat Extended the PickupToInventory.
+// order). A weapon on the map adds Pickup, and Combat Extended or Simple
+// Sidearms also adds PickupToInventory.
 void weapon_order_usables(const World& world, const Pawn& pawn, std::vector<Usable>& out);
 // The weapon a pick-up at the cell takes: the first weapon (an item with
 // CompEquippable) among the cell's things, null when none lies there.

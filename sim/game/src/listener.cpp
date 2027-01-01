@@ -517,6 +517,11 @@ void GameListener::melee_threat(World& world, Pawn& target, Pawn& attacker) {
   if (tap_ != nullptr) tap_->melee_threat(world, target, attacker);
 }
 
+void GameListener::melee_sidearm_drawn(World& world, Pawn& target, Pawn& attacker) {
+  ai_on_melee_sidearm_drawn(world, ai_, target, attacker);
+  if (tap_ != nullptr) tap_->melee_sidearm_drawn(world, target, attacker);
+}
+
 void GameListener::melee_blow(World& world, Pawn& attacker, Thing& target, MeleeBlowResult result) {
   // BattleLogEntry_MeleeCombat goes to the battle log, which is out of scope.
   if (tap_ != nullptr) tap_->melee_blow(world, attacker, target, result);

@@ -193,7 +193,7 @@ TEST_CASE("an unregistered driver class throws from start_job before the current
   Pawn& pawn = scene.spawn_human(scene.colony, Cell(5, 5));
   start_job(scene.world, scene.ctx, pawn, make_job(scene.ctx, scene.job("Wait"), 5000));
   const int id = pawn.ai.cur_job->load_id;
-  // TakeInventory's driver is registered under Combat Extended's ruleset only.
+  // Neither Combat Extended nor Simple Sidearms is enabled.
   CHECK_THROWS_AS(start_job(scene.world, scene.ctx, pawn, make_job(scene.ctx, scene.job("TakeInventory"))),
                   std::invalid_argument);
   CHECK_EQ(pawn.ai.cur_job->load_id, id);

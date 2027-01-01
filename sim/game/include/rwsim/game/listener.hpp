@@ -79,6 +79,7 @@ class GameListener final : public WorldListener {
   void engaged_target(World& world, Pawn& pawn) override;
   void attacked_target(World& world, Pawn& pawn, const LocalTarget& target) override;
   void melee_threat(World& world, Pawn& target, Pawn& attacker) override;
+  void melee_sidearm_drawn(World& world, Pawn& target, Pawn& attacker) override;
   void melee_blow(World& world, Pawn& attacker, Thing& target, MeleeBlowResult result) override;
   void beam_shot(World& world, Thing& caster, const LocalTarget& target, Cell source, Cell hit) override;
   void impact_clamor(World& world, Thing& projectile) override;

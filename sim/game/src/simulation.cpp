@@ -262,6 +262,10 @@ void hash_pawn(Fnv1a64& h, const Pawn& pawn) {
   }
   h.i32(ai.lord);
   h.boolean(pawn.drafted);
+  if (combat.drafted_sidearm.weapon) {
+    hash_def(h, combat.drafted_sidearm.weapon);
+    hash_def(h, combat.drafted_sidearm.stuff);
+  }
   h.i32(ai.mind.melee_threat != nullptr ? ai.mind.melee_threat->id : kNoThing);
   h.i32(ai.mind.last_attack_target_tick);
   h.i32(ai.mind.last_harm_tick);

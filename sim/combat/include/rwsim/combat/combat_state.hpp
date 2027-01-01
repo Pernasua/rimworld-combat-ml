@@ -297,7 +297,19 @@ struct MountedTurretState {
   int burst_cooldown_ticks_left = 0;
 };
 
+// SimpleSidearms.CompSidearmMemory identifies the drafted gizmo choice by
+// weapon and material, so drawing the next item of a stack keeps the choice.
+struct SidearmSelection {
+  const ThingDef* weapon = nullptr;
+  const ThingDef* stuff = nullptr;
+};
+
 struct CombatState {
+  SidearmSelection drafted_sidearm;
+  // Only true while swapping the old gun into inventory. Its lost-verb
+  // notification cancels aim but keeps the order to fire at the target.
+  bool drawing_ranged_sidearm = false;
+
   // Pawn_StanceTracker.curStance and lastTickFullBodyBusy. stance_serial
   // counts Pawn_StanceTracker.SetStance calls, standing in for the identity
   // of the stance object (Stance_Busy.Expire sets Mobile only while the

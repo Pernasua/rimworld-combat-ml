@@ -4,6 +4,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 #include "mech_jobs.hpp"
@@ -20,6 +21,7 @@
 #include "rwsim/combat/devourer.hpp"
 #include "rwsim/combat/equipment.hpp"
 #include "rwsim/combat/fire.hpp"
+#include "rwsim/combat/sidearms.hpp"
 #include "rwsim/core/gen_hash.hpp"
 #include "rwsim/core/unity_math.hpp"
 #include "rwsim/data/data_pack.hpp"
@@ -352,6 +354,11 @@ bool JobDriver_AttackMelee::try_make_pre_toil_reservations(bool) {
   Thing* target = job().target_a.thing;
   if (target != nullptr && is_attack_target(*target)) {
     pawn_.map->attack_target_reservation_manager().reserve(pawn_, job().load_id, *target);
+  }
+  if (world_.simple_sidearms && target && as_pawn(*target) &&
+      combat::draw_melee_sidearm(world_, pawn_, *as_pawn(*target), false)) {
+    // A forced attack may still name a verb of the gun now in inventory.
+    job().verb_to_use = {};
   }
   return true;
 }
@@ -899,14 +906,12 @@ std::shared_ptr<JobDriver> make_ce_reload(World& world, AiContext& ctx, Pawn& pa
   return make<JobDriver_Reload>(world, ctx, pawn, job);
 }
 
-// The drivers only Combat Extended's tactical AI, inventory givers and
-// pick-up order start (ce_tactics.cpp, ce_take_and_equip.cpp): a vanilla world
-// has none of them, as no modelled vanilla giver or order makes their jobs, so
-// their vanilla jobs (OpportunisticAttack, TakeInventory, SetUpBipod) stay
-// unregistered there.
+// Vanilla alone does not start these jobs. Simple Sidearms shares only
+// the pickup driver with Combat Extended's tactical AI.
 template <class Driver>
-std::shared_ptr<JobDriver> make_ce_tactical(World& world, AiContext& ctx, Pawn& pawn, const Job& job) {
-  if (world.ruleset() != Ruleset::CombatExtended) {
+std::shared_ptr<JobDriver> make_mod_job(World& world, AiContext& ctx, Pawn& pawn, const Job& job) {
+  const bool sidearm_pickup = std::is_same_v<Driver, JobDriver_TakeInventory> && combat::uses_sidearms(world, pawn);
+  if (world.ruleset() != Ruleset::CombatExtended && !sidearm_pickup) {
     throw std::invalid_argument("JobDef " + job.def->def_name + " has driver class " + job.def->driver_class +
                                 ", which has no registered driver under the vanilla ruleset");
   }
@@ -958,9 +963,9 @@ const std::map<std::string, DriverFactory, std::less<>>& driver_registry() {
       {"JobDriver_Reload", &make_ce_reload},
       {"JobDriver_EquipFromInventory", &make<JobDriver_EquipFromInventory>},
       {"JobDriver_ReloadTurret", &make<JobDriver_ReloadTurret>},
-      {"JobDriver_AttackOpportunistic", &make_ce_tactical<JobDriver_AttackOpportunistic>},
-      {"JobDriver_TakeInventory", &make_ce_tactical<JobDriver_TakeInventory>},
-      {"JobDriver_SetUpBipod", &make_ce_tactical<JobDriver_SetUpBipod>},
+      {"JobDriver_AttackOpportunistic", &make_mod_job<JobDriver_AttackOpportunistic>},
+      {"JobDriver_TakeInventory", &make_mod_job<JobDriver_TakeInventory>},
+      {"JobDriver_SetUpBipod", &make_mod_job<JobDriver_SetUpBipod>},
       // The field tend's (ai/tend.hpp), which Combat Extended's CompTend
       // starts too (TendSelf), and Combat Extended's Stabilize, whose JobDef
       // only the CE pack has.

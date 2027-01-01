@@ -27,6 +27,18 @@
 
 namespace rwsim::stats {
 
+// MassUtility.GearAndInventoryMass.
+float gear_and_inventory_mass(const StatSource& source, const StatDef& mass, const Pawn& pawn) {
+  float gear = 0.0f;
+  for (const Thing* apparel : pawn.apparel) gear += source.stat_value(*apparel, mass, true);
+  for (const Thing* equipment : pawn.equipment) gear += source.stat_value(*equipment, mass, true);
+  float inventory = 0.0f;
+  for (const Thing* thing : pawn.inventory) {
+    inventory += static_cast<float>(thing->stack_count) * source.stat_value(*thing, mass, true);
+  }
+  return gear + inventory;
+}
+
 namespace {
 
 // PawnCapacityWorker_Sight.PartEfficiencySpecialWeight.
@@ -82,19 +94,6 @@ bool glow_active_for(const StatWorkerSource& source, const StatPart_Glow& part, 
     return false;
   }
   return thing.spawned;
-}
-
-// MassUtility.GearAndInventoryMass.
-float gear_and_inventory_mass(const StatWorkerSource& source, const Pawn& pawn) {
-  const StatDef& mass = source.of().mass;
-  float gear = 0.0f;
-  for (const Thing* apparel : pawn.apparel) gear += source.stat_value(*apparel, mass, true);
-  for (const Thing* equipment : pawn.equipment) gear += source.stat_value(*equipment, mass, true);
-  float inventory = 0.0f;
-  for (const Thing* thing : pawn.inventory) {
-    inventory += static_cast<float>(thing->stack_count) * source.stat_value(*thing, mass, true);
-  }
-  return gear + inventory;
 }
 
 // StatPart_AddedBodyPartsMass.GetAddedBodyPartsMass.
@@ -286,7 +285,8 @@ void transform_value(const StatWorkerSource& source, const PartPlan& plan, const
       return;
     case PartKind::GearAndInventoryMass:
       if (const std::optional<float> mass = pawn_or_corpse_stat(
-              "StatPart_GearAndInventoryMass", req, [&](const Pawn& p) { return gear_and_inventory_mass(source, p); },
+              "StatPart_GearAndInventoryMass", req,
+              [&](const Pawn& p) { return gear_and_inventory_mass(source, source.of().mass, p); },
               [](const ThingDef&) { return 0.0f; })) {
         val += *mass;
       }

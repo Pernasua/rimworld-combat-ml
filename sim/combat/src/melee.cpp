@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "rwsim/combat/rng_purposes.hpp"
+#include "rwsim/combat/sidearms.hpp"
 #include "rwsim/core/unity_math.hpp"
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/damage_defs.hpp"
@@ -228,35 +229,27 @@ bool try_cast_shot_melee(World& world, Pawn& caster, VerbRef ref) {
   const auto blow = [&](MeleeBlowResult outcome) {
     if (world.listener != nullptr) world.listener->melee_blow(world, caster, *thing, outcome);
   };
-  if (world.replay_lock != nullptr) {
-    if (const auto locked_hit = world.replay_lock->on_melee_attempt(world.tick(), caster, *thing)) {
-      if (*locked_hit) {
-        result = true;
-        blow(MeleeBlowResult::Hit);
-        static_cast<void>(apply_melee_damage(world, caster, definition, *thing, surprise_attack, rand));
-      } else {
-        blow(MeleeBlowResult::Miss);
-      }
-      if (target_pawn != nullptr && !target_pawn->dead() && target_pawn->spawned) {
-        stagger_for(world, *target_pawn, kStaggerMeleeAttackTicks);
-      }
-      return result;
-    }
-  }
-  if (rand.chance(non_miss_chance(world, caster, *thing, surprise_attack))) {
-    if (!rand.chance(dodge_chance(world, *thing, surprise_attack))) {
-      result = true;
-      blow(MeleeBlowResult::Hit);
-      // ApplyMeleeSlaveSuppression and the battle log are out of scope.
-      static_cast<void>(apply_melee_damage(world, caster, definition, *thing, surprise_attack, rand));
-    } else {
-      blow(MeleeBlowResult::Dodge);
-    }
+  const auto locked_hit = world.replay_lock ? world.replay_lock->on_melee_attempt(world.tick(), caster, *thing)
+                                            : std::nullopt;
+  if (locked_hit) {
+    result = *locked_hit;
+    blow(result ? MeleeBlowResult::Hit : MeleeBlowResult::Miss);
+  } else if (rand.chance(non_miss_chance(world, caster, *thing, surprise_attack))) {
+    result = !rand.chance(dodge_chance(world, *thing, surprise_attack));
+    blow(result ? MeleeBlowResult::Hit : MeleeBlowResult::Dodge);
   } else {
     blow(MeleeBlowResult::Miss);
   }
+  if (result) {
+    static_cast<void>(apply_melee_damage(world, caster, definition, *thing, surprise_attack, rand));
+  }
   if (target_pawn != nullptr && !target_pawn->dead() && target_pawn->spawned) {
     stagger_for(world, *target_pawn, kStaggerMeleeAttackTicks);
+    // Simple Sidearms runs after a vanilla swing, even on a miss.
+    // CE's own TryCastShot override does not run this postfix.
+    if (world.simple_sidearms && draw_melee_sidearm(world, *target_pawn, caster, true) && world.listener) {
+      world.listener->melee_sidearm_drawn(world, *target_pawn, caster);
+    }
   }
   return result;
 }

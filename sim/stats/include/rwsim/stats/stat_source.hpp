@@ -32,6 +32,8 @@ namespace rwsim::stats {
 struct MeleeVerbSource;
 struct StatPlan;
 
+float gear_and_inventory_mass(const StatSource& source, const StatDef& mass, const Pawn& pawn);
+
 class StatWorkerSource final : public StatSource {
  public:
   explicit StatWorkerSource(const World& world);

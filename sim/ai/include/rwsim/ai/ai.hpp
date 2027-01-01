@@ -151,6 +151,7 @@ void ai_on_attacked_target(World& world, AiContext& ctx, Pawn& pawn, const Local
 // Verb_MeleeAttack.TryCastShot's meleeThreat and lastMeleeThreatHarmTick on
 // the target (melee_threat).
 void ai_on_melee_threat(World& world, AiContext& ctx, Pawn& target, Pawn& attacker);
+void ai_on_melee_sidearm_drawn(World& world, AiContext& ctx, Pawn& target, Pawn& attacker);
 // GenExplosion.NotifyNearbyPawnsOfDangerousExplosive
 // (dangerous_exploder_about_to_explode): Pawn_MindState.Notify_DangerousExploderAboutToExplode.
 void ai_on_dangerous_exploder_about_to_explode(World& world, AiContext& ctx, Pawn& pawn, Thing& exploder);

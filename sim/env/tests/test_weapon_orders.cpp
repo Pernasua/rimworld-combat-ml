@@ -4,8 +4,8 @@
 // player's orders (ai/equip.hpp). A policy pawn switches to the weapon it
 // carries (under the vanilla ruleset the gear tab's drop and the Equip order,
 // under Combat Extended CompInventory.TrySwitchToWeapon), equips the weapon a
-// downed ally dropped from the ability cell it lies on, and under Combat
-// Extended picks it up into its inventory unless CompInventory has no room.
+// downed ally dropped from the ability cell it lies on, and can take a
+// spare through Simple Sidearms or Combat Extended.
 // The masks refuse what the queries refuse; v2 and v3_ce show none of it.
 
 #include <algorithm>
@@ -197,6 +197,36 @@ TEST_CASE("weapon orders: a carried weapon is a switch row on the pawn itself, a
   }
 }
 
+TEST_CASE("Simple Sidearms: a weapon order stows the exact primary and keeps the current job") {
+  for (const bool ce : {false, true}) {
+    auto spec = weapon_arena(kArmed, ce);
+    spec.options.simple_sidearms = true;
+    WeaponFight fight(spec, ce ? "v4_ce" : "v4");
+    Pawn& pawn = fight.me();
+    Thing& original = *primary(pawn);
+    Thing& sidearm = carried(pawn, "Gun_Autopistol");
+    const int rounds = ce ? combat::ce::cur_mag_count(sidearm) : 0;
+    const int row = fight.row_flagged("is_weapon_switch");
+    REQUIRE(row >= 0);
+    const auto before = pawn.ai.cur_job;
+    fight.act(use(row, kAbilityTargetSelf));
+    CHECK(primary(pawn) == &sidearm);
+    CHECK(carries(pawn, original));
+    CHECK(!carries(pawn, sidearm));
+    CHECK(!original.spawned);
+    CHECK(original.holder == &pawn);
+    if (before) {
+      REQUIRE(pawn.ai.cur_job);
+      CHECK_EQ(pawn.ai.cur_job->load_id, before->load_id);
+    }
+    if (ce) CHECK_EQ(combat::ce::cur_mag_count(sidearm), rounds);
+    CHECK(order_switch_weapon(fight.world(), fight.env.simulation().ai(), pawn, original) == WeaponOrderRefusal::None);
+    CHECK(primary(pawn) == &original);
+    CHECK(carries(pawn, sidearm));
+    CHECK(!carries(pawn, original));
+  }
+}
+
 TEST_CASE("Run and Gun: the same Move action fires a CE round on the way, only when enabled") {
   for (bool enabled : {false, true}) {
     auto spec = weapon_arena(R"({"kind":"Colonist","weapon":"Gun_BoltActionRifle"})", true);
@@ -316,6 +346,47 @@ TEST_CASE("weapon orders: the gun a downed ally dropped is an ability cell the E
     return out;
   }();
   CHECK(uses == std::vector<std::string>{"pickup Gun_AssaultRifle"});
+}
+
+TEST_CASE("weapon orders: Simple Sidearms picks up a spare without replacing the held weapon") {
+  auto spec = weapon_arena(std::string(kColonist) + "," + std::string(kDownedRifleman));
+  spec.teams[0].squads[0].pawns[1].weapon = "Gun_Autopistol";
+  spec.options.simple_sidearms = true;
+  WeaponFight fight(spec, "v4");
+  Pawn& pawn = fight.me();
+  Thing* pistol = nullptr;
+  for (Thing* item : fight.world().map().lister_things().all_things()) {
+    if (item->def->def_name == "Gun_Autopistol") pistol = item;
+  }
+  REQUIRE(pistol);
+  const int row = fight.row_flagged("is_pickup_to_inventory");
+  REQUIRE(row >= 0);
+  const int cell = fight.cell_row(pistol->position);
+  REQUIRE(cell >= 0);
+  REQUIRE(fight.ability(row) != 0);
+  Thing* original = primary(pawn);
+  fight.act(use(row, kAbilityTargetCellBase + cell));
+  CHECK(fight.run_until(600, [&] { return carries(pawn, *pistol); }) > 0);
+  CHECK(primary(pawn) == original);
+  CHECK(pistol->holder == &pawn);
+  CHECK(!pistol->spawned);
+}
+
+TEST_CASE("weapon orders: Simple Sidearms pickup respects the Basic preset and free space") {
+  // A 3.5 kg assault rifle exceeds the 2.7 kg ranged limit. A pistol
+  // fits individually, but the revolver and another pistol fill both slots.
+  for (const bool heavy : {false, true}) {
+    auto spec = weapon_arena(std::string(heavy ? kColonist : kArmed) + "," + std::string(kDownedRifleman));
+    if (!heavy) spec.teams[0].squads[0].pawns[1].weapon = "Gun_Autopistol";
+    spec.options.simple_sidearms = true;
+    WeaponFight fight(spec, "v4");
+    const int pickup = fight.row_flagged("is_pickup_to_inventory");
+    const int equip = fight.row_flagged("is_weapon_pickup");
+    REQUIRE(pickup >= 0);
+    REQUIRE(equip >= 0);
+    CHECK_EQ(fight.ability(pickup), 0);
+    CHECK(fight.ability(equip) != 0);
+  }
 }
 
 TEST_CASE("weapon orders: under Combat Extended the pick-up takes the gun into the inventory, unless it has no room") {

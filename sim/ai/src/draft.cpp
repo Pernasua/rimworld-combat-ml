@@ -7,6 +7,7 @@
 #include "rwsim/ai/job_tracker.hpp"
 #include "rwsim/ai/pawn_util.hpp"
 #include "rwsim/combat/combat.hpp"
+#include "rwsim/combat/sidearms.hpp"
 #include "rwsim/data/job_defs.hpp"
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/world/attack_targets_cache.hpp"
@@ -44,6 +45,7 @@ void set_drafted(World& world, AiContext& ctx, Pawn& pawn, bool drafted) {
   // Pawn_MindState.priorityWork is colony work, out of scope.
   pawn.fire_at_will = true;
   pawn.drafted = drafted;
+  if (!drafted) combat::clear_sidearm_selection(pawn);
   if (!drafted && pawn.spawned) pawn.map->pawn_destination_reservation_manager().release_all(pawn);
   clear_queued_jobs(world, ctx, pawn);
   if (pawn.ai.cur_job.has_value() && is_current_job_player_interruptible(world, pawn)) {
@@ -87,6 +89,12 @@ void ai_on_ce_hold_fire(World& world, AiContext& ctx, Pawn& pawn) {
 }
 
 void draft_controller_tick_interval(World& world, AiContext& ctx, Pawn& pawn, int delta) {
+  // Simple Sidearms' AutoUndraftTickInterval postfix also runs on ticks
+  // skipped by the base method. Never break a warmup or a cooldown.
+  if (world.simple_sidearms && pawn.drafted && world.tick() % 100 == 0 &&
+      pawn.combat.stance.kind == StanceKind::Mobile && cur_job_def(pawn) == &job_def(world, "Wait_Combat")) {
+    combat::draw_preferred_sidearm(world, pawn);
+  }
   // AutoUndrafter.AutoUndraftTickInterval runs when the tick is NOT an
   // interval of 100 (GenTicks.IsTickIntervalDelta(100, delta) negated).
   if (world.tick() % 100 < delta || !pawn.drafted) return;

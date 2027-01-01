@@ -22,9 +22,10 @@
 #include "rwsim/combat/ability.hpp"
 #include "rwsim/combat/apparel_verbs.hpp"
 #include "rwsim/combat/ce_ammo.hpp"
+#include "rwsim/combat/combat.hpp"
 #include "rwsim/combat/equipment.hpp"
 #include "rwsim/combat/fire.hpp"
-#include "rwsim/combat/combat.hpp"
+#include "rwsim/combat/sidearms.hpp"
 #include "rwsim/core/ticks.hpp"
 #include "rwsim/core/unity_math.hpp"
 #include "rwsim/data/ability_defs.hpp"
@@ -417,7 +418,7 @@ void weapon_order_usables(const World& world, const Pawn& pawn, std::vector<Usab
   const std::vector<Thing*>& lying = world.map().lister_things().things_in_group(ThingRequestGroup::Weapon);
   if (std::ranges::none_of(lying, [](const Thing* thing) { return order_weapon(*thing); })) return;
   out.push_back(Usable{UsableKind::Pickup, -1, VerbRef{}, nullptr, nullptr, nullptr});
-  if (world.ruleset() == Ruleset::CombatExtended) {
+  if (world.ruleset() == Ruleset::CombatExtended || combat::uses_sidearms(world, pawn)) {
     out.push_back(Usable{UsableKind::PickupToInventory, -1, VerbRef{}, nullptr, nullptr, nullptr});
   }
 }

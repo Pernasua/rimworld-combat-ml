@@ -21,6 +21,7 @@
 #include "rwsim/combat/projectile.hpp"
 #include "rwsim/combat/projectile_interceptor.hpp"
 #include "rwsim/combat/rng_purposes.hpp"
+#include "rwsim/combat/sidearms.hpp"
 #include "rwsim/combat/turret.hpp"
 #include "rwsim/core/gen_hash.hpp"
 #include "rwsim/core/ticks.hpp"
@@ -56,11 +57,6 @@ using detail::VerbDefinition;
 const StatSource& require_stats(const World& world) {
   if (world.stats == nullptr) throw std::logic_error("combat attacks require World.stats");
   return *world.stats;
-}
-
-// Verb_ShootOneUse.SelfConsume: the weapon is destroyed.
-void self_consume(World& world, const VerbDefinition& definition) {
-  if (definition.equipment != nullptr && !definition.equipment->destroyed) destroy(world, *definition.equipment);
 }
 
 bool try_cast_shot(World& world, Thing& caster, const VerbDefinition& definition) {
@@ -117,10 +113,12 @@ bool try_cast_shot(World& world, Thing& caster, const VerbDefinition& definition
   if (verb == nullptr) return cast;
   const int burst = verb_class == "Verb_ShootOneUse" ? detail::shots_per_burst(*definition.properties)
                                                      : definition.properties->burst_shot_count;
-  if (cast) {
-    if (verb->burst_shots_left <= 1) self_consume(world, definition);
-  } else if (verb->burst_shots_left < burst) {
-    self_consume(world, definition);
+  const bool spent = cast ? verb->burst_shots_left <= 1 : verb->burst_shots_left < burst;
+  if (spent && definition.equipment && !definition.equipment->destroyed) {
+    destroy(world, *definition.equipment);
+    if (world.simple_sidearms && verb_class == "Verb_ShootOneUse") {
+      if (Pawn* pawn = as_pawn(caster)) replace_spent_sidearm(world, *pawn, *definition.equipment);
+    }
   }
   return cast;
 }

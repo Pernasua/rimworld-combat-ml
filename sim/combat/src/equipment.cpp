@@ -17,6 +17,7 @@
 #include "rwsim/combat/ce_bipod.hpp"
 #include "rwsim/combat/combat.hpp"
 #include "rwsim/combat/projectile.hpp"
+#include "rwsim/combat/sidearms.hpp"
 #include "rwsim/data/body_defs.hpp"
 #include "rwsim/data/ce_comp_properties.hpp"
 #include "rwsim/data/damage_defs.hpp"
@@ -54,7 +55,9 @@ void base_equipment_lost(World& world, Pawn* caster, VerbRef verb) {
   if (caster->combat.stance.kind == StanceKind::Warmup && caster->combat.stance.verb == verb) {
     cancel_busy_stance(world, *caster, BusyCancelMode::Soft);
   }
-  if (world.listener != nullptr) world.listener->equipment_verb_lost(world, *caster);
+  if (!caster->combat.drawing_ranged_sidearm && world.listener != nullptr) {
+    world.listener->equipment_verb_lost(world, *caster);
+  }
 }
 
 // CompEquippable.Notify_Unequipped: Verb.Notify_EquipmentLost of each verb of
@@ -81,8 +84,13 @@ void equippable_unequipped(World& world, Thing& equipment, bool by_spawn) {
     base_equipment_lost(world, caster, definition.ref);
     if ((verb_class == "Verb_ShootOneUse" || verb_class == "Verb_LaunchProjectileStaticOneUse") && cut_short &&
         !by_spawn) {
-      // SelfConsume: the weapon is destroyed.
-      if (definition.equipment != nullptr && !definition.equipment->destroyed) destroy(world, *definition.equipment);
+      // A burst launcher also calls SelfConsume from Notify_EquipmentLost
+      // while its last shot destroys it. Simple Sidearms sees both calls.
+      if (!equipment.destroyed) {
+        destroy(world, equipment);
+      } else if (world.simple_sidearms && caster && verb_class == "Verb_ShootOneUse") {
+        replace_spent_sidearm(world, *caster, equipment);
+      }
     }
   }
 }

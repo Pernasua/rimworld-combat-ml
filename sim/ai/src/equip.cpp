@@ -1,26 +1,32 @@
 // The player's weapon orders: FloatMenuOptionProvider_Equip, the gear tab's
 // switch (ITab_Pawn_Gear's drop with the Equip order, Combat Extended's
-// ITab_Inventory Equip) and Combat Extended's FloatMenuOptionProvider_PickUp,
-// each a legality query and its order.
+// ITab_Inventory Equip or Simple Sidearms), and inventory pickup.
 
 #include "rwsim/ai/equip.hpp"
 
 #include <algorithm>
+#include <memory>
 #include <utility>
+#include <vector>
 
 #include "rwsim/ai/ai_context.hpp"
+#include "rwsim/ai/job_drivers.hpp"
 #include "rwsim/ai/job_tracker.hpp"
 #include "rwsim/ai/pawn_util.hpp"
+#include "rwsim/ai/toils.hpp"
 #include "rwsim/combat/ce_ammo.hpp"
 #include "rwsim/combat/equipment.hpp"
 #include "rwsim/combat/fire.hpp"
+#include "rwsim/combat/sidearms.hpp"
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/thing_defs.hpp"
 #include "rwsim/health/health.hpp"
+#include "rwsim/stats/stat_source.hpp"
 #include "rwsim/world/forbiddable.hpp"
 #include "rwsim/world/gen_place.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/thing_lifecycle.hpp"
 #include "rwsim/world/world.hpp"
 
 namespace rwsim {
@@ -83,14 +89,17 @@ WeaponOrderRefusal vanilla_switch_refusal(const World& world, const Pawn& pawn, 
   return equip_option_refusal(world, pawn, weapon, spot);
 }
 
-// Combat Extended's ITab_Inventory Equip option on a carried thing.
-WeaponOrderRefusal ce_switch_refusal(const World& world, const Pawn& pawn, const Thing& weapon) {
+// Combat Extended's ITab_Inventory and Simple Sidearms both equip from the inventory.
+WeaponOrderRefusal inventory_switch_refusal(const World& world, const Pawn& pawn, const Thing& weapon) {
   if (gear_tab_unable(pawn)) return WeaponOrderRefusal::CasterUnable;
   if (pawn.in_mental_state()) return WeaponOrderRefusal::MentalState;
   if (!carries(pawn, weapon)) return WeaponOrderRefusal::InvalidTarget;
   if (!combat::has_comp_equippable(*weapon.def)) return WeaponOrderRefusal::NotEquippable;
   // EquipmentUtility.CanEquip with checkBonded (no bond is kept).
   if (!combat::can_equip(weapon, pawn)) return WeaponOrderRefusal::BiocodedForOther;
+  const Thing* current = primary(pawn);
+  if (combat::uses_sidearms(world, pawn) && current && weapon.def->stack_limit > 1 &&
+      can_stack_with(*current, weapon)) return WeaponOrderRefusal::NotOffered;
   if (!capable_of_manipulation(world, pawn)) return WeaponOrderRefusal::IncapableOfManipulation;
   // The option's action is null for a pawn whose Violent work is disabled.
   if (work_tag_is_disabled(pawn, WorkTags::Violent)) return WeaponOrderRefusal::IncapableOfViolence;
@@ -100,7 +109,41 @@ WeaponOrderRefusal ce_switch_refusal(const World& world, const Pawn& pawn, const
   return WeaponOrderRefusal::None;
 }
 
+constexpr float kHumanCapacity = 35.0f;
+
 }  // namespace
+
+SidearmCapacity::SidearmCapacity(const World& world, const Pawn& pawn) : world_(world) {
+  // MassUtility.Capacity, including CE's CarryWeight override.
+  const bool baby = (developmental_stage(pawn) & DevelopmentalStage::Baby) != DevelopmentalStage::None;
+  if (baby || is_subhuman(pawn)) return;
+  capacity_ = world.ruleset() == Ruleset::CombatExtended ? combat::ce::capacity_weight(world, pawn)
+                                                        : body_size(pawn) * kHumanCapacity;
+  const auto& mass = stats::StatDefOf::of(world.pack()).mass;
+  free_ = capacity_ - stats::gear_and_inventory_mass(*world.stats, mass, pawn);
+
+  // GetCarriedWeapons includes the equipped weapon and counts stacks once.
+  const auto count = [&](const Thing& item) {
+    if (!item.def->is_weapon() || !combat::has_comp_equippable(*item.def)) return;
+    if (item.def->is_melee_weapon()) ++melee_;
+    else ++ranged_;
+  };
+  if (const Thing* held = primary(pawn)) count(*held);
+  for (const Thing* item : pawn.inventory) count(*item);
+}
+
+WeaponOrderRefusal SidearmCapacity::check(const ThingDef& weapon, const ThingDef* stuff) const {
+  // StatCalculator.CanPickupSidearmType. Both mass limits are exclusive.
+  const auto& mass = stats::StatDefOf::of(world_.pack()).mass;
+  const float weight = world_.stats->stat_value_abstract(weapon, mass, stuff);
+  if (weight >= free_) return WeaponOrderRefusal::InventoryFull;
+  if (melee_ + ranged_ >= 3) return WeaponOrderRefusal::SidearmSlotsFull;
+  const bool melee = weapon.is_melee_weapon();
+  const float fraction = (melee ? 1.9f : 2.7f) / kHumanCapacity;
+  if (weight >= fraction * capacity_) return WeaponOrderRefusal::SidearmTooHeavy;
+  if ((melee ? melee_ : ranged_) >= 2) return WeaponOrderRefusal::SidearmSlotsFull;
+  return WeaponOrderRefusal::None;
+}
 
 std::string_view weapon_order_refusal_name(WeaponOrderRefusal refusal) {
   switch (refusal) {
@@ -119,6 +162,8 @@ std::string_view weapon_order_refusal_name(WeaponOrderRefusal refusal) {
     case WeaponOrderRefusal::BiocodedForOther: return "biocoded_for_other";
     case WeaponOrderRefusal::InventoryFull: return "inventory_full";
     case WeaponOrderRefusal::NoAmmunition: return "no_ammunition";
+    case WeaponOrderRefusal::SidearmTooHeavy: return "sidearm_too_heavy";
+    case WeaponOrderRefusal::SidearmSlotsFull: return "sidearm_slots_full";
   }
   return "unknown";
 }
@@ -133,9 +178,10 @@ WeaponOrderRefusal pick_up_user_refusal(const World& world, const Pawn& pawn) {
   if (const WeaponOrderRefusal refusal = equip_user_refusal(world, pawn); refusal != WeaponOrderRefusal::None) {
     return refusal;
   }
-  if (world.ruleset() != Ruleset::CombatExtended || !combat::ce::has_inventory(pawn)) {
-    return WeaponOrderRefusal::NotOffered;
+  if (world.ruleset() != Ruleset::CombatExtended) {
+    return combat::uses_sidearms(world, pawn) ? WeaponOrderRefusal::None : WeaponOrderRefusal::NotOffered;
   }
+  if (!combat::ce::has_inventory(pawn)) return WeaponOrderRefusal::NotOffered;
   return WeaponOrderRefusal::None;
 }
 
@@ -160,16 +206,21 @@ WeaponOrderRefusal order_equip(World& world, AiContext& ctx, Pawn& pawn, Thing& 
 }
 
 WeaponOrderRefusal switch_weapon_refusal(const World& world, const Pawn& pawn, const Thing& weapon) {
-  if (world.ruleset() == Ruleset::CombatExtended) return ce_switch_refusal(world, pawn, weapon);
+  if (world.ruleset() == Ruleset::CombatExtended || combat::uses_sidearms(world, pawn)) {
+    return inventory_switch_refusal(world, pawn, weapon);
+  }
   Cell spot;
   return vanilla_switch_refusal(world, pawn, weapon, spot);
 }
 
 WeaponOrderRefusal order_switch_weapon(World& world, AiContext& ctx, Pawn& pawn, Thing& weapon) {
-  if (world.ruleset() == Ruleset::CombatExtended) {
-    const WeaponOrderRefusal refusal = ce_switch_refusal(world, pawn, weapon);
-    if (refusal == WeaponOrderRefusal::None) combat::ce::try_switch_to_weapon(world, pawn, weapon);
-    return refusal;
+  const bool sidearms = combat::uses_sidearms(world, pawn);
+  if (world.ruleset() == Ruleset::CombatExtended || sidearms) {
+    const WeaponOrderRefusal refusal = inventory_switch_refusal(world, pawn, weapon);
+    if (refusal != WeaponOrderRefusal::None) return refusal;
+    if (sidearms) combat::select_sidearm(world, pawn, weapon);
+    else combat::ce::try_switch_to_weapon(world, pawn, weapon);
+    return WeaponOrderRefusal::None;
   }
   Cell spot;
   const WeaponOrderRefusal refusal = vanilla_switch_refusal(world, pawn, weapon, spot);
@@ -183,19 +234,19 @@ WeaponOrderRefusal order_switch_weapon(World& world, AiContext& ctx, Pawn& pawn,
 }
 
 WeaponOrderRefusal pick_up_refusal(const World& world, const Pawn& pawn, const Thing& weapon) {
-  if (const WeaponOrderRefusal refusal = equip_user_refusal(world, pawn); refusal != WeaponOrderRefusal::None) {
+  if (const auto refusal = pick_up_user_refusal(world, pawn); refusal != WeaponOrderRefusal::None) {
     return refusal;
   }
   if (!weapon.spawned || weapon.destroyed) return WeaponOrderRefusal::InvalidTarget;
   if (world.ruleset() != Ruleset::CombatExtended) {
-    // FloatMenuOptionProvider_PickUpItem: PawnUtility.CanPickUp on the home
-    // map takes only a def of an ordered take group (medicine, drugs), and
-    // the pawn forms no caravan.
-    return WeaponOrderRefusal::NotOffered;
+    if (!weapon.def->is_weapon() || !combat::has_comp_equippable(*weapon.def)) return WeaponOrderRefusal::NotEquippable;
+    const auto refusal = equip_option_refusal(world, pawn, weapon, weapon.position);
+    if (refusal != WeaponOrderRefusal::None) return refusal;
+    return SidearmCapacity(world, pawn).check(*weapon.def, weapon.stuff);
   }
   // FloatMenuOptionProvider_PickUp: the pawn's CompInventory; an always
   // haulable thing that is no corpse (the sim makes none).
-  if (!combat::ce::has_inventory(pawn) || !weapon.def->always_haulable) return WeaponOrderRefusal::NotOffered;
+  if (!weapon.def->always_haulable) return WeaponOrderRefusal::NotOffered;
   if (!pawn_can_reach(pawn, LocalTarget(const_cast<Thing*>(&weapon)), PathEndMode::Touch, Danger::Deadly)) {
     return WeaponOrderRefusal::NoPath;
   }
@@ -206,15 +257,35 @@ WeaponOrderRefusal pick_up_refusal(const World& world, const Pawn& pawn, const T
 WeaponOrderRefusal order_pick_up(World& world, AiContext& ctx, Pawn& pawn, Thing& weapon) {
   const WeaponOrderRefusal refusal = pick_up_refusal(world, pawn, weapon);
   if (refusal != WeaponOrderRefusal::None) return refusal;
-  // Pickup_Utility.Pickup (the count that fits a weapon's stack of one is
-  // one, so the option is Pick up one): the thing unforbidden, then
-  // TakeInventory of one. Pawn.Notify_HoldTrackerItem records it for the
-  // loadout manager, which the sim does not have.
+  // CE Pickup_Utility.Pickup and Simple Sidearms' EquipSecondary both
+  // unforbid the weapon, walk to it and take one without equipping it.
   set_forbidden(weapon, false);
   Job job = make_job(ctx, job_def(world, "TakeInventory"), LocalTarget(&weapon));
   job.count = 1;
   try_take_ordered_job(world, ctx, pawn, std::move(job), JobTag::Misc);
   return WeaponOrderRefusal::None;
+}
+
+std::vector<std::unique_ptr<Toil>> JobDriver_TakeInventory::make_new_toils() {
+  add_end_condition(fail_on_destroyed_or_null(*this, TargetIndex::A));
+  std::vector<std::unique_ptr<Toil>> toils;
+  auto go = toils::goto_thing(*this, TargetIndex::A, PathEndMode::ClosestTouch);
+  go->add_end_condition(fail_on_forbidden(*this, TargetIndex::A));
+  toils.push_back(std::move(go));
+  toils.push_back(toils::do_action([this] {
+    Thing& thing = *job().target_a.thing;
+    if (!thing.spawned || thing.stack_count == 0) {
+      end_job_with(JobCondition::Incompletable);
+      return;
+    }
+    const int count = std::min(job().count, thing.stack_count);
+    if (count <= 0) {
+      ready_for_next_toil();
+      return;
+    }
+    combat::add_to_inventory(world_, pawn_, split_off(world_, thing, count));
+  }));
+  return toils;
 }
 
 }  // namespace rwsim
