@@ -762,8 +762,11 @@ orders (ai/equip.hpp), each a Use ability row its own query masks:
   to the ground, and the carried weapon is equipped at once.
   With [Simple Sidearms](scenario.md#simple-sidearms-and-run-and-gun)
   enabled, either ruleset uses the immediate inventory swap and preserves
-  the ongoing job when drawing another gun. CE masks a switch if it would
-  immediately stow the chosen gun for lack of compatible ammunition.
+  the ongoing job when drawing another gun. CE and Simple Sidearms mask
+  a switch to an interchangeable item from the same stack, such as another
+  frag grenade. Two guns of the same type remain separate choices. CE also
+  masks a switch if it would immediately stow the chosen gun for lack of
+  compatible ammunition.
 - **Pick-up** (FloatMenuOptionProvider_Equip): listed when a weapon lies on
   the map; its targets are the cells of the `weapon` ability cell generator.
   The order unforbids the weapon (forbidden is no refusal: the option sets

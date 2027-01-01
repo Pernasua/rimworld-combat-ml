@@ -97,9 +97,12 @@ WeaponOrderRefusal inventory_switch_refusal(const World& world, const Pawn& pawn
   if (!combat::has_comp_equippable(*weapon.def)) return WeaponOrderRefusal::NotEquippable;
   // EquipmentUtility.CanEquip with checkBonded (no bond is kept).
   if (!combat::can_equip(weapon, pawn)) return WeaponOrderRefusal::BiocodedForOther;
+  // CompInventory.TrySwitchToWeapon stops the job even when drawing another
+  // grenade from the same stack. Separate guns can also pass CanStackWith.
   const Thing* current = primary(pawn);
-  if (combat::uses_sidearms(world, pawn) && current && weapon.def->stack_limit > 1 &&
-      can_stack_with(*current, weapon)) return WeaponOrderRefusal::NotOffered;
+  if (current && weapon.def->stack_limit > 1 && can_stack_with(*current, weapon)) {
+    return WeaponOrderRefusal::NotOffered;
+  }
   if (!capable_of_manipulation(world, pawn)) return WeaponOrderRefusal::IncapableOfManipulation;
   // The option's action is null for a pawn whose Violent work is disabled.
   if (work_tag_is_disabled(pawn, WorkTags::Violent)) return WeaponOrderRefusal::IncapableOfViolence;

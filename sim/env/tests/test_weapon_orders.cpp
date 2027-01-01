@@ -263,6 +263,44 @@ TEST_CASE("Run and Gun: the same Move action fires a CE round on the way, only w
   }
 }
 
+TEST_CASE("weapon orders: CE skips an interchangeable grenade but can draw another type or a second pistol") {
+  constexpr auto grenades = R"({"kind":"Colonist","weapon":"Weapon_GrenadeTox","sidearms":["Weapon_GrenadeTox"]})";
+  constexpr auto pistols = R"({"kind":"Colonist","weapon":"Gun_Autopistol","sidearms":["Gun_Autopistol"]})";
+  for (const bool sidearms : {false, true}) {
+    auto spec = weapon_arena(grenades, true);
+    spec.options.simple_sidearms = sidearms;
+    WeaponFight fight(spec, "v4_ce");
+    Pawn& pawn = fight.me();
+    Thing* held = primary(pawn);
+    REQUIRE(held);
+    Thing& spare = carried(pawn, "Weapon_GrenadeTox");
+    const int row = fight.row_flagged("is_weapon_switch");
+    REQUIRE(row >= 0);
+    CHECK(!fight.ability(row));
+    CHECK(fight.targets1(row).empty());
+    auto& ai = fight.env.simulation().ai();
+    CHECK(order_switch_weapon(fight.world(), ai, pawn, spare) == WeaponOrderRefusal::NotOffered);
+    CHECK(primary(pawn) == held);
+    CHECK(carries(pawn, spare));
+
+    Thing& frag = make_thing(fight.world(), &fight.world().pack().get<ThingDef>("Weapon_GrenadeFrag"));
+    combat::ce::inventory_add(fight.world(), pawn, frag);
+    CHECK(order_switch_weapon(fight.world(), ai, pawn, frag) == WeaponOrderRefusal::None);
+    CHECK(primary(pawn) == &frag);
+
+    // Matching guns have their own magazines even when CanStackWith returns true.
+    auto guns = weapon_arena(pistols, true);
+    guns.options.simple_sidearms = sidearms;
+    WeaponFight shooter(guns, "v4_ce");
+    Thing& pistol = carried(shooter.me(), "Gun_Autopistol");
+    const int other = shooter.row_flagged("is_weapon_switch");
+    REQUIRE(other >= 0);
+    REQUIRE(shooter.ability(other));
+    shooter.act(use(other, kAbilityTargetSelf));
+    CHECK(primary(shooter.me()) == &pistol);
+  }
+}
+
 TEST_CASE("weapon orders: CE will stow an empty sidearm unless the pawn carries compatible rounds") {
   WeaponFight fight(weapon_arena(kArmed, true), "v4_ce");
   Pawn& pawn = fight.me();
