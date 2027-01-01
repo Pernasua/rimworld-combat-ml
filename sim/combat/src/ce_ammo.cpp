@@ -395,7 +395,7 @@ void try_start_reload(World& world, Thing& weapon) {
     turret_try_order_reload(world, *as_building(*state.turret), false);
     return;
   }
-  // RunAndGun's stance (rgStance) belongs to a mod that is not loaded.
+  // RunAndGun Continued uses ordinary warmup and cooldown stances on 1.7.
   if (use_ammo(weapon)) {
     try_unload(world, weapon);
     if (wielder(weapon) != nullptr && !has_ammo(world, weapon)) {

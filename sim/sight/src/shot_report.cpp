@@ -11,6 +11,7 @@
 #include "rwsim/world/gen_grid.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/run_and_gun.hpp"
 #include "rwsim/world/stat_source.hpp"
 #include "rwsim/world/thing.hpp"
 #include "rwsim/world/world.hpp"
@@ -29,9 +30,16 @@ float stat_value(const World& world, const Thing& thing, std::string_view name) 
   return world.stats->stat_value(thing, stat(world, name), true);
 }
 
+}  // namespace
+
 float weapon_accuracy(const World& world, const VerbProperties& verb, const Thing* equipment, float distance) {
+  // RunAndGun.VerbProperties_AdjustedAccuracy affects just the held weapon.
+  const Pawn* owner = world.run_and_gun && equipment && equipment->holder ? as_pawn(*equipment->holder) : nullptr;
+  const bool moving = owner && primary(*owner) == equipment && shooting_on_the_move(world, *owner);
   const auto accuracy_at = [&](std::string_view stat_name, float base) {
-    return equipment != nullptr ? stat_value(world, *equipment, stat_name) : base;
+    if (equipment == nullptr) return base;
+    const float accuracy = stat_value(world, *equipment, stat_name);
+    return moving ? accuracy * 0.9f : accuracy;
   };
   const float touch = accuracy_at("AccuracyTouch", verb.accuracy_touch);
   if (distance <= 3.0f) return touch;
@@ -43,8 +51,6 @@ float weapon_accuracy(const World& world, const VerbProperties& verb, const Thin
   if (distance <= 40.0f) return mathf::lerp(medium, long_range, (distance - 25.0f) / 15.0f);
   return long_range;
 }
-
-}  // namespace
 
 float forced_miss_radius(const World& world, const VerbProperties& verb) {
   if (verb.is_mortar && verb.forced_miss_radius_classic_mortars >= 0.0f && world.difficulty != nullptr &&

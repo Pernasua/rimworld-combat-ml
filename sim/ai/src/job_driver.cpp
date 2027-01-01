@@ -9,9 +9,11 @@
 #include "rwsim/ai/job_tracker.hpp"
 #include "rwsim/ai/orders.hpp"
 #include "rwsim/ai/pawn_util.hpp"
+#include "rwsim/data/job_defs.hpp"
 #include "rwsim/world/forbiddable.hpp"
 #include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/run_and_gun.hpp"
 #include "rwsim/world/world.hpp"
 
 namespace rwsim {
@@ -103,7 +105,10 @@ bool JobDriver::have_cur_toil() const {
 bool JobDriver::can_start_next_toil_in_busy_stance() const {
   const int next = pawn_.ai.driver.cur_toil_index + 1;
   if (next >= static_cast<int>(toils_.size())) return false;
-  return toils_[static_cast<std::size_t>(next)]->atomic_with_previous;
+  if (toils_[static_cast<std::size_t>(next)]->atomic_with_previous) return true;
+  if (!run_and_gun_enabled(world_, pawn_)) return false;
+  const JobDef* def = job().def;
+  return def && def->def_name == "Goto";
 }
 
 void JobDriver::run_toil_finish_actions(Toil& toil) {

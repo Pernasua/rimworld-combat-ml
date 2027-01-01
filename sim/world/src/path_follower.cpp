@@ -12,6 +12,7 @@
 
 #include "rwsim/core/gen_hash.hpp"
 #include "rwsim/core/unity_math.hpp"
+#include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/job_defs.hpp"
 #include "rwsim/data/misc_defs.hpp"
 #include "rwsim/data/pawn_kind_defs.hpp"
@@ -34,6 +35,7 @@
 #include "rwsim/world/path_grid.hpp"
 #include "rwsim/world/pathing.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/run_and_gun.hpp"
 #include "rwsim/world/reachability.hpp"
 #include "rwsim/world/stat_source.hpp"
 #include "rwsim/world/thing.hpp"
@@ -653,7 +655,13 @@ float ticks_per_move(const World& world, const Pawn& pawn, bool diagonal) {
     ticks /= pawn.map->conditions.move_speed_multiplier;
   }
   if (diagonal) ticks *= 1.41421f;
-  return mathf::clamp(ticks, 1.0f, 450.0f);
+  ticks = mathf::clamp(ticks, 1.0f, 450.0f);
+  if (!shooting_on_the_move(world, pawn)) return ticks;
+  // RunAndGun.Pawn_TicksPerMove uses the def's mass and floors the
+  // penalized cost after diagonal movement is accounted for.
+  const StatDef& mass = world.pack().get<StatDef>("Mass");
+  const float weight = world.stats->stat_value_abstract(*primary(pawn)->def, mass, nullptr);
+  return std::floor(ticks * (weight >= 3.4f ? 1.4f : 1.1f));
 }
 
 bool start_path(World& world, Pawn& pawn, LocalTarget dest, PathEndMode end_mode) {
@@ -771,7 +779,7 @@ void pather_tick(World& world, Pawn& pawn) {
   } else if (should_collide_with_pawns(world, pawn) && pawn.ai.cur_job.has_value()) {
     static_cast<void>(job_collides_with_pawns(pawn));
   }
-  if (pawn.combat.full_body_busy()) return;
+  if (pawn.combat.stunner.stunned() || (pawn.combat.stance.busy() && !run_and_gun_enabled(world, pawn))) return;
   if (pather.moving) {
     if (at_destination_position(pawn)) {
       pather_arrived(world, pawn);

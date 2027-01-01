@@ -42,6 +42,7 @@
 #include "rwsim/world/path_finder.hpp"
 #include "rwsim/world/path_follower.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/run_and_gun.hpp"
 #include "rwsim/world/stat_source.hpp"
 #include "rwsim/world/thing_class.hpp"
 #include "rwsim/world/thing_lifecycle.hpp"
@@ -58,6 +59,24 @@ constexpr int kCowerTicks = 1200;
 constexpr int kCheckFleeAgainIntervalTicks = 35;
 
 bool is_job(const Job& job, std::string_view def_name) { return job.def->def_name == def_name; }
+
+// Wait_Combat and RunAndGun.JobDriver_SetupToils use the same threat scan.
+bool fire_at_best_target(World& world, Pawn& pawn, std::optional<VerbRef> verb) {
+  if (!verb) return false;
+  const auto info = combat::verb_info(world, pawn, *verb, LocalTarget::invalid());
+  if (!info || info->properties->is_melee_attack()) return false;
+  TargetScanFlags flags =
+      TargetScanFlags::NeedLOSToAll | TargetScanFlags::NeedThreat | TargetScanFlags::NeedAutoTargetable;
+  const ThingDef* projectile = info->projectile;
+  if (info->properties->ai_beam_is_incendiary ||
+      (projectile && projectile->projectile && projectile->projectile->ai_is_incendiary)) {
+    flags = flags | TargetScanFlags::NeedNonBurning;
+  }
+  Thing* target = best_shoot_target_from_current_position(world, pawn, flags);
+  if (target == nullptr) return false;
+  combat::try_start_attack(world, pawn, LocalTarget(target));
+  return true;
+}
 
 }  // namespace
 
@@ -225,21 +244,8 @@ void JobDriver_Wait::check_for_auto_attack() {
   }
   const Job& j = job();
   if (!violent || !j.can_use_ranged_weapon || !is_job(j, "Wait_Combat") || !pawn_.fire_at_will) return;
-  const std::optional<VerbRef> verb = combat::current_effective_verb(world_, pawn_);
-  if (!verb) return;
-  const std::optional<combat::VerbInfo> info = combat::verb_info(world_, pawn_, *verb, LocalTarget::invalid());
-  if (info->properties->is_melee_attack()) return;
-  TargetScanFlags flags = TargetScanFlags::NeedLOSToAll | TargetScanFlags::NeedThreat | TargetScanFlags::NeedAutoTargetable;
-  // VerbUtility.IsIncendiary_Ranged over VerbUtility.GetProjectile's projectile.
-  const ThingDef* projectile = info->projectile;
-  if (info->properties->ai_beam_is_incendiary ||
-      (projectile != nullptr && projectile->projectile.has_value() && projectile->projectile->ai_is_incendiary)) {
-    flags = flags | TargetScanFlags::NeedNonBurning;
-  }
-  Thing* target = best_shoot_target_from_current_position(world_, pawn_, flags);
-  if (target != nullptr) {
-    combat::try_start_attack(world_, pawn_, LocalTarget(target));
-    if (current()) state().collide_with_pawns = true;
+  if (fire_at_best_target(world_, pawn_, combat::current_effective_verb(world_, pawn_)) && current()) {
+    state().collide_with_pawns = true;
   }
 }
 
@@ -261,6 +267,16 @@ std::vector<std::unique_ptr<Toil>> JobDriver_Goto::make_new_toils() {
   go->pre_tick_actions.push_back([this] {
     if (job().exit_map_on_arrival && is_exit_cell(world_, pawn_.position)) try_exit_map();
   });
+  if (world_.run_and_gun) {
+    go->pre_tick_actions.push_back([this] {
+      // RunAndGun.JobDriver_SetupToils checks every ten ticks of Goto.
+      if (!gen::is_hash_interval_tick(world_.tick(), pawn_.id, 10) || pawn_.combat.full_body_busy() ||
+          !pawn_.fire_at_will || pawn_.downed() || pawn_.faction == kNoFaction || combat::is_burning(pawn_) ||
+          (!pawn_.drafted && is_colonist(world_, pawn_)) || work_tag_is_disabled(pawn_, WorkTags::Violent) ||
+          !run_and_gun_enabled(world_, pawn_)) return;
+      fire_at_best_target(world_, pawn_, combat::try_get_attack_verb(world_, pawn_, nullptr));
+    });
+  }
   // failIfCantJoinOrCreateCaravan and a target pawn held in a corpse are
   // caravan and corpse states, outside a fight.
   go->add_fail_condition([this] {

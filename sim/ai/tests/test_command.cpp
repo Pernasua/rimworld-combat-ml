@@ -3,10 +3,13 @@
 // attacking; Move and Attack go through the player order path.
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 #include "ai_fixture.hpp"
+#include "rwsim/sight/shot_report.hpp"
 #include "rwsim/test/test.hpp"
+#include "rwsim/world/path_follower.hpp"
 
 using namespace rwsim;
 using ai_test::Scene;
@@ -37,6 +40,98 @@ int projectiles(const Scene& scene) {
 }
 
 }  // namespace
+
+TEST_CASE("Run and Gun: Move fires at a visible threat without abandoning the destination") {
+  Scene scene;
+  scene.world.run_and_gun = true;
+  Pawn& pawn = scene.spawn_human(scene.colony, Cell(5, 5));
+  Thing& rifle = scene.equip(pawn, "Gun_BoltActionRifle");
+  Pawn& pirate = scene.spawn_human(scene.pirates, Cell(16, 15));
+  set_drafted(scene.world, scene.ctx, pawn, true);
+  const Cell goal(25, 5);
+  REQUIRE(apply_command(scene.world, scene.ctx, pawn, move_to(goal)));
+  for (int i = 0; i < 10 && !pawn.combat.stance.busy(); ++i) scene.tick();
+  REQUIRE(pawn.combat.stance.kind == StanceKind::Warmup);
+  CHECK(pawn.combat.stance.focus.thing == &pirate);
+  const Cell start = pawn.position;
+  const int warmup = pawn.combat.stance.ticks_left;
+  for (int i = 0; i <= warmup && projectiles(scene) == 0; ++i) scene.tick();
+  CHECK(pawn.position.x > start.x);
+  CHECK(instance(scene, pawn, rifle_verb(rifle)).last_shot_tick > 0);
+  CHECK(projectiles(scene) > 0);
+  CHECK(pawn.pather.moving);
+  CHECK_EQ(Scene::job_name(pawn), std::string("Goto"));
+  set_fire_at_will(scene.world, pawn, false);
+  for (int i = 0; i < 500 && pawn.position != goal; ++i) scene.tick();
+  CHECK_EQ(pawn.position, goal);
+}
+
+TEST_CASE("Run and Gun: another move keeps the current shot, while Idle cancels it") {
+  Scene scene;
+  scene.world.run_and_gun = true;
+  Pawn& pawn = scene.spawn_human(scene.colony, Cell(5, 5));
+  scene.equip(pawn, "Gun_BoltActionRifle");
+  scene.spawn_human(scene.pirates, Cell(15, 14));
+  set_drafted(scene.world, scene.ctx, pawn, true);
+  REQUIRE(apply_command(scene.world, scene.ctx, pawn, move_to(Cell(25, 5))));
+  scene.tick(15);
+  REQUIRE(pawn.combat.stance.kind == StanceKind::Warmup);
+  const int left = pawn.combat.stance.ticks_left;
+  REQUIRE(apply_command(scene.world, scene.ctx, pawn, move_to(Cell(22, 7))));
+  CHECK_EQ(pawn.combat.stance.ticks_left, left);
+  scene.tick();
+  CHECK_EQ(pawn.combat.stance.ticks_left, left - 1);
+  REQUIRE(apply_command(scene.world, scene.ctx, pawn, idle()));
+  CHECK(!pawn.combat.stance.busy());
+  CHECK(!pawn.pather.moving);
+}
+
+TEST_CASE("Run and Gun: vanilla movement, undrafted colonists and hold fire do not auto attack") {
+  const auto check_move = [](bool enabled, bool drafted, bool fire_at_will) {
+    Scene scene;
+    scene.world.run_and_gun = enabled;
+    Pawn& pawn = scene.spawn_human(scene.colony, Cell(5, 5));
+    Thing& rifle = scene.equip(pawn, "Gun_BoltActionRifle");
+    scene.spawn_human(scene.pirates, Cell(17, 15));
+    set_drafted(scene.world, scene.ctx, pawn, drafted);
+    set_fire_at_will(scene.world, pawn, fire_at_will);
+    REQUIRE(apply_command(scene.world, scene.ctx, pawn, move_to(Cell(25, 5))));
+    scene.tick(140);
+    CHECK(!pawn.combat.stance.busy());
+    CHECK(pawn.pather.moving);
+    CHECK(instance(scene, pawn, rifle_verb(rifle)).last_shot_tick < 0);
+  };
+  check_move(false, true, true);
+  check_move(true, false, true);
+  check_move(true, true, false);
+}
+
+TEST_CASE("Run and Gun: moving penalties follow the equipped weapon and a stun still stops movement") {
+  for (const std::string_view name : {"Gun_Autopistol", "Gun_LMG"}) {
+    Scene scene;
+    scene.world.run_and_gun = true;
+    Pawn& pawn = scene.spawn_human(scene.pirates, Cell(5, 5));
+    Thing& gun = scene.equip(pawn, name);
+    Pawn& enemy = scene.spawn_human(scene.colony, Cell(16, 13));
+    const auto verb = combat::verb_info(scene.world, pawn, rifle_verb(gun), LocalTarget(&enemy));
+    REQUIRE(verb);
+    const auto accuracy = [&] { return weapon_accuracy(scene.world, *verb->properties, &gun, 12.0f); };
+    const float standing = accuracy();
+    const float ticks = ticks_per_move(scene.world, pawn, false);
+    REQUIRE(apply_command(scene.world, scene.ctx, pawn, move_to(Cell(25, 5))));
+    scene.tick(10);
+    REQUIRE(pawn.combat.stance.kind == StanceKind::Warmup);
+    REQUIRE(pawn.pather.moving);
+    // RunAndGun.Settings: 10% for a light gun and 40% at or above 3.4 kg.
+    const float factor = name == "Gun_Autopistol" ? 1.1f : 1.4f;
+    CHECK_EQ(ticks_per_move(scene.world, pawn, false), std::floor(ticks * factor));
+    CHECK_NEAR(accuracy(), 0.9f * standing, 1e-6f);
+    const Cell before = pawn.position;
+    pawn.combat.stunner.stun_ticks_left = 60;
+    scene.tick(40);
+    CHECK_EQ(pawn.position, before);
+  }
+}
 
 TEST_CASE("Idle during movement stops the pawn on its cell") {
   Scene scene;

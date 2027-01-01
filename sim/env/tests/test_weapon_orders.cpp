@@ -197,6 +197,42 @@ TEST_CASE("weapon orders: a carried weapon is a switch row on the pawn itself, a
   }
 }
 
+TEST_CASE("Run and Gun: the same Move action fires a CE round on the way, only when enabled") {
+  for (bool enabled : {false, true}) {
+    auto spec = weapon_arena(R"({"kind":"Colonist","weapon":"Gun_BoltActionRifle"})", true);
+    spec.options.run_and_gun = enabled;
+    spec.options.simple_sidearms = true;
+    WeaponFight fight(spec, "v4_ce");
+    Pawn& pawn = fight.me();
+    const Thing* rifle = primary(pawn);
+    REQUIRE(rifle != nullptr);
+    const int loaded = combat::ce::cur_mag_count(*rifle);
+    REQUIRE(loaded > 0);
+    // Walk east as far as the candidates allow. Continue gives no attack order.
+    Cell goal = pawn.position;
+    Action move;
+    for (int row = 1; row < kMaxCandidates; ++row) {
+      if (!fight.mask(fight.env.schema().move_mask_offset + row)) continue;
+      const Action action{ActionKind::Move, row};
+      const Cell cell = fight.env.resolve(0, action).cell;
+      if (cell.x > goal.x) {
+        move = action;
+        goal = cell;
+      }
+    }
+    const Cell start = pawn.position;
+    REQUIRE(goal.x > start.x);
+    fight.act(move);
+    const int elapsed = fight.run_until(1500, [&] {
+      return !pawn.pather.moving || combat::ce::cur_mag_count(*rifle) < loaded;
+    });
+    REQUIRE(elapsed > 0);
+    CHECK(pawn.position != start);
+    CHECK_EQ(combat::ce::cur_mag_count(*rifle), loaded - (enabled ? 1 : 0));
+    CHECK_EQ(pawn.pather.moving, enabled);
+  }
+}
+
 TEST_CASE("weapon orders: CE will stow an empty sidearm unless the pawn carries compatible rounds") {
   WeaponFight fight(weapon_arena(kArmed, true), "v4_ce");
   Pawn& pawn = fight.me();

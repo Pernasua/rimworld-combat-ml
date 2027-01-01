@@ -13,6 +13,9 @@ namespace rwsim {
 class World;
 struct Thing;
 
+// VerbProperties.GetHitChanceFactor before ShotReport's clamp.
+float weapon_accuracy(const World& world, const VerbProperties& verb, const Thing* equipment, float distance);
+
 struct ShotReport {
   LocalTarget target;
   float distance = 0.0f;

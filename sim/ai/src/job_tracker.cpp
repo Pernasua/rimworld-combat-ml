@@ -23,11 +23,17 @@
 #include "rwsim/world/game_null_reference.hpp"
 #include "rwsim/world/map.hpp"
 #include "rwsim/world/pawn.hpp"
+#include "rwsim/world/run_and_gun.hpp"
 #include "rwsim/world/world.hpp"
 
 namespace rwsim {
 
 namespace {
+
+// RunAndGun preserves the shot across Goto orders and when leaving Goto.
+bool keeps_shot(const World& world, const Pawn& pawn, const Job& job) {
+  return run_and_gun_enabled(world, pawn) && job.def && job.def->def_name == "Goto";
+}
 
 // Pawn_JobTracker.DistanceIntervalCurve.
 const SimpleCurve& distance_interval_curve() {
@@ -73,7 +79,9 @@ void cleanup_current_job(World& world, AiContext& ctx, Pawn& pawn, JobCondition 
   const Job job = std::move(*ai.cur_job);
   ai.cur_job.reset();
   // Pawn.VerifyReservations only checks and logs.
-  if (cancel_busy_stances_soft) combat::cancel_busy_stance(world, pawn, combat::BusyCancelMode::Soft);
+  if (cancel_busy_stances_soft && !keeps_shot(world, pawn, job)) {
+    combat::cancel_busy_stance(world, pawn, combat::BusyCancelMode::Soft);
+  }
   if (pawn.carried != nullptr && !carry_thing_after_job_override.has_value() && job.def == nullptr) {
     throw GameNullReference("Pawn_JobTracker.CleanupCurrentJob of the cleared job of " + describe(pawn));
   }
@@ -311,7 +319,7 @@ void start_job(World& world, AiContext& ctx, Pawn& pawn, Job new_job, const Star
     try_start_error_recover_job(world, ctx, pawn);
     return;
   }
-  if (params.cancel_busy_stances && pawn.combat.full_body_busy()) {
+  if (params.cancel_busy_stances && pawn.combat.full_body_busy() && !keeps_shot(world, pawn, new_job)) {
     combat::cancel_busy_stance(world, pawn, combat::BusyCancelMode::Hard);
     // Pawn_StanceTracker.SetStance tells the current driver, and
     // JobDriver_Wait.CheckForAutoAttack can strike an enemy whose Combat
@@ -545,7 +553,7 @@ bool try_take_ordered_job(World& world, AiContext& ctx, Pawn& pawn, Job job, std
   const bool queue = request_queueing;
   if (can_interrupt && (!queue || idle)) {
     if (ai.cur_job.has_value()) ai.cur_job->player_interrupted_forced = true;
-    combat::cancel_busy_stance(world, pawn, combat::BusyCancelMode::Soft);
+    if (!keeps_shot(world, pawn, job)) combat::cancel_busy_stance(world, pawn, combat::BusyCancelMode::Soft);
     clear_queued_jobs(world, ctx, pawn);
     if (!try_make_pre_toil_reservations(world, ctx, pawn, job, true)) {
       // The game warns that the reservations should have been checked first.
