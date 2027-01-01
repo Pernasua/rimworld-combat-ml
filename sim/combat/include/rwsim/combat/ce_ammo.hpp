@@ -206,6 +206,10 @@ Thing* try_find_viable_weapon(const World& world, const Pawn& pawn, bool use_aoe
 // EquipFromInventory job), or with use_fists put the primary away; false when
 // it did neither.
 bool switch_to_next_viable_weapon(World& world, Pawn& pawn, bool use_fists, bool use_aoe, bool stop_job = true);
+
+// CompAmmoUser.DoOutOfAmmoAction would replace or stow this weapon on use.
+bool would_stow_empty_weapon(const World& world, const Thing& weapon);
+
 // CompInventory.TrySwitchToWeapon: the carried weapon becomes the primary,
 // the old primary going to the inventory when it fits, else dropped
 // unforbidden (Pawn_EquipmentTracker.MakeRoomFor). When

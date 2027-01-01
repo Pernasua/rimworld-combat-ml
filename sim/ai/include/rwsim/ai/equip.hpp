@@ -86,6 +86,8 @@ enum class WeaponOrderRefusal : std::uint8_t {
   // Combat Extended's pick-up: CompInventory.CanFitInInventory has no room
   // for it.
   InventoryFull,
+  // CE would stow the gun on use, with no loaded or compatible spare rounds.
+  NoAmmunition,
 };
 std::string_view weapon_order_refusal_name(WeaponOrderRefusal refusal);
 

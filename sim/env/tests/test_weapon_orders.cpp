@@ -197,6 +197,33 @@ TEST_CASE("weapon orders: a carried weapon is a switch row on the pawn itself, a
   }
 }
 
+TEST_CASE("weapon orders: CE will stow an empty sidearm unless the pawn carries compatible rounds") {
+  WeaponFight fight(weapon_arena(kArmed, true), "v4_ce");
+  Pawn& pawn = fight.me();
+  Thing& pistol = carried(pawn, "Gun_Autopistol");
+  const ThingDef* rounds = combat::ce::current_ammo(pistol);
+  REQUIRE(rounds != nullptr);
+  const int row = fight.row_flagged("is_weapon_switch");
+  REQUIRE(row >= 0);
+  REQUIRE(fight.ability(row));
+  combat::ce::set_cur_mag_count(fight.world(), pistol, 0);
+  fight.observe_me();
+  CHECK(!fight.ability(row));
+  CHECK(fight.targets1(row).empty());
+  CHECK(switch_weapon_refusal(fight.world(), pawn, pistol) == WeaponOrderRefusal::NoAmmunition);
+  Thing& wrong = make_thing(fight.world(), &fight.world().pack().get<ThingDef>("Ammo_556x45mmNATO_FMJ"));
+  combat::ce::inventory_add(fight.world(), pawn, wrong);
+  CHECK(switch_weapon_refusal(fight.world(), pawn, pistol) == WeaponOrderRefusal::NoAmmunition);
+
+  Thing& reserve = make_thing(fight.world(), rounds);
+  combat::ce::inventory_add(fight.world(), pawn, reserve);
+  fight.observe_me();
+  CHECK(fight.ability(row));
+  CHECK(fight.targets1(row) == std::vector<int>{kAbilityTargetSelf});
+  fight.act(use(row, kAbilityTargetSelf));
+  CHECK(primary(pawn) == &pistol);
+}
+
 TEST_CASE("weapon orders: the gun a downed ally dropped is an ability cell the Equip order takes it from") {
   WeaponFight fight(weapon_arena(std::string(kColonist) + "," + std::string(kDownedRifleman)), "v4", true);
   Pawn& me = fight.me();

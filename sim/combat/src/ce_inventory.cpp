@@ -362,6 +362,10 @@ bool switch_to_next_viable_weapon(World& world, Pawn& pawn, bool use_fists, bool
   return true;
 }
 
+bool would_stow_empty_weapon(const World& world, const Thing& weapon) {
+  return has_ammo_user(weapon) && !has_and_uses_ammo_or_magazine(world, weapon) && !no_switch(*weapon.def);
+}
+
 void try_switch_to_weapon(World& world, Pawn& pawn, Thing& weapon, bool stop_job) {
   if (std::ranges::find(pawn.inventory, &weapon) == pawn.inventory.end()) return;
   if (stop_job && world.listener != nullptr) world.listener->jobs_stop_all(world, pawn);

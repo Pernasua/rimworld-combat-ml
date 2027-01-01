@@ -94,6 +94,9 @@ WeaponOrderRefusal ce_switch_refusal(const World& world, const Pawn& pawn, const
   if (!capable_of_manipulation(world, pawn)) return WeaponOrderRefusal::IncapableOfManipulation;
   // The option's action is null for a pawn whose Violent work is disabled.
   if (work_tag_is_disabled(pawn, WorkTags::Violent)) return WeaponOrderRefusal::IncapableOfViolence;
+  if (world.ruleset() == Ruleset::CombatExtended && combat::ce::would_stow_empty_weapon(world, weapon)) {
+    return WeaponOrderRefusal::NoAmmunition;
+  }
   return WeaponOrderRefusal::None;
 }
 
@@ -115,6 +118,7 @@ std::string_view weapon_order_refusal_name(WeaponOrderRefusal refusal) {
     case WeaponOrderRefusal::Burning: return "burning";
     case WeaponOrderRefusal::BiocodedForOther: return "biocoded_for_other";
     case WeaponOrderRefusal::InventoryFull: return "inventory_full";
+    case WeaponOrderRefusal::NoAmmunition: return "no_ammunition";
   }
   return "unknown";
 }

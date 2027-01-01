@@ -172,8 +172,10 @@ TEST_CASE("golden v4_ce: a Combat Extended fight keeps its state hashes and v4_c
     return run(std::move(built), ObservationSchema::v4_ce(), observations);
   };
   // The state digests are golden ce's for the same fight: observing changes nothing.
+  // At tick 2000 pawn 449 can no longer draw its empty assault rifle
+  // without compatible rounds. Only its usable rows and action mask changed.
   check_golden("v4_ce team_8v8_chokepoint seed 21", run_fight,
                {{0xa7bc80fcec375f54ull, 0x1891cab2aecc5525ull, 0x85b88c850d7cfa4full, 0x5a852aa316bf0657ull},
                 {0xc357bcabf0d5c551ull, 0x97adacabe94cfb83ull, 0x4fb5b29c063de3cbull, 0xf92e62899a720964ull,
-                 0x9f91840972f99b46ull}}, Ruleset::CombatExtended);
+                 0x9d8c578233ccf502ull}}, Ruleset::CombatExtended);
 }
