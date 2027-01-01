@@ -100,6 +100,41 @@ void notify_equipment_added(World&, Pawn& pawn, Thing& equipment) {
   notify_equipped(pawn, equipment);
 }
 
+// ThingOwner<Thing>.TryAdd(item, canMergeWithExistingStacks: true) of a
+// pawn's inventory, whose container (maxStacks 999999) accepts any item: the
+// stacks it can stack with take what they have room for in list order (each
+// merge NotifyAddedAndMergedWith), and what is left joins the end
+// (NotifyAdded).
+void add_to_inventory(World& world, Pawn& pawn, Thing& item) {
+  for (std::size_t i = 0; i < pawn.inventory.size(); ++i) {
+    Thing& stack = *pawn.inventory[i];
+    if (!can_stack_with(stack, item)) continue;
+    const int room = std::min(item.stack_count, stack.def->stack_limit - stack.stack_count);
+    if (room <= 0) continue;
+    Thing& other = split_off(world, item, room);
+    const int before = stack.stack_count;
+    try_absorb_stack(world, stack, other, true);
+    if (stack.stack_count > before) ce_update_inventory(world, pawn);
+    if (item.destroyed || item.stack_count == 0) return;
+  }
+  item.holder = &pawn;
+  pawn.inventory.push_back(&item);
+  ce_update_inventory(world, pawn);
+}
+
+void stow_equipment(World& world, Pawn& pawn, Thing& equipment) {
+  if (std::ranges::find(pawn.equipment, &equipment) == pawn.equipment.end()) {
+    throw std::logic_error(describe(pawn) + " does not hold " + describe(equipment));
+  }
+  // Notify_EquipmentRemoved can consume a one-use weapon mid-burst.
+  // Leave a destroyed item out of the bag (ARCHITECTURE.md, Gear).
+  Thing& moved = split_off(world, equipment, equipment.stack_count);
+  if (!moved.destroyed) add_to_inventory(world, pawn, moved);
+  if (world.ruleset() == Ruleset::CombatExtended && pawn.spawned) {
+    cancel_busy_stance(world, pawn, BusyCancelMode::Soft);
+  }
+}
+
 void notify_equipment_removed(World& world, Pawn& pawn, Thing& equipment, bool by_spawn) {
   // ThingWithComps.Notify_Unequipped: the comps in the def's order.
   for (const Poly<CompProperties>& comp : equipment.def->comps) {

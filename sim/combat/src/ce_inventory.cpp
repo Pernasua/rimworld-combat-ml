@@ -69,29 +69,6 @@ void require_inventory(const Pawn& pawn) {
   if (!has_inventory(pawn)) throw std::logic_error(describe(pawn) + " has no CompInventory");
 }
 
-
-// ThingOwner<Thing>.TryAdd(item, canMergeWithExistingStacks: true) of a
-// pawn's inventory, whose container (maxStacks 999999) accepts any item: the
-// stacks it can stack with take what they have room for in list order (each
-// merge NotifyAddedAndMergedWith), and what is left joins the end
-// (NotifyAdded).
-void add_to_inventory(World& world, Pawn& pawn, Thing& item) {
-  for (std::size_t i = 0; i < pawn.inventory.size(); ++i) {
-    Thing& stack = *pawn.inventory[i];
-    if (!can_stack_with(stack, item)) continue;
-    const int room = mathf::min(item.stack_count, stack.def->stack_limit - stack.stack_count);
-    if (room <= 0) continue;
-    Thing& other = split_off(world, item, room);
-    const int before = stack.stack_count;
-    try_absorb_stack(world, stack, other, true);
-    if (stack.stack_count > before) update_inventory(world, pawn);
-    if (item.destroyed || item.stack_count == 0) return;
-  }
-  item.holder = &pawn;
-  pawn.inventory.push_back(&item);
-  update_inventory(world, pawn);
-}
-
 // ThingOwner.Take(thing, count) from the inventory: the whole stack leaves
 // (Remove), or a new thing splits off it; CE's Take postfix updates either way.
 Thing& inventory_take(World& world, Pawn& pawn, Thing& thing, int count) {
@@ -107,25 +84,6 @@ Thing& inventory_take(World& world, Pawn& pawn, Thing& thing, int count) {
   }
   update_inventory(world, pawn);
   return *taken;
-}
-
-// Pawn_EquipmentTracker.TryTransferEquipmentToContainer(eq, inventory):
-// ThingOwner.TryTransferToContainer splits off the whole stack, which takes it
-// out of the equipment (ThingOwner.Remove: Notify_EquipmentRemoved, then CE's
-// update), and the inventory, which takes any item, adds it; CE's postfix then
-// cancels a spawned pawn's busy stance softly.
-void transfer_to_inventory(World& world, Pawn& pawn, Thing& equipment) {
-  if (std::ranges::find(pawn.equipment, &equipment) == pawn.equipment.end()) {
-    throw std::logic_error(describe(pawn) + " does not hold " + describe(equipment));
-  }
-  // The removal tells Notify_EquipmentRemoved, whose one-use verb uses up a
-  // weapon whose burst was cut short (SelfConsume destroys it). The game's
-  // TryAdd then puts the destroyed weapon in the inventory, where it stays
-  // (nothing ticks a pawn's inventory) until a drop spawns it again with the
-  // error; the sim leaves it out.
-  Thing& moved = split_off(world, equipment, equipment.stack_count);
-  if (!moved.destroyed) inventory_add(world, pawn, moved);
-  if (pawn.spawned) cancel_busy_stance(world, pawn, BusyCancelMode::Soft);
 }
 
 // The rounds of an AmmoSetDef that make an area weapon (DefUtility.IsAOEAmmoLink).
@@ -146,7 +104,7 @@ bool is_aoe_ammo_link(const AmmoLink& link) {
 
 void transfer_equipment_to_inventory(World& world, Pawn& pawn, Thing& equipment) {
   require_inventory(pawn);
-  transfer_to_inventory(world, pawn, equipment);
+  stow_equipment(world, pawn, equipment);
 }
 
 void inventory_add(World& world, Pawn& pawn, Thing& item) {
@@ -358,7 +316,7 @@ bool switch_to_next_viable_weapon(World& world, Pawn& pawn, bool use_fists, bool
   // The primary goes into the inventory, whose container takes any item (the
   // C#'s drop and destroy branches for a container that refuses it are not
   // reached).
-  if (Thing* weapon = primary(pawn)) transfer_to_inventory(world, pawn, *weapon);
+  if (Thing* weapon = primary(pawn)) stow_equipment(world, pawn, *weapon);
   return true;
 }
 
@@ -371,7 +329,7 @@ void try_switch_to_weapon(World& world, Pawn& pawn, Thing& weapon, bool stop_job
   if (stop_job && world.listener != nullptr) world.listener->jobs_stop_all(world, pawn);
   if (Thing* current = primary(pawn)) {
     if (can_fit_in_inventory(world, pawn, *current, true) > 0) {
-      transfer_to_inventory(world, pawn, *current);
+      stow_equipment(world, pawn, *current);
     } else {
       // Pawn_EquipmentTracker.MakeRoomFor: a primary drops at the pawn's cell,
       // unforbidden.

@@ -27,6 +27,13 @@ struct ThingDef;
 
 namespace rwsim::combat {
 
+// ThingOwner.TryAdd of an unheld item. Merge compatible stacks and
+// notify the inventory tracker after each change.
+void add_to_inventory(World& world, Pawn& pawn, Thing& item);
+
+// Pawn_EquipmentTracker.TryTransferEquipmentToContainer into the inventory.
+void stow_equipment(World& world, Pawn& pawn, Thing& equipment);
+
 // ThingWithComps.TryGetComp<CompEquippable> is not null: the def has
 // CompEquippable or a subclass (CompEquippableAbility and its reloadable).
 bool has_comp_equippable(const ThingDef& def);

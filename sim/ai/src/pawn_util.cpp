@@ -9,6 +9,7 @@
 #include "rwsim/ai/mind_state.hpp"
 #include "rwsim/ai/rng_purposes.hpp"
 #include "rwsim/combat/ce_ammo.hpp"
+#include "rwsim/combat/equipment.hpp"
 #include "rwsim/core/unity_math.hpp"
 #include "rwsim/data/data_pack.hpp"
 #include "rwsim/data/job_defs.hpp"
@@ -138,23 +139,7 @@ Thing* transfer_inventory_thing(World& world, Pawn& holder, Thing& item, Pawn& t
   // ThingOwner.CanAcceptAnyOf: an inventory takes any count.
   if (count <= 0) return nullptr;
   Thing& thing = split_off(world, item, std::min(item.stack_count, count));
-  // ThingOwner<Thing>.TryAdd(thing, canMergeWithExistingStacks: true).
-  for (std::size_t i = 0; i < taker.inventory.size(); ++i) {
-    Thing& stack = *taker.inventory[i];
-    if (!can_stack_with(stack, thing)) continue;
-    const int num = std::min(thing.stack_count, stack.def->stack_limit - stack.stack_count);
-    if (num <= 0) continue;
-    Thing& other = split_off(world, thing, num);
-    const int before = stack.stack_count;
-    try_absorb_stack(world, stack, other, true);
-    // NotifyAddedAndMergedWith.
-    if (stack.stack_count > before) update_ce_inventory(world, taker);
-    if (thing.destroyed || thing.stack_count == 0) return &thing;
-  }
-  thing.holder = &taker;
-  taker.inventory.push_back(&thing);
-  // NotifyAdded.
-  update_ce_inventory(world, taker);
+  combat::add_to_inventory(world, taker, thing);
   return &thing;
 }
 
