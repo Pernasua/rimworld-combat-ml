@@ -41,6 +41,18 @@ TEST_CASE("scenario spec: every library scenario parses and writes back member f
   }
 }
 
+TEST_CASE("scenario spec: optional combat mods round trip independently") {
+  for (const auto options : {R"({"simple_sidearms":true})", R"({"run_and_gun":true})",
+                             R"({"simple_sidearms":true,"run_and_gun":true})"}) {
+    const Json document = duel_with([&](Json& j) { j.set("options", Json::parse(options)); });
+    CHECK(parse(document).to_json() == document);
+  }
+  const Json off = duel_with([](Json& j) {
+    j.set("options", Json::parse(R"({"simple_sidearms":false,"run_and_gun":false})"));
+  });
+  CHECK(parse(off).to_json() == library_json("duel_pistols"));
+}
+
 TEST_CASE("scenario spec: defaults fill what a canonical document leaves out") {
   const ScenarioSpec duel = parse(library_json("duel_pistols"));
   REQUIRE(duel.map.generator.has_value());
@@ -161,6 +173,8 @@ TEST_CASE("scenario spec: unknown keys, unknown names and inconsistent fields th
   rejects(duel_with([](Json& j) { squad(j, 0, 0).set("formation", "line"); }));
   rejects(duel_with([](Json& j) { first_pawn(j, 0).set("armor", "Apparel_FlakVest"); }));
   rejects(duel_with([](Json& j) { j.set("options", Json::parse(R"({"speed": 3})")); }));
+  rejects(duel_with([](Json& j) { j.set("options", Json::parse(R"({"simple_sidearms":"true"})")); }));
+  rejects(duel_with([](Json& j) { j.set("options", Json::parse(R"({"run_and_gun":1})")); }));
   rejects(duel_with([](Json& j) { j.set("format", "rwsim-scenario-2"); }));
   // Unknown def names.
   rejects(duel_with([](Json& j) { team(j, 1).set("faction", "Pirates"); }));

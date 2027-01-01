@@ -41,6 +41,8 @@ struct SimulationSettings {
   // Humanlike_PostMentalState).
   std::vector<ThinkTreeInsert> think_tree_inserts;
   bool simulate_power_nets = true;
+  bool simple_sidearms = false;
+  bool run_and_gun = false;
 };
 
 // Recorded inputs at the things and map component boundaries of DoSingleTick.

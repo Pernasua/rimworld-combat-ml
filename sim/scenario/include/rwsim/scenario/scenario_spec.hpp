@@ -337,6 +337,8 @@ struct OptionsSpec {
   std::string difficulty = "Rough";
   // Multiplies the squads' points.
   float threat_scale = 1.0f;
+  bool simple_sidearms = false;
+  bool run_and_gun = false;
   friend bool operator==(const OptionsSpec&, const OptionsSpec&) = default;
 };
 

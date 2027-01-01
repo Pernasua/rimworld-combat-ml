@@ -137,6 +137,9 @@ class World {
   ReplayLock* replay_lock = nullptr;
   // Simulations own power by default. An observed replay supplies PowerOn.
   bool simulate_power_nets = false;
+  // Optional combat rules can be combined with either pack's ruleset.
+  bool simple_sidearms = false;
+  bool run_and_gun = false;
   // In live RimWorld, Pawn_PathFollower.StartPath does not refuse a cell already
   // reserved by a teammate; live replays set this so recorded Goto jobs succeed.
   bool allow_shared_destination_reservations = false;

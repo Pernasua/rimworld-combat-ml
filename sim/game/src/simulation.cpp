@@ -485,6 +485,8 @@ Simulation::Simulation(std::shared_ptr<const DataPack> pack, std::uint64_t seed,
   ai_.trees = &trees_;
   world_.listener = &listener_;
   world_.simulate_power_nets = settings_.simulate_power_nets;
+  world_.simple_sidearms = settings_.simple_sidearms;
+  world_.run_and_gun = settings_.run_and_gun;
 }
 
 void Simulation::spawn(Thing& thing, Cell cell, Rot4 rot) {

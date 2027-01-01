@@ -616,7 +616,8 @@ void check_factions(const Field& teams, const ScenarioSpec& spec, const DataPack
 }
 
 OptionsSpec parse_options(const Field& field, const DataPack& pack) {
-  field.expect_object({"seed", "timeout_ticks", "update_rate_ticks", "difficulty", "threat_scale"});
+  field.expect_object({"seed", "timeout_ticks", "update_rate_ticks", "difficulty", "threat_scale",
+                       "simple_sidearms", "run_and_gun"});
   OptionsSpec options;
   if (field.has("seed")) {
     const std::int64_t seed = field.at("seed").int64();
@@ -641,6 +642,8 @@ OptionsSpec parse_options(const Field& field, const DataPack& pack) {
     options.threat_scale = field.at("threat_scale").number();
     if (!(options.threat_scale > 0.0f)) field.at("threat_scale").fail("threat_scale must be positive");
   }
+  if (field.has("simple_sidearms")) options.simple_sidearms = field.at("simple_sidearms").boolean();
+  if (field.has("run_and_gun")) options.run_and_gun = field.at("run_and_gun").boolean();
   return options;
 }
 
@@ -992,6 +995,8 @@ Json ScenarioSpec::to_json() const {
   if (options.update_rate_ticks != defaults.update_rate_ticks) opts.set("update_rate_ticks", options.update_rate_ticks);
   if (options.difficulty != defaults.difficulty) opts.set("difficulty", options.difficulty);
   if (options.threat_scale != defaults.threat_scale) opts.set("threat_scale", options.threat_scale);
+  if (options.simple_sidearms) opts.set("simple_sidearms", true);
+  if (options.run_and_gun) opts.set("run_and_gun", true);
   if (opts.size() > 0) out.set("options", std::move(opts));
   return out;
 }

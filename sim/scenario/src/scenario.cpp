@@ -396,6 +396,8 @@ game::SimulationSettings settings_for(const ScenarioSpec& spec) {
   game::SimulationSettings settings;
   settings.update_rate_ticks = spec.options.update_rate_ticks;
   settings.difficulty = spec.options.difficulty;
+  settings.simple_sidearms = spec.options.simple_sidearms;
+  settings.run_and_gun = spec.options.run_and_gun;
   return settings;
 }
 
