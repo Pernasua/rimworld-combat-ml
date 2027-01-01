@@ -46,20 +46,6 @@
 namespace rwsim::scenario::detail {
 namespace {
 
-struct GearPair {
-  const ThingDef* thing = nullptr;
-  const ThingDef* stuff = nullptr;
-  float commonality_multiplier = 1.0f;
-  float price = 0.0f;
-  bool derp = false;
-
-  float commonality() const {
-    float value = commonality_multiplier * thing->generate_commonality;
-    if (stuff != nullptr) value *= stuff->stuff_props->commonality;
-    return derp ? value * 0.01f : value;
-  }
-};
-
 void hold_item(Pawn& pawn, Thing& item, std::vector<Thing*>& tracker) {
   tracker.push_back(&item);
   item.holder = &pawn;
@@ -646,12 +632,7 @@ void generate_weapon(World& world, Pawn& pawn, const PawnGenerationRequest& requ
   });
   if (selected == nullptr) return;
 
-  Thing& weapon = make_thing(world, selected->thing, selected->stuff);
-  post_process_generated_gear(world, weapon, pawn, rand);
-  const float biocode_chance = request.biocode_weapon_chance > 0.0f ? request.biocode_weapon_chance
-                                                                    : kind.biocode_weapon_chance;
-  // CompBiocodable.CodeFor (Thing::biocoded_for) of a weapon with the comp.
-  if (rand.value() < biocode_chance && has_comp(*weapon.def, "CompBiocodable")) weapon.biocoded_for = &pawn;
+  Thing& weapon = make_generated_weapon(world, pawn, request, *selected, rand);
   hold_item(pawn, weapon, pawn.equipment);
 }
 
@@ -926,6 +907,30 @@ void generate_ce_loadout(World& world, Pawn& pawn, const PawnGenerationRequest& 
 
 }  // namespace
 
+float GearPair::commonality() const {
+  float value = commonality_multiplier * thing->generate_commonality;
+  if (stuff != nullptr) value *= stuff->stuff_props->commonality;
+  return derp ? value * 0.01f : value;
+}
+
+std::vector<GearPair> sidearm_pairs(World& world) {
+  // GettersFilters.getValidWeapons uses ThingStuffPair.AllWith directly.
+  return make_pairs(world, [](const ThingDef& def) {
+    return def.is_weapon() && !def.weapon_tags.empty() && !def.destroy_on_drop;
+  }, WeaponCommonality::Keep);
+}
+
+Thing& make_generated_weapon(World& world, Pawn& pawn, const PawnGenerationRequest& request, const GearPair& pair,
+                             Rand& rand) {
+  Thing& weapon = make_thing(world, pair.thing, pair.stuff);
+  post_process_generated_gear(world, weapon, pawn, rand);
+  const float biocode_chance = request.biocode_weapon_chance > 0.0f ? request.biocode_weapon_chance
+                                                                    : kind_def_of(pawn).biocode_weapon_chance;
+  // CompBiocodable.CodeFor (Thing::biocoded_for) of a weapon with the comp.
+  if (rand.value() < biocode_chance && has_comp(*weapon.def, "CompBiocodable")) weapon.biocoded_for = &pawn;
+  return weapon;
+}
+
 void remove_shields_from_two_handed_pawn(World& world, Pawn& pawn) {
   const Thing* weapon = primary(pawn);
   if (weapon == nullptr || contains_name(weapon->def->weapon_tags, "CE_OneHandedWeapon")) return;
@@ -961,6 +966,7 @@ void generate_gear(World& world, Pawn& pawn, const PawnGenerationRequest& reques
     if (ce) generate_ce_loadout(world, pawn, request, rand);
   }
   if (ce) remove_shields_from_two_handed_pawn(world, pawn);
+  if (world.simple_sidearms) generate_sidearms(world, pawn, request, rand);
 }
 
 bool body_has_parts_to_wear(const BodyDef& body, const ThingDef& apparel) {

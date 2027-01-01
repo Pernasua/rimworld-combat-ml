@@ -84,6 +84,24 @@ std::string refusal(const Json& json, const DataPack& pack) {
 
 }  // namespace
 
+TEST_CASE("Simple Sidearms: generated CE sidearms do not get free ammunition") {
+  CeScene scene(47);
+  scene.world.simple_sidearms = true;
+  bool found = false;
+  for (int i = 0; i < 48 && !found; ++i) {
+    const Pawn& pawn = scene.generate("Mercenary_Gunner", i);
+    for (const Thing* item : pawn.inventory) {
+      if (!ce::has_ammo_user(*item) || !ce::use_ammo(*item)) continue;
+      if (ce::cur_mag_count(*item) != 0) continue;  // CE's own loadout can supply loaded weapons.
+      CHECK(item->holder == &pawn);
+      REQUIRE(primary(pawn));
+      CHECK(ce::cur_mag_count(*primary(pawn)) > 0);
+      found = true;
+    }
+  }
+  CHECK(found);
+}
+
 TEST_CASE("ce loadout: a generated mercenary gunner loads its gun and carries its kind's magazines, seed for seed") {
   CeScene scene(5);
   Pawn& pawn = scene.generate("Mercenary_Gunner", 3);

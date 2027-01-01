@@ -8,6 +8,42 @@
 
 namespace rwsim::scenario_test {
 
+TEST_CASE("Simple Sidearms: generated gunners get at most two progressively cheaper backups") {
+  Scene scene(47);
+  scene.world.simple_sidearms = true;
+  PawnKindDef kind = scene.kind("Mercenary_Gunner");
+  kind.fixed_inventory.clear();
+  kind.inventory_options.reset();
+  kind.weapon_tags = {"Gun"};
+  kind.weapon_money = {2000, 2000};
+  scenario::PawnGenerationRequest request = scene.request("Mercenary_Gunner", scene.pirates);
+  request.kind = &kind;
+  request.must_be_capable_of_violence = true;
+  const auto& market = scene.pack->get<StatDef>("MarketValue");
+  const auto price = [&](const Thing& item) { return scene.stats.stat_value_abstract(*item.def, market, item.stuff); };
+  bool saw_two = false;
+  for (int i = 0; i < 24; ++i) {
+    Rand rand = scene.pawn_rand(i);
+    const Pawn& pawn = generate_pawn(scene.world, request, rand);
+    REQUIRE(primary(pawn));
+    const float roll = scene.world.rand(rng_purpose::kPawnSeededChance, pawn.id ^ 28554824).value();
+    int count = 0;
+    for (const Thing* item : pawn.inventory) {
+      if (!item->def->is_weapon()) continue;
+      // PawnSidearmsGenerator reuses the same seeded roll at 50% and 25%.
+      // With the kind's money above every primary's value, price sets the budget.
+      const float fraction = count == 0 ? 0.5f : 0.25f;
+      CHECK(roll < fraction);
+      CHECK(price(*item) <= price(*primary(pawn)) * fraction);
+      CHECK(item->holder == &pawn);
+      ++count;
+    }
+    CHECK(count <= 2);
+    if (count == 2) saw_two = true;
+  }
+  CHECK(saw_two);
+}
+
 TEST_CASE("pawn generation equips its required apparel, weapon, and fixed inventory before post-gear validation") {
   Scene scene(147);
   PawnKindDef kind = scene.kind("Mercenary_Gunner");

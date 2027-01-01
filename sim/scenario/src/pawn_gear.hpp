@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 namespace rwsim {
 
 class DataPack;
@@ -7,6 +9,7 @@ class Rand;
 class World;
 struct BodyDef;
 struct Pawn;
+struct Thing;
 struct ThingDef;
 
 namespace scenario {
@@ -14,6 +17,22 @@ namespace scenario {
 struct PawnGenerationRequest;
 
 namespace detail {
+
+// ThingStuffPair. Price and commonality are specific to the material.
+struct GearPair {
+  const ThingDef* thing = nullptr;
+  const ThingDef* stuff = nullptr;
+  float commonality_multiplier = 1.0f;
+  float price = 0.0f;
+  bool derp = false;
+
+  float commonality() const;
+};
+
+std::vector<GearPair> sidearm_pairs(World& world);
+Thing& make_generated_weapon(World& world, Pawn& pawn, const PawnGenerationRequest& request, const GearPair& pair,
+                             Rand& rand);
+void generate_sidearms(World& world, Pawn& pawn, const PawnGenerationRequest& request, Rand& rand);
 
 void generate_gear(World& world, Pawn& pawn, const PawnGenerationRequest& request, Rand& rand);
 void replace_mech_weapon(World& world, Pawn& pawn, Rand& rand);
